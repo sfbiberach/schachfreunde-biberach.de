@@ -9,6 +9,11 @@ title: Training
 
 ### Adresse
 
-Grundschule Biberach, Bibersteige 9 :br
-74078 Heilbronn-Biberach :br
-2. Stock, Vereinseingang (neben Hallenbad)
+::training-venue
+---
+name: Grundschule Biberach
+street: Bibersteige 9
+locality: 74078 Heilbronn-Biberach
+entrance: 2. Stock, Vereinseingang (neben Hallenbad)
+---
+::
