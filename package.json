@@ -29,7 +29,7 @@
     "verify": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
-    "@happydesigns/blog": "github:happydesigns/blog#5934e49406fab531d340211ee1bf6668faad0afb",
+    "@happydesigns/blog": "github:happydesigns/blog#4372e775511a02f19be61a551d6b6a224bff6c02",
     "@happydesigns/ui": "^0.19.3",
     "@iconify-json/fa6-solid": "^1.2.4",
     "@iconify-json/heroicons": "^1.2.3",
