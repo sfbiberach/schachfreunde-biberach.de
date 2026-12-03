@@ -23,8 +23,9 @@ const routeUrl = computed(() => {
       :to="routeUrl"
       external
       rel="noreferrer"
-      class="mt-1 inline-flex min-h-8 items-center rounded-sm text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+      class="mt-1 inline-flex min-h-8 items-center gap-1.5 rounded-sm text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
     >
+      <UIcon name="i-lucide-signpost" class="size-4 shrink-0" aria-hidden="true" />
       Route in Google Maps
     </ULink>
   </div>

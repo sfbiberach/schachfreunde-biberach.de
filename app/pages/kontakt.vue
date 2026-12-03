@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ContactTrainingTimes } from '#components'
+
 type ContactGroupId = 'board' | 'sport-youth' | 'organization'
 
 interface ContactDetails {
@@ -201,15 +203,9 @@ function copyEmail(email: string) {
             <HSnippet
               path="/snippets/training"
               :prose="false"
-              class="space-y-1 text-sm leading-6 text-muted [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3"
+              :components="{ TrainingTimes: ContactTrainingTimes }"
+              class="space-y-1 text-sm leading-6 text-muted [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3 [&_h3:not(:first-child)]:border-t [&_h3:not(:first-child)]:border-default [&_h3:not(:first-child)]:pt-3"
             />
-            <ULink
-              to="/#training"
-              class="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
-            >
-              Zum Vereinskalender
-              <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
-            </ULink>
           </div>
         </aside>
       </div>
