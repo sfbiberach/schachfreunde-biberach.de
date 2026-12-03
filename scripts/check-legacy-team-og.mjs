@@ -1,37 +1,154 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { Buffer } from 'node:buffer'
+import { createHash, randomBytes } from 'node:crypto'
+import { readdir, readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'node:path'
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import { load } from 'cheerio'
 
-const rows = JSON.parse(await readFile('docs/legacy-team-og-assets.json', 'utf8'))
-const base = new URL(process.argv[2] ?? 'http://127.0.0.1:39163')
-assert(base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname), 'Use a local Worker URL')
-async function get(path, method = 'GET') {
-  return fetch(new URL(path, base), { method, signal: AbortSignal.timeout(10000), redirect: 'manual' })
-}
-for (const { route, path, filename, sha256 } of rows) {
-  const target = `/_og/legacy-team/${filename}`
-  assert.match(target, /^\/_og\/legacy-team\/[a-f0-9]{64}\.png$/)
-  for (const method of ['GET', 'HEAD']) {
-    const redirect = await get(path, method)
-    assert.equal(redirect.status, 302, route)
-    assert.equal(redirect.headers.get('location'), target, route)
+const root = fileURLToPath(new URL('../', import.meta.url))
+const readJson = async path => JSON.parse(await readFile(resolve(root, path), 'utf8'))
+const rows = await readJson('docs/legacy-team-og-assets.json')
+const configPath = resolve(root, '.output/server/wrangler.json')
+const config = await readJson(configPath)
+const outputDir = dirname(configPath)
+const entrypoint = resolve(outputDir, config.main)
+
+const require = createRequire(import.meta.url)
+const requireWrangler = createRequire(require.resolve('wrangler/package.json'))
+const { Miniflare, convertV4MiniflareOptions } = requireWrangler('miniflare')
+
+const modules = [{ path: entrypoint, type: 'ESModule' }]
+for (const path of await readdir(outputDir, { recursive: true })) {
+  const fullPath = resolve(outputDir, path)
+  if (fullPath !== entrypoint && /\.(?:mjs|js|wasm)$/.test(path)) {
+    modules.push({ path: fullPath, type: path.endsWith('.wasm') ? 'CompiledWasm' : 'ESModule' })
   }
-  const r = await get(target)
-  assert.equal(r.status, 200, route)
-  assert.match(r.headers.get('content-type'), /^image\/png/, route)
-  assert.equal(createHash('sha256').update(new Uint8Array(await r.arrayBuffer())).digest('hex'), sha256, route)
-  const head = await get(target, 'HEAD')
-  assert.equal(head.status, 200, route)
-  assert.match(head.headers.get('content-type'), /^image\/png/, route)
-  console.log('PASS', route, 'exact GET/HEAD redirect to archived hash')
 }
-const known = rows[0].path
-const algo = (known.at(-5) === 'A' ? 'B' : 'A')
-const wrong = known.slice(0, -5) + algo + known.slice(-4)
-for (const [path, method] of [[wrong, 'GET'], [`${known}?unrelated=1`, 'GET'], [known, 'POST']]) {
-  const r = await get(path, method)
-  assert(r.status >= 400 && r.status < 500, 'must reject altered or unsupported request')
-  assert(!/^image\/png/.test(r.headers.get('content-type') || ''))
-  console.log('DENIED', method, r.status)
+
+// Each test starts a fresh local isolate with no inherited signing root.
+delete process.env.NUXT_APP_SECRET
+delete process.env.NUXT_OG_IMAGE_SECRET
+const groupFixture = await readFile(resolve(root, 'tests/fixtures/nuliga-group.html'), 'utf8')
+const teamFixture = await readFile(resolve(root, 'tests/fixtures/nuliga-team.html'), 'utf8')
+
+async function withWorker(bindings, run) {
+  const worker = new Miniflare(convertV4MiniflareOptions({
+    host: '127.0.0.1',
+    port: 0,
+    cf: false,
+    name: config.name,
+    modules,
+    modulesRoot: outputDir,
+    compatibilityDate: config.compatibility_date,
+    compatibilityFlags: config.compatibility_flags,
+    assets: {
+      directory: resolve(outputDir, config.assets.directory),
+      binding: config.assets.binding,
+      routerConfig: { has_user_worker: true },
+      assetConfig: {
+        html_handling: config.assets.html_handling,
+        not_found_handling: config.assets.not_found_handling,
+      },
+    },
+    d1Databases: ['DB'],
+    kvNamespaces: ['NULIGA_CACHE'],
+    bindings,
+    outboundService(request) {
+      const url = new URL(request.url)
+      if (url.hostname === 'svw-schach.liga.nu') {
+        if (url.pathname.endsWith('/groupPage')) {
+          return new Response(groupFixture, { headers: { 'content-type': 'text/html' } })
+        }
+        if (url.pathname.endsWith('/teamPortrait')) {
+          return new Response(teamFixture, { headers: { 'content-type': 'text/html' } })
+        }
+      }
+      return new Response('Outbound requests are disabled in this test', { status: 503 })
+    },
+  }))
+  try {
+    const base = await worker.ready
+    await run((path, method = 'GET') => {
+      const url = new URL(path, base)
+      assert.equal(url.origin, base.origin)
+      return fetch(url, { method, redirect: 'manual', signal: AbortSignal.timeout(15_000) })
+    })
+  }
+  finally {
+    await worker.dispose()
+  }
 }
+
+async function png(response) {
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('content-type') || '', /^image\/png/)
+  const bytes = Buffer.from(await response.arrayBuffer())
+  assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+  return bytes
+}
+
+const sample = rows[0]
+const changed = sample.path.replace(/,s_./, match => match.endsWith('A') ? ',s_B' : ',s_A')
+assert.notEqual(changed, sample.path)
+const outsideAllowlist = [
+  [changed, 'GET'],
+  [`${sample.path}?unrelated=1`, 'GET'],
+  [sample.path, 'POST'],
+]
+
+async function rejectsArchive(response) {
+  assert(response.status >= 400, `Unexpected status ${response.status} for non-archive request`)
+  assert(!response.headers.get('location')?.startsWith('/_og/legacy-team/'))
+  assert(!/^image\/png/.test(response.headers.get('content-type') || ''))
+  await response.arrayBuffer()
+}
+
+await withWorker({}, async (get) => {
+  for (const { route, path, filename, bytes, sha256 } of rows) {
+    const target = `/_og/legacy-team/${filename}`
+    for (const method of ['GET', 'HEAD']) {
+      const response = await get(path, method)
+      assert.equal(response.status, 302, route)
+      assert.equal(response.headers.get('location'), target, route)
+      assert.equal((await response.arrayBuffer()).byteLength, 0, route)
+    }
+    const body = await png(await get(target))
+    assert.equal(body.length, bytes, route)
+    assert.equal(createHash('sha256').update(body).digest('hex'), sha256, route)
+    console.log('PASS', route, 'GET/HEAD redirect and archived PNG SHA-256 without a secret')
+  }
+
+  for (const [path, method] of outsideAllowlist) {
+    await rejectsArchive(await get(path, method))
+  }
+  const unsigned = await get('/_og/d/unknown.png')
+  assert.equal(unsigned.status, 500)
+  assert.match(await unsigned.text(), /URL signing needs NUXT_APP_SECRET/)
+  console.log('PASS non-archive requests do not receive archived PNGs; dynamic signing still requires a secret')
+})
+
+await withWorker({ NUXT_APP_SECRET: randomBytes(32).toString('hex') }, async (get) => {
+  const page = await get(sample.route)
+  assert.equal(page.status, 200)
+  const html = load(await page.text())
+  const imageURL = new URL(html('meta[property="og:image"]').attr('content'))
+  assert.match(imageURL.pathname, /^\/_og\/d\//)
+  const signature = /(?:,|%2C)s_[^./]+(?=\.png$)/i
+  assert(signature.test(imageURL.pathname), 'SSR must provide a signed dynamic PNG URL')
+  const signedPath = imageURL.pathname + imageURL.search
+  const tampered = imageURL.pathname.replace(/((?:,|%2C)s_)./i, (match, prefix) => prefix + (match.endsWith('A') ? 'B' : 'A')) + imageURL.search
+  const invalid = await get(tampered)
+  assert.equal(invalid.status, 403)
+  assert.match(await invalid.text(), /Invalid URL signature/)
+  const unsigned = await get(imageURL.pathname.replace(signature, '') + imageURL.search)
+  assert.equal(unsigned.status, 403)
+  assert.match(await unsigned.text(), /Missing URL signature/)
+  await png(await get(signedPath))
+  for (const [path, method] of outsideAllowlist) {
+    await rejectsArchive(await get(path, method))
+  }
+  console.log('PASS runtime-signed PNG with fixture secret; missing and invalid signatures rejected')
+})

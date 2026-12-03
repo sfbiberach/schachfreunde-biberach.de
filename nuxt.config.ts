@@ -1,8 +1,5 @@
 import type { NitroConfig } from 'nitro/types'
-import { sep } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
-import legacyTeamOgAssets from './docs/legacy-team-og-assets.json'
 
 // Keep flat prerender output for the existing Cloudflare asset routes.
 const prerender = {
@@ -12,8 +9,6 @@ const prerender = {
   ignore: [route => route.startsWith('/mannschaften/') && !route.endsWith('/_payload.json')],
   routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json'],
 } satisfies NonNullable<NitroConfig['prerender']>
-
-const legacyTeamOgHandler = fileURLToPath(new URL('./server/handlers/legacy-team-og.ts', import.meta.url)).split(sep).join('/')
 
 const nitro = {
   minify: true,
@@ -30,10 +25,6 @@ const nitro = {
     },
   },
   prerender,
-  handlers: legacyTeamOgAssets.flatMap(({ path }) => ([
-    { route: path, method: 'GET', handler: legacyTeamOgHandler },
-    { route: path, method: 'HEAD', handler: legacyTeamOgHandler },
-  ])),
   cloudflare: {
     deployConfig: true,
     nodeCompat: true,
