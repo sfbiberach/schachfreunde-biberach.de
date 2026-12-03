@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { articleReadingProgressKey, estimateArticleReadingMinutes } from '~/utils/articleReadingTime'
+
 const { data: page } = await usePageContent({
   collection: 'article',
 })
@@ -21,6 +23,9 @@ const tournamentLink = computed(() => tournament.value?.path)
 const tournamentTitle = computed(() => tournament.value?.title)
 
 const { config } = useVariant('article')
+const articleBody = useTemplateRef<HTMLElement>('articleBody')
+const readingMinutes = computed(() => estimateArticleReadingMinutes(page.value?.body))
+provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinutes })
 
 if (import.meta.client) {
   watch(
@@ -36,11 +41,22 @@ if (import.meta.client) {
 
 <template>
   <NuxtLayout name="article">
-    <ContentRenderer v-if="page" :value="page" />
+    <div v-if="page" ref="articleBody">
+      <ContentRenderer :value="page" />
+    </div>
 
     <template #header>
-      <div v-if="tournamentLink" class="ml-auto flex">
+      <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+        <BlogArticleActions
+          v-if="page"
+          :body="articleBody"
+          :title="page.title ?? ''"
+          :path="page.path"
+          :reading-minutes="readingMinutes"
+        />
+
         <UButton
+          v-if="tournamentLink"
           :to="tournamentLink"
           icon="i-ph-trophy"
           variant="solid"
