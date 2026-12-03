@@ -117,7 +117,7 @@ function copyEmail(email: string) {
         </div>
       </header>
 
-      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10">
         <section aria-labelledby="kontakt-verzeichnis" class="min-w-0">
           <h2 id="kontakt-verzeichnis" class="mb-3 text-xl font-semibold text-highlighted">
             Ansprechpersonen
@@ -192,22 +192,25 @@ function copyEmail(email: string) {
           id="training-und-anfahrt"
           aria-labelledby="training-titel"
           tabindex="-1"
-          class="scroll-mt-24 rounded-xl border border-default bg-elevated/55 px-4 py-4 focus-visible:outline-2 focus-visible:outline-primary sm:px-5 sm:py-5"
+          class="min-w-0 scroll-mt-24 rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <h2 id="training-titel" class="flex items-center gap-2 text-lg font-semibold text-highlighted">
-            <UIcon name="i-lucide-map-pin" class="size-5 shrink-0 text-primary" aria-hidden="true" />
+          <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted">
             Training & Anfahrt
           </h2>
-          <div class="mt-3 text-sm leading-6 text-muted [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-highlighted">
-            <HSnippet path="/snippets/training" />
+          <div class="rounded-xl border border-default bg-default px-4 py-3 sm:px-5">
+            <HSnippet
+              path="/snippets/training"
+              :prose="false"
+              class="space-y-1 text-sm leading-6 text-muted [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3"
+            />
+            <ULink
+              to="/#training"
+              class="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+            >
+              Zum Vereinskalender
+              <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
+            </ULink>
           </div>
-          <ULink
-            to="/#training"
-            class="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
-          >
-            Zum Vereinskalender
-            <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
-          </ULink>
         </aside>
       </div>
     </UContainer>
