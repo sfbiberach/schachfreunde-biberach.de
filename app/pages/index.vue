@@ -4,6 +4,10 @@ import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
 
 const today = getBerlinDateKey()
+// The homepage is prerendered. Never serialize a build-time "next" date
+// into the cached Club-Pulse markup; select dated cards after hydration.
+const pulseNow = shallowRef<Date | null>(null)
+const pulseDate = computed(() => pulseNow.value ? getBerlinDateKey(pulseNow.value) : null)
 const contentDateFormatter = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
   month: 'long',
@@ -42,32 +46,16 @@ const {
 } = await useFetch<ClubPulseResponse>('/api/club-pulse', {
   key: 'club-pulse',
   deep: false,
+  immediate: false,
 })
 
-const nextTournament = computed(() => currentContent.value?.tournaments
-  .filter(tournament =>
-    typeof tournament.date === 'string'
-    && String(tournament.dateEnd || tournament.date) >= today,
-  )
-  .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0])
+const tournamentHighlight = computed(() => selectClubPulseTournament(
+  currentContent.value?.tournaments ?? [],
+  pulseDate.value,
+))
 
-const tournamentHighlight = computed(() => {
-  const tournament = nextTournament.value
-  if (!tournament || typeof tournament.date !== 'string') {
-    return null
-  }
-
-  return {
-    title: tournament.title,
-    description: tournament.description,
-    date: tournament.date,
-    dateEnd: typeof tournament.dateEnd === 'string' ? tournament.dateEnd : undefined,
-    path: tournament.path,
-  }
-})
-
-const nextTraining = computed(() => page.value?.training
-  ? getNextTraining(page.value.training as TrainingSchedule)
+const nextTraining = computed(() => page.value?.training && pulseNow.value
+  ? getNextTraining(page.value.training as TrainingSchedule, pulseNow.value)
   : null)
 
 const activityCards = computed(() => {
@@ -111,7 +99,8 @@ const calendarSrc = computed(() => calendarBuster.value
   : calendarBase)
 
 onMounted(() => {
-  calendarBuster.value = new Date().toISOString()
+  pulseNow.value = new Date()
+  calendarBuster.value = pulseNow.value.toISOString()
   void refreshPulse()
 })
 
@@ -149,6 +138,7 @@ function formatContentDate(date?: string | Date) {
 
       <ClubPulse
         :pulse="pulse"
+        :today="pulseDate"
         :tournament="tournamentHighlight"
         :training="nextTraining"
         :refreshing="pulseRefreshing"

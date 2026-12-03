@@ -1,18 +1,12 @@
 <script setup lang="ts">
 import type { ClubPulseResponse, ClubPulseTeamMatch } from '~~/shared/types/clubPulse'
 import type { NextTraining } from '~~/shared/types/training'
-
-interface TournamentHighlight {
-  title: string
-  description?: string
-  date: string
-  dateEnd?: string
-  path: string
-}
+import type { ClubPulseTournament } from '../utils/clubPulseDates'
 
 const props = defineProps<{
   pulse?: ClubPulseResponse | null
-  tournament?: TournamentHighlight | null
+  tournament?: ClubPulseTournament | null
+  today?: string | null
   training?: NextTraining | null
   refreshing?: boolean
 }>()
@@ -31,7 +25,9 @@ const trainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
 })
 
 const recentMatch = computed(() => props.pulse?.recentMatches[0])
-const upcomingMatch = computed(() => props.pulse?.upcomingMatches[0])
+const upcomingMatch = computed(() => props.pulse?.upcomingMatches.find(
+  fixture => props.today && fixture.match.date >= props.today,
+))
 
 const outcome = computed(() => {
   if (!recentMatch.value) {
@@ -53,29 +49,15 @@ const outcomeBadge = computed(() => {
   return { label: 'Ergebnis', color: 'neutral' as const }
 })
 
-const tournamentCountdown = computed(() => {
-  if (!props.tournament) {
-    return
-  }
-
-  const today = new Date(`${getBerlinDateKey()}T12:00:00Z`)
-  const eventDate = new Date(`${props.tournament.date}T12:00:00Z`)
-  const days = Math.max(0, Math.round((eventDate.getTime() - today.getTime()) / 86_400_000))
-
-  if (days === 0) {
-    return 'Heute'
-  }
-  if (days === 1) {
-    return 'Morgen'
-  }
-  return `In ${days} Tagen`
-})
+const tournamentCountdown = computed(() => props.tournament && props.today
+  ? getTournamentTiming(props.tournament, props.today)
+  : undefined)
 
 function formatCalendarDate(date: string) {
   return calendarDateFormatter.format(new Date(`${date}T12:00:00Z`))
 }
 
-function formatTournamentRange(tournament: TournamentHighlight) {
+function formatTournamentRange(tournament: ClubPulseTournament) {
   if (!tournament.dateEnd || tournament.dateEnd === tournament.date) {
     return formatCalendarDate(tournament.date)
   }
@@ -125,12 +107,13 @@ function formatTrainingDate(date: string) {
 
     <NuxtLink
       v-if="tournament"
+      :key="tournament.path"
       :to="tournament.path"
       class="group mt-6 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 p-4 transition hover:border-primary/40 hover:bg-primary/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:mt-8 sm:p-5"
     >
       <div class="flex items-center justify-between gap-2">
         <span class="min-w-0 text-xs font-semibold uppercase tracking-wide text-primary sm:tracking-widest">Nächstes Highlight</span>
-        <UBadge color="primary" variant="subtle" class="shrink-0">
+        <UBadge v-if="tournamentCountdown" color="primary" variant="subtle" class="shrink-0">
           {{ tournamentCountdown }}
         </UBadge>
       </div>
@@ -173,12 +156,17 @@ function formatTrainingDate(date: string) {
     </NuxtLink>
 
     <div v-else class="mt-8 rounded-xl border border-primary/20 bg-primary/8 p-5">
-      <span class="text-xs font-semibold uppercase tracking-widest text-primary">Nächster Trainingsabend</span>
+      <span class="text-xs font-semibold uppercase tracking-widest text-primary">{{ training ? 'Nächster Trainingsabend' : 'Training & Termine' }}</span>
       <h2 class="mt-5 text-2xl font-bold text-highlighted sm:text-3xl">
-        {{ training ? formatTrainingDate(training.date) : 'Freitag ist Schachabend.' }}
+        {{ training ? formatTrainingDate(training.date) : 'Schach im Verein' }}
       </h2>
       <p class="mt-3 max-w-lg text-sm leading-6 text-muted">
-        Kinder und Jugendliche starten um {{ training?.youthTime || '18:00' }} Uhr, Erwachsene um {{ training?.adultTime || '20:15' }} Uhr. Zum Kennenlernen kannst du einfach vorbeikommen.
+        <template v-if="training">
+          Kinder und Jugendliche starten um {{ training.youthTime }} Uhr, Erwachsene um {{ training.adultTime }} Uhr. Zum Kennenlernen kannst du einfach vorbeikommen.
+        </template>
+        <template v-else>
+          Alle Trainingszeiten und Termine findest du im Vereinskalender.
+        </template>
       </p>
       <p v-if="training?.notice" class="mt-3 text-sm font-medium text-primary">
         {{ training.notice }}
@@ -195,13 +183,13 @@ function formatTrainingDate(date: string) {
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-clock-duotone" class="size-4 text-primary" aria-hidden="true" />
-          Nächstes Training
+          {{ training ? 'Nächstes Training' : 'Training' }}
         </div>
         <p class="mt-3 font-semibold text-highlighted">
-          {{ training ? formatTrainingDate(training.date) : 'Freitag' }}
+          {{ training ? formatTrainingDate(training.date) : 'Zeiten & Kalender' }}
         </p>
-        <p class="mt-1 text-sm text-muted">
-          {{ training?.youthTime || '18:00' }} / {{ training?.adultTime || '20:15' }} Uhr
+        <p v-if="training" class="mt-1 text-sm text-muted">
+          {{ training.youthTime }} / {{ training.adultTime }} Uhr
         </p>
         <p v-if="training?.notice" class="mt-2 text-xs font-medium text-primary">
           {{ training.notice }}
