@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import process from 'node:process'
 import { load } from 'cheerio'
 
 // Only the localhost preview is allowed: never hit live Studio or production services.
