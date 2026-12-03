@@ -27,16 +27,17 @@ describe('article series navigation', () => {
       second,
     ]
 
-    expect(resolveArticleSeries(second, entries, now)).toEqual({
-      previous: { path: first.path, title: first.title },
-      next: { path: third.path, title: third.title },
-    })
+    expect(resolveArticleSeries(second, entries, now)).toEqual([
+      { path: first.path, title: first.title, current: false },
+      { path: second.path, title: second.title, current: true },
+      { path: third.path, title: third.title, current: false },
+    ])
   })
 
   it('returns no links for older standalone, unpublished or not yet available articles', () => {
     const future = report('/future', '2026-08-23')
     const entries = [first, second, third, past, future]
-    const noLinks = { previous: null, next: null }
+    const noLinks: unknown[] = []
 
     expect(resolveArticleSeries(past, entries, now)).toEqual(noLinks)
     expect(resolveArticleSeries({ ...second, published: false }, entries, now)).toEqual(noLinks)
@@ -49,8 +50,9 @@ describe('article series navigation', () => {
     const sameDay = report('/z-tie', '2026-08-21')
     const entries = [sameDay, lateLocal, third, first]
 
-    expect(resolveArticleSeries(first, entries, now).previous).toBeNull()
-    expect(resolveArticleSeries(third, entries, now).next?.path).toBe(sameDay.path)
-    expect(resolveArticleSeries(sameDay, entries, now).next).toBeNull()
+    const ordered = [first.path, third.path, sameDay.path]
+    expect(resolveArticleSeries(first, entries, now).map(entry => entry.path)).toEqual(ordered)
+    expect(resolveArticleSeries(third, entries, now).map(entry => entry.path)).toEqual(ordered)
+    expect(resolveArticleSeries(sameDay, entries, now).filter(entry => entry.current).map(entry => entry.path)).toEqual([sameDay.path])
   })
 })
