@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { articleReadingProgressKey, estimateArticleReadingMinutes } from '~/utils/articleReadingTime'
+
 const { data: page } = await usePageContent({
   collection: 'article',
 })
@@ -22,6 +24,8 @@ const tournamentTitle = computed(() => tournament.value?.title)
 
 const { config } = useVariant('article')
 const articleBody = useTemplateRef<HTMLElement>('articleBody')
+const readingMinutes = computed(() => estimateArticleReadingMinutes(page.value?.body))
+provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinutes })
 
 if (import.meta.client) {
   watch(
@@ -48,6 +52,7 @@ if (import.meta.client) {
           :body="articleBody"
           :title="page.title ?? ''"
           :path="page.path"
+          :reading-minutes="readingMinutes"
         />
 
         <UButton
