@@ -11,6 +11,7 @@ interface ContactDetails {
 
 interface ContactPerson {
   name: string
+  avatar?: { src?: string }
   contact: ContactDetails
 }
 
@@ -42,7 +43,7 @@ const { data: page } = await usePageContent({
 })
 const { data: users } = await useAsyncData(
   'contact-directory',
-  () => queryCollection('user').select('name', 'contact').all(),
+  () => queryCollection('user').select('name', 'avatar', 'contact').all(),
 )
 const { copy, copied } = useClipboard()
 const copiedEmail = ref<string>()
@@ -148,29 +149,32 @@ function copyEmail(email: string) {
                 <li
                   v-for="person in group.people"
                   :key="person.contact.email"
-                  class="min-w-0 py-2.5"
+                  class="min-w-0 space-y-2 py-4"
                 >
-                  <div class="min-w-0">
-                    <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                      <h3 class="contact-name text-sm leading-5 font-medium text-highlighted">
+                  <UUser
+                    :name="person.name"
+                    :description="person.contact.role"
+                    :avatar="{ src: person.avatar?.src, alt: person.name, loading: 'lazy', 'aria-hidden': true }"
+                  >
+                    <template #name>
+                      <h3 class="font-sans">
                         {{ person.name }}
                       </h3>
-                      <p class="text-sm leading-5 text-muted">
-                        {{ person.contact.role }}
-                      </p>
-                    </div>
-                    <p class="mt-1 text-sm leading-5 text-toned">
-                      {{ person.contact.responsibilities.join(' · ') }}
-                    </p>
-                  </div>
+                    </template>
+                  </UUser>
+
+                  <p class="text-sm leading-5 text-muted">
+                    {{ person.contact.responsibilities.join(' · ') }}
+                  </p>
 
                   <div class="flex min-w-0 items-center gap-1">
                     <ULink
                       :to="`mailto:${person.contact.email}`"
                       :aria-label="`E-Mail an ${person.name}: ${person.contact.email}`"
-                      class="min-w-0 rounded-sm text-sm leading-5 text-toned underline decoration-muted underline-offset-3 [overflow-wrap:anywhere] hover:text-highlighted hover:decoration-current focus-visible:outline-2 focus-visible:outline-primary"
+                      class="inline-flex min-w-0 items-start gap-1.5 rounded-sm text-sm leading-5 text-toned hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
                     >
-                      {{ person.contact.email }}
+                      <UIcon name="i-lucide-mail" class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span class="min-w-0 underline decoration-muted underline-offset-3 [overflow-wrap:anywhere]">{{ person.contact.email }}</span>
                     </ULink>
                     <UTooltip :text="emailWasCopied(person.contact.email) ? 'Kopiert' : 'E-Mail-Adresse kopieren'">
                       <UButton
@@ -215,9 +219,3 @@ function copyEmail(email: string) {
     </UContainer>
   </NuxtLayout>
 </template>
-
-<style scoped>
-.contact-name {
-  font-family: var(--font-sans);
-}
-</style>
