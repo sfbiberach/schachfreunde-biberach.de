@@ -9,15 +9,22 @@ assert(base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes
 async function get(path, method = 'GET') {
   return fetch(new URL(path, base), { method, signal: AbortSignal.timeout(10000), redirect: 'manual' })
 }
-for (const { route, path, sha256 } of rows) {
-  const r = await get(path)
+for (const { route, path, filename, sha256 } of rows) {
+  const target = `/_og/legacy-team/${filename}`
+  assert.match(target, /^\/_og\/legacy-team\/[a-f0-9]{64}\.png$/)
+  for (const method of ['GET', 'HEAD']) {
+    const redirect = await get(path, method)
+    assert.equal(redirect.status, 302, route)
+    assert.equal(redirect.headers.get('location'), target, route)
+  }
+  const r = await get(target)
   assert.equal(r.status, 200, route)
   assert.match(r.headers.get('content-type'), /^image\/png/, route)
   assert.equal(createHash('sha256').update(new Uint8Array(await r.arrayBuffer())).digest('hex'), sha256, route)
-  const head = await get(path, 'HEAD')
+  const head = await get(target, 'HEAD')
   assert.equal(head.status, 200, route)
   assert.match(head.headers.get('content-type'), /^image\/png/, route)
-  console.log('PASS', route, 'exact GET/HEAD with archived hash')
+  console.log('PASS', route, 'exact GET/HEAD redirect to archived hash')
 }
 const known = rows[0].path
 const algo = (known.at(-5) === 'A' ? 'B' : 'A')
