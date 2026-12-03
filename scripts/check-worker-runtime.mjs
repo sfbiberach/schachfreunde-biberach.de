@@ -29,7 +29,7 @@ await check('contact renders a public mail action', async () => {
   assert.equal(response.status, 200)
   const $ = load(await response.text())
   assert.match($('h1').text(), /Kontakt/)
-  assert.match($('main').text(), /Bibersteige 9/)
+  assert.match($('main').text(), /@schachfreunde-biberach\.de/)
 })
 
 await check('article body and canonical reach users without JavaScript', async () => {
