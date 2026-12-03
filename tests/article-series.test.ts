@@ -28,9 +28,9 @@ describe('article series navigation', () => {
     ]
 
     expect(resolveArticleSeries(second, entries, now)).toEqual([
-      { path: first.path, title: first.title, current: false },
-      { path: second.path, title: second.title, current: true },
-      { path: third.path, title: third.title, current: false },
+      { path: first.path, title: first.title, date: first.date, current: false },
+      { path: second.path, title: second.title, date: second.date, current: true },
+      { path: third.path, title: third.title, date: third.date, current: false },
     ])
   })
 

@@ -49,6 +49,21 @@ const seriesItems = computed<DropdownMenuItem[]>(() => (articleSeries.value ?? [
     : { to: entry.path }),
 })))
 
+const shortSeriesDate = new Intl.DateTimeFormat('de-DE', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+const fullSeriesDate = new Intl.DateTimeFormat('de-DE', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+})
+const seriesDates = computed(() => (articleSeries.value ?? []).map(({ date }) => ({
+  iso: date,
+  short: shortSeriesDate.format(new Date(date)),
+  full: fullSeriesDate.format(new Date(date)),
+})))
+
 const { config } = useVariant('article')
 
 if (import.meta.client) {
@@ -87,6 +102,7 @@ if (import.meta.client) {
               content: 'w-[calc(100vw-1.5rem)] sm:w-80',
               item: 'min-h-11 items-center px-2.5',
               itemLabel: 'whitespace-normal wrap-break-word',
+              itemDescription: 'text-xs text-muted',
               label: 'px-2.5',
               itemTrailing: 'shrink-0',
             }"
@@ -102,6 +118,18 @@ if (import.meta.client) {
 
             <template #current-label>
               <span aria-current="page">{{ page.title }}</span>
+            </template>
+            <template #item-description="{ index }">
+              <time v-if="seriesDates[index]" :datetime="seriesDates[index].iso">
+                <span aria-hidden="true">{{ seriesDates[index].short }}</span>
+                <span class="sr-only">{{ seriesDates[index].full }}</span>
+              </time>
+            </template>
+            <template #current-description="{ index }">
+              <time v-if="seriesDates[index]" :datetime="seriesDates[index].iso">
+                <span aria-hidden="true">{{ seriesDates[index].short }}</span>
+                <span class="sr-only">{{ seriesDates[index].full }}</span>
+              </time>
             </template>
             <template #current-trailing>
               <UIcon name="i-lucide-check" class="size-4 shrink-0 text-primary" aria-hidden="true" />

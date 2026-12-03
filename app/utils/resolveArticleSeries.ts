@@ -20,7 +20,7 @@ export function resolveArticleSeries(
   article: ArticleSeriesEntry | null | undefined,
   candidates: ArticleSeriesEntry[],
   now = new Date(),
-): { path: string, title: string, current: boolean }[] {
+): { path: string, title: string, date: string, current: boolean }[] {
   if (!article?.path || !article.tournament || !article.seriesSeason || !article.published) {
     return []
   }
@@ -40,5 +40,5 @@ export function resolveArticleSeries(
     return []
   }
 
-  return entries.map(({ path, title }) => ({ path, title, current: path === article.path }))
+  return entries.map(({ path, title, date }) => ({ path, title, date, current: path === article.path }))
 }
