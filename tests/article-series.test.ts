@@ -1,6 +1,6 @@
 import type { ArticleSeriesEntry } from '../app/utils/resolveArticleSeries'
 import { describe, expect, it } from 'vitest'
-import { resolveArticleSeries } from '../app/utils/resolveArticleSeries'
+import { formatArticleSeriesDate, resolveArticleSeries } from '../app/utils/resolveArticleSeries'
 
 const now = new Date('2026-08-22T00:00:00Z')
 const tournament = 'biberacher-schach-sommer'
@@ -54,5 +54,13 @@ describe('article series navigation', () => {
     expect(resolveArticleSeries(first, entries, now).map(entry => entry.path)).toEqual(ordered)
     expect(resolveArticleSeries(third, entries, now).map(entry => entry.path)).toEqual(ordered)
     expect(resolveArticleSeries(sameDay, entries, now).filter(entry => entry.current).map(entry => entry.path)).toEqual([sameDay.path])
+  })
+})
+
+describe('article series date label', () => {
+  it('shows the publication year and preserves the calendar day', () => {
+    expect(formatArticleSeriesDate('2026-08-14')).toBe('14. Aug. 2026')
+    expect(formatArticleSeriesDate('2025-08-14')).toBe('14. Aug. 2025')
+    expect(formatArticleSeriesDate('2024-12-31')).toMatch(/^31\. .+ 2024$/)
   })
 })

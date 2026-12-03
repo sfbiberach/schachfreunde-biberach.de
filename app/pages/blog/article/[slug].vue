@@ -49,18 +49,13 @@ const seriesItems = computed<DropdownMenuItem[]>(() => (articleSeries.value ?? [
     : { to: entry.path }),
 })))
 
-const shortSeriesDate = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
 const fullSeriesDate = new Intl.DateTimeFormat('de-DE', {
   dateStyle: 'long',
   timeZone: 'UTC',
 })
 const seriesDates = computed(() => (articleSeries.value ?? []).map(({ date }) => ({
   iso: date,
-  short: shortSeriesDate.format(new Date(date)),
+  short: formatArticleSeriesDate(date),
   full: fullSeriesDate.format(new Date(date)),
 })))
 

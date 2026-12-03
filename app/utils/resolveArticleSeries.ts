@@ -42,3 +42,14 @@ export function resolveArticleSeries(
 
   return entries.map(({ path, title, date }) => ({ path, title, date, current: path === article.path }))
 }
+
+const seriesDateFormatter = new Intl.DateTimeFormat('de-DE', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+export function formatArticleSeriesDate(date: string) {
+  return seriesDateFormatter.format(new Date(date))
+}
