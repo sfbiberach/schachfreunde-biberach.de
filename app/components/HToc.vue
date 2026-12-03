@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ContentTocLink } from '@nuxt/ui'
-import { useMediaQuery } from '@vueuse/core'
+import { useMediaQuery, useMounted } from '@vueuse/core'
 import { articleReadingProgressKey } from '~/utils/articleReadingTime'
 
 defineProps<{
@@ -11,6 +11,7 @@ defineProps<{
 const appConfig = useAppConfig()
 const reading = inject(articleReadingProgressKey, null)
 const isDesktop = useMediaQuery('(min-width: 80rem)')
+const mounted = useMounted()
 </script>
 
 <template>
@@ -22,7 +23,7 @@ const isDesktop = useMediaQuery('(min-width: 80rem)')
   >
     <template v-if="reading" #bottom>
       <BlogReadingProgress
-        v-if="isDesktop"
+        v-if="mounted && isDesktop"
         :target="reading.target.value"
         :reading-minutes="reading.minutes.value"
       />
