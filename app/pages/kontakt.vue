@@ -20,21 +20,21 @@ const groupDefinitions = [
     title: 'Vorstand',
     description: 'Allgemeine Vereinsangelegenheiten und die Vertretung des Vereins.',
     icon: 'i-ph-users-three-duotone',
-    gridClass: 'lg:grid-cols-2!',
+    gridClass: 'lg:grid-cols-2',
   },
   {
     id: 'sport-youth',
     title: 'Spielbetrieb & Jugend',
     description: 'Mannschaftsschach, Turniere, Training und Nachwuchsarbeit.',
     icon: 'i-ph-castle-turret-duotone',
-    gridClass: 'lg:grid-cols-2!',
+    gridClass: 'lg:grid-cols-2',
   },
   {
     id: 'organization',
     title: 'Organisation & Kommunikation',
     description: 'Mitgliedschaft, Finanzen, interne Organisation und Öffentlichkeitsarbeit.',
     icon: 'i-ph-megaphone-duotone',
-    gridClass: 'lg:grid-cols-3!',
+    gridClass: 'lg:grid-cols-3',
   },
 ] as const
 
@@ -89,30 +89,17 @@ function copyEmail(email: string) {
 
 <template>
   <NuxtLayout>
-    <UPageSection
+    <UPageHero
       v-if="header"
-      class="contact-hero border-b border-default"
-      :ui="{
-        container: 'py-10 sm:py-12 lg:py-14',
-      }"
-    >
-      <div class="max-w-3xl">
-        <div class="mb-3 flex items-center gap-2 text-sm font-semibold text-primary">
-          <UIcon name="i-ph-address-book-duotone" class="size-5" />
-          <span>Ansprechpartner im Verein</span>
-        </div>
-        <h1 class="text-4xl font-bold tracking-tight text-highlighted sm:text-5xl">
-          {{ header.title }}
-        </h1>
-        <p class="mt-4 text-lg leading-8 text-muted">
-          {{ header.description }}
-        </p>
-      </div>
-    </UPageSection>
+      :title="header.title"
+      :description="header.description"
+      headline="Ansprechpartner im Verein"
+      class="border-b border-default"
+    />
 
     <UPageSection
       :ui="{
-        container: 'py-10 sm:py-12 lg:py-16',
+        container: 'py-8 sm:py-12 lg:py-16',
       }"
     >
       <div>
@@ -120,7 +107,7 @@ function copyEmail(email: string) {
           v-for="(group, groupIndex) in contactGroups"
           :key="group.id"
           :aria-labelledby="`contact-group-${group.id}`"
-          :class="groupIndex > 0 ? 'mt-12 border-t border-default pt-12 sm:mt-14 sm:pt-14' : ''"
+          :class="groupIndex > 0 ? 'mt-8 border-t border-default pt-8 sm:mt-12 sm:pt-12' : ''"
         >
           <div class="flex items-start gap-4">
             <UIcon :name="group.icon" class="mt-1 size-6 shrink-0 text-primary" />
@@ -128,13 +115,13 @@ function copyEmail(email: string) {
               <h2 :id="`contact-group-${group.id}`" class="text-2xl font-semibold text-highlighted sm:text-3xl">
                 {{ group.title }}
               </h2>
-              <p class="mt-1 text-muted">
+              <p class="mt-1 max-w-prose text-sm text-muted">
                 {{ group.description }}
               </p>
             </div>
           </div>
 
-          <UPageGrid class="mt-6 sm:grid-cols-2!" :class="group.gridClass">
+          <div class="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4" :class="group.gridClass">
             <UCard
               v-for="person in group.people"
               :key="person.contact.email"
@@ -149,7 +136,7 @@ function copyEmail(email: string) {
                 <UAvatar
                   :alt="person.name"
                   :text="person.initials"
-                  size="xl"
+                  size="lg"
                   class="bg-primary/8 text-toned ring-1 ring-inset ring-primary/20"
                 />
                 <div class="min-w-0">
@@ -166,7 +153,7 @@ function copyEmail(email: string) {
                 </div>
               </div>
 
-              <ul class="mt-5 space-y-2.5 text-sm leading-6 text-toned">
+              <ul class="mt-3 space-y-1.5 text-sm leading-5 text-toned">
                 <li
                   v-for="responsibility in person.contact.responsibilities"
                   :key="responsibility"
@@ -206,7 +193,7 @@ function copyEmail(email: string) {
                 </div>
               </template>
             </UCard>
-          </UPageGrid>
+          </div>
         </section>
       </div>
     </UPageSection>
@@ -214,13 +201,7 @@ function copyEmail(email: string) {
 </template>
 
 <style scoped>
-.contact-hero {
-  background:
-    radial-gradient(circle at 82% 10%, color-mix(in oklab, var(--ui-primary) 10%, transparent), transparent 36%),
-    linear-gradient(180deg, color-mix(in oklab, var(--ui-bg-elevated) 52%, var(--ui-bg)), var(--ui-bg));
-}
-
 .email-action {
-  background-color: color-mix(in oklab, var(--ui-bg-elevated) 72%, var(--ui-bg));
+  background-color: var(--ui-bg-elevated);
 }
 </style>

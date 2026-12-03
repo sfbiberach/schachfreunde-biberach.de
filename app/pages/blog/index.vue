@@ -34,7 +34,9 @@ const header = computed(() => resolvePageHeader(pageData.value))
   <NuxtLayout>
     <UPageHero
       v-if="header"
-      v-bind="(header as any)"
+      :title="header.title"
+      :description="header.description"
+      headline="Schachfreunde Biberach"
     >
       <template #description>
         {{ header.description }}
@@ -55,7 +57,7 @@ const header = computed(() => resolvePageHeader(pageData.value))
       </template>
     </UPageHero>
 
-    <UContainer v-if="pageData">
+    <UContainer v-if="pageData" class="border-t border-default">
       <UPageBody>
         <HArticleList :sort="{ field: 'date', direction: 'DESC' }" />
       </UPageBody>

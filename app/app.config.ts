@@ -356,6 +356,15 @@ export default defineAppConfig({
       mannschaft: 'green',
       verein: 'blue',
     },
+    contentToc: {
+      defaultVariants: {
+        highlight: true,
+        highlightVariant: 'circuit',
+      },
+      slots: {
+        indicatorActive: 'motion-reduce:transition-none',
+      },
+    },
     pageHero: {
       slots: {
         container: 'py-10 sm:py-20 lg:py-20',
