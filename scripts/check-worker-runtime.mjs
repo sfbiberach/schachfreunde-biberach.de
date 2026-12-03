@@ -72,7 +72,7 @@ await check('navigation and search indexes return JSON', async () => {
 
 await check('trailing slash redirects to the canonical route', async () => {
   const response = await request('/kontakt/')
-  assert([301, 302, 307, 308].includes(response.status), 'redirect status: ' + response.status)
+  assert([301, 302, 307, 308].includes(response.status), `redirect status: ${response.status}`)
   assert.equal(new URL(response.headers.get('location') ?? '', base).pathname, '/kontakt')
 })
 
@@ -88,9 +88,9 @@ await check('missing article gives a real 404', async () => {
 
 await check('Studio landing and authentication boundary have no Worker 500', async () => {
   const landing = await request('/_studio')
-  assert([200, 302, 307, 404].includes(landing.status), '/_studio status: ' + landing.status)
+  assert([200, 302, 307, 404].includes(landing.status), `/_studio status: ${landing.status}`)
   const session = await request('/__nuxt_studio/auth/session')
-  assert([200, 401, 403].includes(session.status), 'session status: ' + session.status)
+  assert([200, 401, 403].includes(session.status), `session status: ${session.status}`)
   if (session.status === 200) {
     assert.match(session.headers.get('content-type') ?? '', /json/)
   }
