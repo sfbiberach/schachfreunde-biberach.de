@@ -98,7 +98,7 @@ function copyEmail(email: string) {
             aria-label="E-Mail schreiben"
             icon="i-lucide-mail"
             size="lg"
-            class="min-h-12 min-w-0 justify-center px-2.5 whitespace-nowrap sm:px-4"
+            class="min-h-12 min-w-0 justify-center bg-primary-600 px-2.5 whitespace-nowrap hover:bg-primary-700 sm:px-4 dark:bg-primary dark:hover:bg-primary/85"
           >
             <span class="whitespace-nowrap">E-Mail</span>
           </UButton>
