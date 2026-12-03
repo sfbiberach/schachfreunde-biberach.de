@@ -1,114 +1,68 @@
-import { mkdir } from 'node:fs/promises'
+import { mkdir, stat } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import process from 'node:process'
 import { chromium } from 'playwright'
 import { withNuxtDevServer } from './media-server.mjs'
 
-const outputPath = resolve('.github/assets/readme-homepage.png')
+const outputPath = resolve(process.argv[2] || '.github/assets/readme-homepage.jpg')
+const width = 1280
+const height = 1240
+const byteLimit = 200 * 1024
+
 await mkdir(dirname(outputPath), { recursive: true })
 
-async function waitForFont(locator, family, weights) {
-  await locator.evaluate(async (_element, options) => {
-    const normalizeFamily = value => value.replaceAll('"', '').replaceAll('\'', '')
-    const deadline = Date.now() + 20_000
-    let faces = []
-
-    while (Date.now() < deadline) {
-      faces = [...document.fonts].filter(font => normalizeFamily(font.family) === options.family)
-      if (faces.length > 0) {
-        break
-      }
-      await new Promise(resolve => setTimeout(resolve, 50))
-    }
-
-    if (faces.length === 0) {
-      throw new Error(`Nuxt Fonts did not register ${options.family} before the README render.`)
-    }
-
-    await Promise.all(options.weights.map(weight => document.fonts.load(`${weight} 16px "${options.family}"`)))
-    await document.fonts.ready
-  }, { family, weights })
-}
-
 await withNuxtDevServer(async (baseUrl) => {
-  let browser
-  try {
-    browser = await chromium.launch({ headless: true })
-  }
-  catch (error) {
-    throw new Error(`Chromium is missing. Run "pnpm exec playwright install chromium" once.\n${error.message}`)
-  }
+  const browser = await chromium.launch({ headless: true }).catch((error) => {
+    throw new Error('Chromium is required. Run "pnpm exec playwright install chromium" once.', { cause: error })
+  })
 
   try {
-    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 })
-    await page.emulateMedia({ colorScheme: 'dark' })
+    const page = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor: 1,
+      colorScheme: 'dark',
+      reducedMotion: 'reduce',
+    })
+    await page.route('**/*', route => new URL(route.request().url()).origin === baseUrl ? route.continue() : route.abort())
     await page.addInitScript(() => localStorage.setItem('nuxt-color-mode', 'dark'))
-    await page.goto(`${baseUrl}/__media/readme`, { waitUntil: 'domcontentloaded', timeout: 60_000 })
+    const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 })
+    if (!response?.ok()) {
+      throw new Error('The local homepage did not return a successful response.')
+    }
 
-    const art = page.locator('#readme-art')
-    await art.waitFor({ state: 'visible' })
+    await page.getByRole('main').getByRole('heading').first().waitFor()
+    const activity = page.locator('#vereinsleben')
+    await activity.locator('a[aria-label]').first().waitFor({ state: 'attached' })
+    await page.waitForFunction(() => {
+      const loaded = [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family)
+      return loaded.some(family => family.includes('Lora')) && loaded.some(family => family.includes('Inter'))
+    }, undefined, { timeout: 30_000 })
 
-    const siteFrame = page.frameLocator('#readme-site')
-    const siteBody = siteFrame.locator('body')
-    await siteBody.waitFor({ state: 'visible', timeout: 60_000 })
-    await siteFrame.locator('.club-pulse h2').waitFor({ state: 'visible', timeout: 30_000 })
-
-    await siteBody.evaluate(async (body) => {
-      document.documentElement.classList.remove('light')
-      document.documentElement.classList.add('dark')
-      document.documentElement.style.colorScheme = 'dark'
-
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur()
+    const crop = await activity.evaluate((section) => {
+      const links = [...section.querySelectorAll('a[aria-label]')]
+      return {
+        count: links.length,
+        bottom: Math.ceil(Math.max(...links.map(link => (link.closest('[data-slot="root"]') ?? link).getBoundingClientRect().bottom))) + 24,
+        overflow: document.documentElement.scrollWidth > innerWidth,
       }
-
-      body.style.scrollbarWidth = 'none'
-      const style = document.createElement('style')
-      style.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}*:focus,*:focus-visible{outline:none!important;box-shadow:none!important}.club-pulse>a{border-color:rgba(96,165,250,.32)!important}::-webkit-scrollbar{display:none}'
-      document.head.append(style)
     })
-
-    await Promise.all([
-      waitForFont(art, 'Inter', [400, 700]),
-      waitForFont(siteBody, 'Inter', [400, 700]),
-      waitForFont(siteBody, 'Lora', [400, 700]),
-      siteFrame.locator('img').evaluateAll(images => Promise.all(images.map(image => image.complete
-        ? Promise.resolve()
-        : new Promise(resolve => image.addEventListener('load', resolve, { once: true }))))),
-    ])
-
-    const headingFonts = await siteBody.evaluate(() => {
-      const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')]
-      const heroHeading = headings.find(heading => !heading.closest('.club-pulse') && heading.getBoundingClientRect().height > 0)
-      const pulseHeading = document.querySelector('.club-pulse h2')
-      return [heroHeading, pulseHeading]
-        .filter(heading => heading instanceof HTMLElement)
-        .map(heading => getComputedStyle(heading).fontFamily)
-    })
-
-    if (headingFonts.length !== 2 || headingFonts.some(font => !font.toLowerCase().includes('lora'))) {
-      throw new Error(`README render requires Lora for its primary headings (received: ${headingFonts.join(', ')}).`)
+    if (crop.count !== 4 || crop.overflow || crop.bottom > height) {
+      throw new Error(`The homepage overview does not fit the capture (cards: ${crop.count}, bottom: ${crop.bottom}px).`)
     }
 
-    const activityCards = siteFrame.locator('#vereinsleben a')
-    const activityCardCount = await activityCards.count()
-    const activityCardBoxes = await activityCards.evaluateAll(cards => cards.map((card) => {
-      const rect = card.getBoundingClientRect()
-      return { top: rect.top, bottom: rect.bottom }
-    }))
-    const visibleSiteHeight = await page.locator('#readme-site').evaluate((frame) => {
-      const scale = new DOMMatrixReadOnly(getComputedStyle(frame).transform).a
-      return (frame.parentElement?.clientHeight || 0) / scale
+    await page.screenshot({
+      path: outputPath,
+      type: 'jpeg',
+      quality: 86,
+      clip: { x: 0, y: 0, width, height: crop.bottom },
+      animations: 'disabled',
+      style: 'nuxt-devtools-frame, nuxt-devtools-anchor, #nuxt-devtools-container, #nuxt-studio { display: none !important; }',
     })
-    const activityCardsBottom = Math.max(...activityCardBoxes.map(card => card.bottom))
-    const minimumCardPadding = 32
-
-    if (activityCardCount !== 4 || activityCardsBottom > visibleSiteHeight - minimumCardPadding) {
-      throw new Error(`README render must include all four activity cards (found ${activityCardCount}, cards end at ${activityCardsBottom}px, visible site height ${visibleSiteHeight}px, required bottom padding ${minimumCardPadding}px).`)
+    const { size } = await stat(outputPath)
+    if (size > byteLimit) {
+      throw new Error(`README image exceeds ${byteLimit / 1024} KiB (${size} bytes).`)
     }
-
-    await page.waitForTimeout(800)
-    await art.screenshot({ path: outputPath, animations: 'disabled' })
-    console.info(`README: ${outputPath}`)
+    console.info(`README: ${outputPath} (${width} × ${crop.bottom}, ${size} bytes)`)
   }
   finally {
     await browser.close()

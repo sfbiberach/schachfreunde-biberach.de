@@ -6,9 +6,9 @@
 
 The official website of **Schachfreunde Heilbronn-Biberach 1978 e. V.**, featuring club news, teams, and tournaments.
 
-[Visit the website](https://www.schachfreunde-biberach.de)
+Homepage snapshot. [Visit the website](https://www.schachfreunde-biberach.de) for current dates and results.
 
-![Current website preview](.github/assets/readme-homepage.png)
+[![Homepage of Schachfreunde Heilbronn-Biberach, showing the club overview and its latest posts](.github/assets/readme-homepage.jpg)](https://www.schachfreunde-biberach.de)
 
 ## About
 
@@ -47,13 +47,13 @@ The application is then available at `http://localhost:3000`. Nuxt Studio creden
 
 ## Updating media
 
-The preview at the top of this README is rendered from the locally running website:
+The preview is a single screenshot of the real homepage in dark mode. It is a snapshot, not a live schedule. Refresh it from the current checkout:
 
 ```bash
 pnpm media:readme
 ```
 
-Chromium must be installed once before the first README export:
+Install the Playwright Chromium browser once before running the capture:
 
 ```bash
 pnpm exec playwright install chromium
