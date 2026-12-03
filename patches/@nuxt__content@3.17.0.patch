@@ -1,0 +1,13 @@
+diff --git a/dist/runtime/presets/cloudflare/database-handler.js b/dist/runtime/presets/cloudflare/database-handler.js
+index 809a27d2ea427bc8e157d5c8d1adcbc18f98da4d..c18762b5b3e8bfe20356dd63cfa37483d38e9c83 100644
+--- a/dist/runtime/presets/cloudflare/database-handler.js
++++ b/dist/runtime/presets/cloudflare/database-handler.js
+@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
+   const collection = getRouterParam(event, "collection") || withoutBase(event.url.pathname, baseURL).split("/")[2] || "";
+   event.res.headers.set("Content-Type", "text/plain");
+   const dumpPath = `/dump.${collection}.sql`;
+-  const ASSETS = event.req.runtime?.cloudflare?.env?.ASSETS || process.env.ASSETS;
++  const ASSETS = event.req.runtime?.cloudflare?.env?.ASSETS || process.env.ASSETS || await import("cloudflare:workers").then(({ env }) => env.ASSETS, () => undefined);
+   if (ASSETS) {
+     const url = new URL(event.req.url);
+     url.pathname = joinURL(baseURL, dumpPath);
