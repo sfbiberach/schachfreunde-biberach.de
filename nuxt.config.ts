@@ -1,4 +1,45 @@
+import type { NitroConfig } from 'nitropack'
 import process from 'node:process'
+
+// The Cloudflare build still uses Nitro 2's flat .html output.
+const prerender = {
+  crawlLinks: true,
+  autoSubfolderIndex: false,
+  failOnError: true,
+  ignore: [route => route.startsWith('/mannschaften/') && !route.endsWith('/_payload.json')],
+  routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json'],
+} satisfies NonNullable<NitroConfig['prerender']>
+
+const nitro = {
+  storage: {
+    cache: {
+      driver: 'cloudflare-kv-binding',
+      binding: 'NULIGA_CACHE',
+    },
+  },
+  devStorage: {
+    cache: {
+      driver: 'fs',
+      base: './.data/nuliga-cache',
+    },
+  },
+  prerender,
+  cloudflare: {
+    deployConfig: true,
+    nodeCompat: true,
+    wrangler: {
+      d1_databases: [{ binding: 'DB' }],
+      kv_namespaces: [{ binding: 'NULIGA_CACHE' }],
+    },
+  },
+  virtual: {
+    sharp: 'export default function sharp() { return {} }',
+  },
+  replace: {
+    'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
+    'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
+  },
+} satisfies NitroConfig
 
 export default defineNuxtConfig({
 
@@ -45,42 +86,7 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-07-09',
 
-  nitro: {
-    storage: {
-      cache: {
-        driver: 'cloudflare-kv-binding',
-        binding: 'NULIGA_CACHE',
-      },
-    },
-    devStorage: {
-      cache: {
-        driver: 'fs',
-        base: './.data/nuliga-cache',
-      },
-    },
-    prerender: {
-      crawlLinks: true,
-      autoSubfolderIndex: false,
-      failOnError: true,
-      ignore: [route => route.startsWith('/mannschaften/') && !route.endsWith('/_payload.json')],
-      routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json'],
-    },
-    cloudflare: {
-      deployConfig: true,
-      nodeCompat: true,
-      wrangler: {
-        d1_databases: [{ binding: 'DB' }],
-        kv_namespaces: [{ binding: 'NULIGA_CACHE' }],
-      },
-    },
-    virtual: {
-      sharp: 'export default function sharp() { return {} }',
-    },
-    replace: {
-      'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
-      'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
-    },
-  },
+  nitro,
 
   hooks: {
     'pages:extend': (pages) => {
