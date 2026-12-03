@@ -95,23 +95,23 @@ function copyEmail(email: string) {
           <UButton
             v-if="generalContact"
             :to="`mailto:${generalContact}`"
+            aria-label="E-Mail schreiben"
             icon="i-lucide-mail"
             size="lg"
-            class="min-h-12 justify-center px-2.5 sm:px-4"
-            :ui="{ label: 'whitespace-normal' }"
+            class="min-h-12 min-w-0 justify-center px-2.5 whitespace-nowrap sm:px-4"
           >
-            E-Mail schreiben
+            <span class="whitespace-nowrap">E-Mail</span>
           </UButton>
           <UButton
             href="#training-und-anfahrt"
+            aria-label="Training &amp; Anfahrt"
             trailing-icon="i-lucide-arrow-down"
             color="neutral"
             variant="outline"
             size="lg"
-            class="min-h-12 justify-center px-2.5 sm:px-4"
-            :ui="{ label: 'whitespace-normal' }"
+            class="min-h-12 min-w-0 justify-center px-2.5 whitespace-nowrap sm:px-4"
           >
-            Training & Anfahrt
+            <span class="whitespace-nowrap">Training</span>
           </UButton>
         </div>
       </header>
@@ -148,30 +148,30 @@ function copyEmail(email: string) {
                 <li
                   v-for="person in group.people"
                   :key="person.contact.email"
-                  class="grid min-w-0 gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] sm:items-start sm:gap-4"
+                  class="grid min-w-0 gap-0.5 pt-3 pb-1.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:py-3"
                 >
                   <div class="min-w-0">
-                    <h3 class="font-medium text-highlighted">
-                      {{ person.name }}
-                    </h3>
-                    <p class="text-sm text-muted">
-                      {{ person.contact.role }}
+                    <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                      <h3 class="contact-name text-sm leading-5 font-medium text-highlighted">
+                        {{ person.name }}
+                      </h3>
+                      <p class="text-sm leading-5 text-muted">
+                        {{ person.contact.role }}
+                      </p>
+                    </div>
+                    <p class="mt-1 text-sm leading-5 text-toned">
+                      {{ person.contact.responsibilities.join(' · ') }}
                     </p>
-                    <ul class="mt-1.5 list-disc space-y-0.5 pl-4 text-sm leading-5 text-muted">
-                      <li v-for="responsibility in person.contact.responsibilities" :key="responsibility">
-                        {{ responsibility }}
-                      </li>
-                    </ul>
                   </div>
 
                   <div class="flex min-w-0 items-center gap-1 sm:justify-end">
                     <ULink
                       :to="`mailto:${person.contact.email}`"
                       :aria-label="`E-Mail an ${person.name}: ${person.contact.email}`"
-                      class="inline-flex min-h-11 min-w-0 items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+                      class="inline-flex min-h-11 items-center gap-1.5 rounded-md pr-2 text-sm font-medium whitespace-nowrap text-toned underline-offset-4 hover:text-highlighted hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       <UIcon name="i-lucide-mail" class="size-4 shrink-0" aria-hidden="true" />
-                      <span class="wrap-anywhere">{{ person.contact.email }}</span>
+                      <span>E-Mail</span>
                     </ULink>
                     <UTooltip :text="emailWasCopied(person.contact.email) ? 'Kopiert' : 'E-Mail-Adresse kopieren'">
                       <UButton
@@ -180,7 +180,7 @@ function copyEmail(email: string) {
                         variant="ghost"
                         size="sm"
                         class="size-11 shrink-0 justify-center"
-                        :aria-label="`${person.contact.email} kopieren`"
+                        :aria-label="`E-Mail-Adresse von ${person.name} kopieren: ${person.contact.email}`"
                         @click="copyEmail(person.contact.email)"
                       />
                     </UTooltip>
@@ -216,3 +216,9 @@ function copyEmail(email: string) {
     </UContainer>
   </NuxtLayout>
 </template>
+
+<style scoped>
+.contact-name {
+  font-family: var(--font-sans);
+}
+</style>
