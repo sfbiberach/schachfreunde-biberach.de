@@ -20,21 +20,18 @@ const groupDefinitions = [
     title: 'Vorstand',
     description: 'Allgemeine Vereinsangelegenheiten und die Vertretung des Vereins.',
     icon: 'i-ph-users-three-duotone',
-    gridClass: 'lg:grid-cols-2',
   },
   {
     id: 'sport-youth',
     title: 'Spielbetrieb & Jugend',
     description: 'Mannschaftsschach, Turniere, Training und Nachwuchsarbeit.',
     icon: 'i-ph-castle-turret-duotone',
-    gridClass: 'lg:grid-cols-2',
   },
   {
     id: 'organization',
     title: 'Organisation & Kommunikation',
     description: 'Mitgliedschaft, Finanzen, interne Organisation und Öffentlichkeitsarbeit.',
     icon: 'i-ph-megaphone-duotone',
-    gridClass: 'lg:grid-cols-3',
   },
 ] as const
 
@@ -60,15 +57,9 @@ const contactGroups = computed(() => {
     ...group,
     people: contacts
       .filter(person => person.contact?.group === group.id)
-      .sort((a, b) => a.contact.order - b.contact.order)
-      .map(person => ({ ...person, initials: getInitials(person.name) })),
+      .sort((a, b) => a.contact.order - b.contact.order),
   }))
 })
-
-function getInitials(name: string) {
-  const parts = name.replace(/^Dr\.\s+/, '').trim().split(/\s+/)
-  return `${parts[0]?.[0] || ''}${parts.at(-1)?.[0] || ''}`.toUpperCase()
-}
 
 function emailWasCopied(email: string) {
   return copied.value && copiedEmail.value === email
@@ -93,115 +84,122 @@ function copyEmail(email: string) {
       v-if="header"
       :title="header.title"
       :description="header.description"
-      headline="Ansprechpartner im Verein"
-      class="border-b border-default"
+      headline="Schachfreunde Heilbronn-Biberach"
+      :ui="{
+        container: 'py-9! sm:py-12! lg:py-14!',
+        headline: 'text-xs font-medium text-muted',
+        title: 'text-4xl sm:text-5xl',
+        description: 'mx-auto mt-3 max-w-xl text-base leading-relaxed',
+      }"
     />
 
-    <UPageSection
-      :ui="{
-        container: 'py-8 sm:py-12 lg:py-16',
-      }"
-    >
-      <div>
-        <section
-          v-for="(group, groupIndex) in contactGroups"
+    <UContainer class="max-w-6xl pb-12 sm:pb-16">
+      <nav aria-label="Kontaktbereiche" class="flex flex-wrap gap-x-5 gap-y-1 border-y border-default py-2">
+        <a
+          v-for="group in contactGroups"
           :key="group.id"
-          :aria-labelledby="`contact-group-${group.id}`"
-          :class="groupIndex > 0 ? 'mt-8 border-t border-default pt-8 sm:mt-12 sm:pt-12' : ''"
+          :href="`#contact-group-${group.id}`"
+          class="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:text-highlighted hover:underline"
         >
-          <div class="flex items-start gap-4">
-            <UIcon :name="group.icon" class="mt-1 size-6 shrink-0 text-primary" />
-            <div class="min-w-0">
-              <h2 :id="`contact-group-${group.id}`" class="text-2xl font-semibold text-highlighted sm:text-3xl">
-                {{ group.title }}
-              </h2>
-              <p class="mt-1 max-w-prose text-sm text-muted">
-                {{ group.description }}
-              </p>
-            </div>
-          </div>
+          {{ group.title }}
+        </a>
+        <a
+          href="#training-und-anfahrt"
+          class="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted underline-offset-4 hover:text-highlighted hover:underline lg:ml-auto"
+        >
+          Training & Anfahrt
+          <UIcon name="i-lucide-arrow-down-right" class="size-3.5" aria-hidden="true" />
+        </a>
+      </nav>
 
-          <div class="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4" :class="group.gridClass">
-            <UCard
-              v-for="person in group.people"
-              :key="person.contact.email"
-              variant="subtle"
-              :ui="{
-                root: 'h-full flex flex-col',
-                body: 'flex-1 p-5 sm:p-5',
-                footer: 'mt-auto p-0 sm:px-0',
-              }"
-            >
-              <div class="flex items-center gap-4">
-                <UAvatar
-                  :alt="person.name"
-                  :text="person.initials"
-                  size="lg"
-                  class="bg-primary/8 text-toned ring-1 ring-inset ring-primary/20"
-                />
-                <div class="min-w-0">
-                  <h3 class="text-base font-semibold text-highlighted">
-                    {{ person.name }}
-                  </h3>
-                  <UBadge
-                    :label="person.contact.role"
-                    color="neutral"
-                    variant="subtle"
-                    size="sm"
-                    class="mt-1"
-                  />
-                </div>
+      <div class="grid gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-14 lg:pt-10">
+        <div class="min-w-0 space-y-8">
+          <section
+            v-for="group in contactGroups"
+            :key="group.id"
+            :aria-labelledby="`contact-group-${group.id}`"
+          >
+            <div class="flex items-start gap-2.5">
+              <UIcon :name="group.icon" class="mt-1 size-4.5 shrink-0 text-muted" aria-hidden="true" />
+              <div>
+                <h2 :id="`contact-group-${group.id}`" class="scroll-mt-24 text-xl font-semibold text-highlighted">
+                  {{ group.title }}
+                </h2>
+                <p class="mt-1 text-sm leading-6 text-muted">
+                  {{ group.description }}
+                </p>
               </div>
+            </div>
 
-              <ul class="mt-3 space-y-1.5 text-sm leading-5 text-toned">
-                <li
-                  v-for="responsibility in person.contact.responsibilities"
-                  :key="responsibility"
-                  class="flex items-start gap-3"
-                >
-                  <span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-primary/60" aria-hidden="true" />
-                  <span>{{ responsibility }}</span>
-                </li>
-              </ul>
+            <ul class="mt-3 divide-y divide-default border-y border-default">
+              <li
+                v-for="person in group.people"
+                :key="person.contact.email"
+                class="grid min-w-0 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] sm:items-center sm:gap-4"
+              >
+                <div class="min-w-0 py-1">
+                  <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <h3 class="font-medium text-highlighted">
+                      {{ person.name }}
+                    </h3>
+                    <span class="text-sm text-muted">{{ person.contact.role }}</span>
+                  </div>
+                  <ul class="mt-1 space-y-0.5 text-sm leading-5 text-muted">
+                    <li
+                      v-for="responsibility in person.contact.responsibilities"
+                      :key="responsibility"
+                    >
+                      {{ responsibility }}
+                    </li>
+                  </ul>
+                </div>
 
-              <template #footer>
-                <div class="email-action flex min-w-0 items-center gap-1 px-4 py-3 sm:px-5">
-                  <UButton
-                    :label="person.contact.email"
+                <div class="flex min-w-0 items-center gap-0.5 sm:justify-end">
+                  <ULink
                     :to="`mailto:${person.contact.email}`"
-                    icon="i-ph-envelope-simple-duotone"
-                    variant="link"
-                    class="min-w-0 flex-1 justify-start px-0"
-                    :ui="{
-                      label: 'whitespace-normal break-all text-left',
-                    }"
-                  />
-
-                  <UTooltip
-                    :text="emailWasCopied(person.contact.email) ? 'Kopiert' : 'E-Mail-Adresse kopieren'"
-                    :delay-duration="100"
+                    :aria-label="`E-Mail an ${person.name}: ${person.contact.email}`"
+                    class="inline-flex min-h-11 min-w-0 items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
                   >
+                    <UIcon name="i-lucide-mail" class="size-4 shrink-0" aria-hidden="true" />
+                    <span class="wrap-anywhere">{{ person.contact.email }}</span>
+                  </ULink>
+                  <UTooltip :text="emailWasCopied(person.contact.email) ? 'Kopiert' : 'E-Mail-Adresse kopieren'">
                     <UButton
-                      :icon="emailWasCopied(person.contact.email) ? 'i-ph-check-bold' : 'i-ph-copy-duotone'"
+                      :icon="emailWasCopied(person.contact.email) ? 'i-lucide-check' : 'i-lucide-copy'"
                       :color="emailWasCopied(person.contact.email) ? 'success' : 'neutral'"
                       variant="ghost"
                       size="sm"
-                      :aria-label="emailWasCopied(person.contact.email) ? 'E-Mail-Adresse kopiert' : `${person.contact.email} kopieren`"
+                      class="size-11 shrink-0 justify-center"
+                      :aria-label="`${person.contact.email} kopieren`"
                       @click="copyEmail(person.contact.email)"
                     />
                   </UTooltip>
                 </div>
-              </template>
-            </UCard>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <aside
+          aria-labelledby="training-und-anfahrt"
+          class="border-t border-default pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6"
+        >
+          <h2 id="training-und-anfahrt" class="flex scroll-mt-24 items-center gap-2 text-xl font-semibold text-highlighted">
+            <UIcon name="i-lucide-map-pin" class="size-4.5 text-muted" aria-hidden="true" />
+            Training & Anfahrt
+          </h2>
+          <div class="mt-3 text-sm leading-6 text-muted [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-highlighted">
+            <HSnippet path="/snippets/training" />
           </div>
-        </section>
+          <ULink
+            to="/#training"
+            class="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+          >
+            Zum Vereinskalender
+            <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
+          </ULink>
+        </aside>
       </div>
-    </UPageSection>
+    </UContainer>
   </NuxtLayout>
 </template>
-
-<style scoped>
-.email-action {
-  background-color: var(--ui-bg-elevated);
-}
-</style>
