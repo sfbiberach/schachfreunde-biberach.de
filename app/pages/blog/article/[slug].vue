@@ -45,7 +45,7 @@ const tournamentTitle = computed(() => tournament.value?.title)
 const seriesItems = computed<DropdownMenuItem[]>(() => (articleSeries.value ?? []).map(entry => ({
   label: entry.title,
   ...(entry.current
-    ? { type: 'label', slot: 'current' }
+    ? { type: 'label', slot: 'current', class: 'min-h-11 font-normal' }
     : { to: entry.path }),
 })))
 
@@ -84,10 +84,11 @@ if (import.meta.client) {
             :items="seriesItems"
             :content="{ align: 'end', sideOffset: 6, collisionPadding: 12 }"
             :ui="{
-              content: 'w-80 max-w-[calc(100vw-1.5rem)]',
-              item: 'min-h-11',
+              content: 'w-[calc(100vw-1.5rem)] sm:w-80',
+              item: 'min-h-11 items-center px-2.5',
               itemLabel: 'whitespace-normal wrap-break-word',
-              label: 'rounded-md bg-elevated px-2 py-2',
+              label: 'px-2.5',
+              itemTrailing: 'shrink-0',
             }"
           >
             <UButton
@@ -99,14 +100,11 @@ if (import.meta.client) {
               class="size-11 shrink-0 justify-center border-l border-current/20"
             />
 
-            <template #current>
-              <span aria-current="page" class="flex items-start gap-2 whitespace-normal text-highlighted">
-                <UIcon name="i-lucide-check" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                <span class="min-w-0 wrap-break-word">
-                  <span class="block text-xs text-muted">Aktueller Bericht</span>
-                  <span>{{ page.title }}</span>
-                </span>
-              </span>
+            <template #current-label>
+              <span aria-current="page">{{ page.title }}</span>
+            </template>
+            <template #current-trailing>
+              <UIcon name="i-lucide-check" class="size-4 shrink-0 text-primary" aria-hidden="true" />
             </template>
           </UDropdownMenu>
         </UFieldGroup>
