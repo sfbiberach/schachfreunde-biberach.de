@@ -1,0 +1,390 @@
+{
+  "sourceRevision": "469b58b1f1af0df3e1fccd77c22a0759e330b251",
+  "totalBytes": 5067032,
+  "assets": [
+    {
+      "file": "/_og/s/o_04659655cb1947ac.png",
+      "routes": [
+        "/blog/article/sf-hn-biberach-3-heilbronner-sv-5"
+      ],
+      "sha256": "8a59af1ce6a599768676498b32980af8e02b65b9a1de4a07db4f541e69a6552d",
+      "bytes": 549631
+    },
+    {
+      "file": "/_og/s/o_10cf882550bba5eb.png",
+      "routes": [
+        "/blog/article/hannes-hellriegel-ist-vereinsmeister-2026"
+      ],
+      "sha256": "48ebea660f951adb4b0571b81d397713cd2f7de6067ebe76d94949fa330ddeb3",
+      "bytes": 70477
+    },
+    {
+      "file": "/_og/s/o_1691ba77a9de12c8.png",
+      "routes": [
+        "/blog/article/unterlaender-schachtage-2025"
+      ],
+      "sha256": "fee79e3ecf21d1fa77e9e8433df9892c1f3b81a7661d0ab84f6a4007df422ad9",
+      "bytes": 67025
+    },
+    {
+      "file": "/_og/s/o_29f393395665e29f.png",
+      "routes": [
+        "/blog/article/biberacher-schachsommer-2024"
+      ],
+      "sha256": "12d1b6812c210c893e1568ea9b3668addf17c765e2ad7b8995dea51bd4bb627a",
+      "bytes": 74098
+    },
+    {
+      "file": "/_og/s/o_2b2d2a6c92254d8f.png",
+      "routes": [
+        "/blog/article/tsg-oehringen-2-sf-hn-biberach-3"
+      ],
+      "sha256": "494f4e5abcf0a3fe23f05cd84dfbdd47f45a88166dde01f6ee7697284e6c44b9",
+      "bytes": 58398
+    },
+    {
+      "file": "/_og/s/o_2dc8cdb1fd6cce30.png",
+      "routes": [
+        "/blog/article/degenhard-hermann-duell-viertes-biberacher-schach-sommer-turnier"
+      ],
+      "sha256": "a8e27454af4e748bf278ab17a548779ac9be2a6395fae5e75e2ccd05e176fd68",
+      "bytes": 79347
+    },
+    {
+      "file": "/_og/s/o_31893b045a78a510.png",
+      "routes": [
+        "/blog/article/14-biber-jugend-cup"
+      ],
+      "sha256": "cf18ba712a9ede497a7b9f78970bde61e008c739ccea69d28c56e09c4a192ea7",
+      "bytes": 559984
+    },
+    {
+      "file": "/_og/s/o_38e900e905f2fa6a.png",
+      "routes": [
+        "/blog/article/sf-hn-biberach-1-heilbronner-sv-2"
+      ],
+      "sha256": "04172afc87d44e96dd6f418c50aed83d105aab51918bde867bfd7d211767d3a1",
+      "bytes": 59732
+    },
+    {
+      "file": "/_og/s/o_43987e9f9ae32101.png",
+      "routes": [
+        "/blog/article/philipp-huber-gewinnt-blitzturnier"
+      ],
+      "sha256": "94cf45be780ee8e2687c719b89f3d2d36a9f2f077d6b5cdd173052abc05a38da",
+      "bytes": 77785
+    },
+    {
+      "file": "/_og/s/o_4747043b82b02537.png",
+      "routes": [
+        "/turniere"
+      ],
+      "sha256": "33fd83a83b27265bce3635aa8d8d6d65fe074b21cbcf9d5c925689faa62d5005",
+      "bytes": 62990
+    },
+    {
+      "file": "/_og/s/o_58315454ce6f11a7.png",
+      "routes": [
+        "/blog/article/biberacher-schachsommer-2025"
+      ],
+      "sha256": "d7302a7bfd11e088ca42b2d3087a1548136f9f11db073799f5bdb0d6bf5dc6fd",
+      "bytes": 63894
+    },
+    {
+      "file": "/_og/s/o_58b46b868e44818f.png",
+      "routes": [
+        "/blog"
+      ],
+      "sha256": "0e37ec9a607aaca15ecf43b26164265a42dbbe51d5cd6b131d6deca39dff4ef6",
+      "bytes": 58374
+    },
+    {
+      "file": "/_og/s/o_6254bb1a4ce562cf.png",
+      "routes": [
+        "/blog/article/unterlaender-schachtage-2026"
+      ],
+      "sha256": "107d64f962080e16b11f9b3c04829ecb24fdc62acb9e6fa12acffd416cf644e5",
+      "bytes": 68330
+    },
+    {
+      "file": "/_og/s/o_651942150bdb3c0e.png",
+      "routes": [
+        "/blog/article/degenhard-gewinnt-drittes-biberacher-schach-sommer-turnier"
+      ],
+      "sha256": "748a6471fc3fc331cf8e6a306abfd636c0fdbaaa219872ae2741fd18429bea27",
+      "bytes": 83184
+    },
+    {
+      "file": "/_og/s/o_6884f5153b76e9a3.png",
+      "routes": [
+        "/blog/article/post-schwaebisch-hall-sf-hn-biberach-3"
+      ],
+      "sha256": "e3958e089cf9beee31bd97830e87ebea02756aa0829dbe8cfcb6fc7745ec73a1",
+      "bytes": 57995
+    },
+    {
+      "file": "/_og/s/o_6bda70671c43481c.png",
+      "routes": [
+        "/blog/article/15-biber-jugend-cup"
+      ],
+      "sha256": "fc4ebca03dd8295099b5c9f2c9258b5ac57141283497f88172f37fcc8d20520a",
+      "bytes": 449987
+    },
+    {
+      "file": "/_og/s/o_6d24f8580b84f75d.png",
+      "routes": [
+        "/blog/article/schachfreunde-hn-biberach-bleiben-in-der-oberliga"
+      ],
+      "sha256": "356dfc356fc78a8122f48c28a4e3001470d7694c7e67161cbf48896f1811f0ae",
+      "bytes": 74222
+    },
+    {
+      "file": "/_og/s/o_6dc67fd13981ea98.png",
+      "routes": [
+        "/datenschutz"
+      ],
+      "sha256": "147d8bc4fee9a1384aa11d5bbf219fb7617ba7e23c6c6e6b35f6127e76f663cf",
+      "bytes": 62686
+    },
+    {
+      "file": "/_og/s/o_6e9fee6e733869ed.png",
+      "routes": [
+        "/mannschaften"
+      ],
+      "sha256": "3e1c6d807f09009fbd57348f8d1c99fc80644e131982cb7fc59c6df5f06dc735",
+      "bytes": 60289
+    },
+    {
+      "file": "/_og/s/o_70bb5968b87a3e96.png",
+      "routes": [
+        "/blog/article/sf-hn-biberach-1-sf-hn-biberach-2"
+      ],
+      "sha256": "dae60a6ef703268467f3eb539a5f383187dae7d374225ffcb448deb9cfb11d11",
+      "bytes": 625577
+    },
+    {
+      "file": "/_og/s/o_72a3558f0318987c.png",
+      "routes": [
+        "/blog/article/bericht-ko-pokal-wuerttemberg-runde-1"
+      ],
+      "sha256": "76fdfe9581cec91b37014ef5a92e096a8ecc54ae905534d6a05f019e363ee11d",
+      "bytes": 69043
+    },
+    {
+      "file": "/_og/s/o_74cecebdf1782118.png",
+      "routes": [
+        "/blog/article/sk-wernau-1-sf-hn-biberach-1"
+      ],
+      "sha256": "efeb0703d3411e7d5dad26fe223d03f4f799b4c4169f359550858c4bf4775649",
+      "bytes": 58105
+    },
+    {
+      "file": "/_og/s/o_7b20b3206b3bb2f8.png",
+      "routes": [
+        "/blog/article/sf-hn-biberach-4-sk-lauffen-4"
+      ],
+      "sha256": "e4f122deece029e7094e3f92d5b72012f8c7fca9cee0e99187ab9009dd832efd",
+      "bytes": 58989
+    },
+    {
+      "file": "/_og/s/o_7b59cee4e583901a.png",
+      "routes": [
+        "/blog/article/sf-hn-biberach-2-heilbronner-sv-4"
+      ],
+      "sha256": "ec6ef20b99b559775efa5697aa39df34acc2007928c5125fbff266442e3e6d3b",
+      "bytes": 61570
+    },
+    {
+      "file": "/_og/s/o_83ea8a86c7ef4bcb.png",
+      "routes": [
+        "/blog/article/1-heilbronner-schach-960-meisterschaft"
+      ],
+      "sha256": "faa0331157a3df0790ecb8f7f4864048a12b71611450dc3c63a652c43b906afc",
+      "bytes": 71374
+    },
+    {
+      "file": "/_og/s/o_8b52338acd650e2e.png",
+      "routes": [
+        "/blog/article/sf-hn-biberach-3-sk-schwaebisch-hall-3"
+      ],
+      "sha256": "74c333ee646ffbea560bfe21ea38a5b53eecec62ac39a57c17884d11491602ff",
+      "bytes": 59759
+    },
+    {
+      "file": "/_og/s/o_8db0531222ab4e38.png",
+      "routes": [
+        "/blog/article/bezirksblitzmeisterschaften-copy"
+      ],
+      "sha256": "93d97061525bab893736dbd4fedf1313adacfe07b9acd99dee5012d055bf1d2c",
+      "bytes": 66916
+    },
+    {
+      "file": "/_og/s/o_9461411e1d43c802.png",
+      "routes": [
+        "/blog/article/auftakt-zum-15-biberacher-schach-sommer"
+      ],
+      "sha256": "81e95d7f869c618707e22e3793f9fc63812ef1bad71839d822ad90e99365ccad",
+      "bytes": 71612
+    },
+    {
+      "file": "/_og/s/o_94ebc25c38335544.png",
+      "routes": [
+        "/blog/article/vereinsmeisterschaft-2025"
+      ],
+      "sha256": "2e43f4f2dfab685219e2b7ac17c160b8e50cc812d001bafca991f27ae1427f15",
+      "bytes": 61308
+    },
+    {
+      "file": "/_og/s/o_97019bcd255f922d.png",
+      "routes": [
+        "/blog/article/stegstreckerpokal-spannung"
+      ],
+      "sha256": "cb4017a8f4e79bf776af38c8a242703b05e87eb62c570622d583f8b0760929e1",
+      "bytes": 60108
+    },
+    {
+      "file": "/_og/s/o_97cec336a1e4a9d3.png",
+      "routes": [
+        "/turniere/biberacher-schach-sommer"
+      ],
+      "sha256": "b2696913795c9c0c24ebb6db52f072067d491b87b6f740c0311c31087ae705c7",
+      "bytes": 67600
+    },
+    {
+      "file": "/_og/s/o_a0b4722f1348b0f5.png",
+      "routes": [
+        "/turniere/biber-jugend-cup"
+      ],
+      "sha256": "35bb8230fb065f0e4d896e3998377b81447a4ca7b46c3b035792b6d36af002d2",
+      "bytes": 63296
+    },
+    {
+      "file": "/_og/s/o_a0ebca42e34e1831.png",
+      "routes": [
+        "/blog/article/sc-tettnang-1-sf-hn-biberach-1"
+      ],
+      "sha256": "de274d6035b73bec826e288a9c11d7d56737a6a39e32ed8dc64a55b48e0b88f6",
+      "bytes": 63795
+    },
+    {
+      "file": "/_og/s/o_a56915048a33d720.png",
+      "routes": [
+        "/turniere/vereinsmeisterschaft"
+      ],
+      "sha256": "22372b8ce4f89bf2889368abc43d537d31f753db0ae0a4f3fbab1c6a1ffdda4c",
+      "bytes": 62791
+    },
+    {
+      "file": "/_og/s/o_af93f31097abefc6.png",
+      "routes": [
+        "/blog/article/sf-hn-biberach-4-sf-schwaigern-5"
+      ],
+      "sha256": "5075b24a21d84fdfed765e35dc001c35cd9cae5eab2b5e702d6af42b0b8fe1b9",
+      "bytes": 70104
+    },
+    {
+      "file": "/_og/s/o_b1af9abc693dc206.png",
+      "routes": [
+        "/blog/article/biberacher-schach-sommer-2026"
+      ],
+      "sha256": "55421b0fbe7752fb2c86b2eb2b4ef077a7485a166ca64e1e6cdb5010e958156b",
+      "bytes": 68029
+    },
+    {
+      "file": "/_og/s/o_bf61d9adb768a622.png",
+      "routes": [
+        "/blog/article/unterlaender-schachtage-2023"
+      ],
+      "sha256": "34b6c40e3c49b8e8008288935e5126c4e689b83be7543f5e0819e46fc488f452",
+      "bytes": 67064
+    },
+    {
+      "file": "/_og/s/o_bf9a28e366f75298.png",
+      "routes": [
+        "/blog/article/sf-hn-biberach-3-sc-widdern-1"
+      ],
+      "sha256": "5ad19cd512e1fce12c5e46a402a0ba90bd0064c42f199c4a6d645db2cf54e517",
+      "bytes": 56829
+    },
+    {
+      "file": "/_og/s/o_bfe4f6c68bac6bde.png",
+      "routes": [
+        "/"
+      ],
+      "sha256": "2f8da977542bc4b1b3dead3c75df4ad73c9ff1e960022510173f44d8c7fb994b",
+      "bytes": 70090
+    },
+    {
+      "file": "/_og/s/o_c3324d44b6aa332b.png",
+      "routes": [
+        "/impressum"
+      ],
+      "sha256": "b4407b2877260f0ab129f922ed335b7c0c280ea87effcc8c6e61f4133c8c2523",
+      "bytes": 57291
+    },
+    {
+      "file": "/_og/s/o_c89457083c2c3c90.png",
+      "routes": [
+        "/turniere/stegstreckerturnier"
+      ],
+      "sha256": "02c4d7908a9d2ac78a85710daec89cbe6830fc709bc1e5660e9162ef329f74ee",
+      "bytes": 63855
+    },
+    {
+      "file": "/_og/s/o_d3ab58a52f4f9509.png",
+      "routes": [
+        "/kontakt"
+      ],
+      "sha256": "200784e8252a12a07804cfd9ddb876ce27e2d53527235c7e25743a1f2e2bb2db",
+      "bytes": 61691
+    },
+    {
+      "file": "/_og/s/o_d6dffe1c44b1550c.png",
+      "routes": [
+        "/blog/article/kjem-eberstadt"
+      ],
+      "sha256": "56aa18204140c8a211d00f4a355927d87f9aff11d09792a2c753d5e2feb9a40e",
+      "bytes": 66676
+    },
+    {
+      "file": "/_og/s/o_e3590dbd88b3574f.png",
+      "routes": [
+        "/blog/article/sc-bad-wimpfen-4-sf-hn-biberach-4"
+      ],
+      "sha256": "85613c4bd0a6eb924cf9847a36274248b70442f89e89bdff0b82aedfe6d49fbc",
+      "bytes": 64597
+    },
+    {
+      "file": "/_og/s/o_e96bcbd670c164d7.png",
+      "routes": [
+        "/turniere/internationale-unterlaender-schachtage"
+      ],
+      "sha256": "c6540bfb48ba0b08a2fafcbd845b74b2d4566d50e82d047fa16430135f6b8800",
+      "bytes": 71246
+    },
+    {
+      "file": "/_og/s/o_eab6a4bf6a72f271.png",
+      "routes": [
+        "/blog/article/nachruf-detlef-offergeld"
+      ],
+      "sha256": "e821d2a2606f1c48d9be0b92bd664c3a0c03995d24b77723ccb9ce98d04baa99",
+      "bytes": 62325
+    },
+    {
+      "file": "/_og/s/o_f8d9921bf46c65bd.png",
+      "routes": [
+        "/blog/article/unterlaender-schachtage-2024"
+      ],
+      "sha256": "c00e06f94c3a54f85c3b2195edfb5b936ee0b3cf3aa0b1e5c2b25c30e6eb3b05",
+      "bytes": 66352
+    },
+    {
+      "file": "/_og/s/o_f968a114193b4d9e.png",
+      "routes": [
+        "/blog/article/sf-schwaigern-4-sf-hn-biberach-4"
+      ],
+      "sha256": "410039c75679579a85861fb8aee28f8c6c6ceaa11a0c5cd5353f2f07c4fb1930",
+      "bytes": 60612
+    }
+  ]
+}
