@@ -154,7 +154,7 @@ function copyEmail(email: string) {
                   <UUser
                     :name="person.name"
                     :description="person.contact.role"
-                    :avatar="{ src: person.avatar?.src, loading: 'lazy', 'aria-hidden': true }"
+                    :avatar="{ 'src': person.avatar?.src, 'loading': 'lazy', 'aria-hidden': true }"
                   />
 
                   <p class="text-sm leading-5 text-muted">
