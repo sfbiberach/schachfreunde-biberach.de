@@ -91,7 +91,7 @@ function copyEmail(email: string) {
           {{ header?.title || 'Kontakt' }}
         </h1>
         <p class="mt-2 text-base leading-7 text-muted">
-          Schreib uns oder komm zum Training vorbei.
+          Hier findest du die richtige Ansprechperson, unsere Trainingszeiten und den Weg zum Spiellokal.
         </p>
 
         <div class="mt-5 flex flex-wrap gap-2">
