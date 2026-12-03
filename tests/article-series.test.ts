@@ -15,7 +15,7 @@ const third = report('/third', '2026-08-21')
 const past = report('/previous-season', '2025-08-29', { seriesSeason: 2025 })
 
 describe('article series navigation', () => {
-  it('navigates to chronological reports in the same explicitly marked tournament and season', () => {
+  it('lists newest first in the same explicitly marked tournament and season', () => {
     const entries = [
       third,
       past,
@@ -28,9 +28,9 @@ describe('article series navigation', () => {
     ]
 
     expect(resolveArticleSeries(second, entries, now)).toEqual([
-      { path: first.path, title: first.title, date: first.date, current: false },
-      { path: second.path, title: second.title, date: second.date, current: true },
       { path: third.path, title: third.title, date: third.date, current: false },
+      { path: second.path, title: second.title, date: second.date, current: true },
+      { path: first.path, title: first.title, date: first.date, current: false },
     ])
   })
 
@@ -50,7 +50,7 @@ describe('article series navigation', () => {
     const sameDay = report('/z-tie', '2026-08-21')
     const entries = [sameDay, lateLocal, third, first]
 
-    const ordered = [first.path, third.path, sameDay.path]
+    const ordered = [third.path, sameDay.path, first.path]
     expect(resolveArticleSeries(first, entries, now).map(entry => entry.path)).toEqual(ordered)
     expect(resolveArticleSeries(third, entries, now).map(entry => entry.path)).toEqual(ordered)
     expect(resolveArticleSeries(sameDay, entries, now).filter(entry => entry.current).map(entry => entry.path)).toEqual([sameDay.path])
@@ -82,10 +82,10 @@ describe('annual tournament reports', () => {
     ]
 
     expect(resolveArticleSeries(current, candidates, now)).toEqual([
-      { path: earlier.path, title: earlier.title, date: earlier.date, current: false },
       { path: current.path, title: current.title, date: current.date, current: true },
+      { path: earlier.path, title: earlier.title, date: earlier.date, current: false },
     ])
-    expect(resolveArticleSeries(earlier, candidates, now).map(entry => entry.current)).toEqual([true, false])
+    expect(resolveArticleSeries(earlier, candidates, now).map(entry => entry.current)).toEqual([false, true])
     expect(resolveArticleSeries(current, [current], now)).toEqual([])
     expect(resolveArticleSeries({ ...current, seriesSeason: 2026 }, candidates, now)).toEqual([])
   })

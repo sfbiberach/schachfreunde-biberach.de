@@ -45,7 +45,7 @@ export function resolveArticleSeries(
     }
 
     return [{ date, path: candidate.path, title: candidate.title }]
-  }).sort((a, b) => a.date.localeCompare(b.date) || a.path.localeCompare(b.path))
+  }).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path))
 
   if (entries.length < 2 || !entries.some(entry => entry.path === article.path)) {
     return []
