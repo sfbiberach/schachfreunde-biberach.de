@@ -1,7 +1,7 @@
-import type { NitroConfig } from 'nitropack'
+import type { NitroConfig } from 'nitro/types'
 import process from 'node:process'
 
-// The Cloudflare build still uses Nitro 2's flat .html output.
+// Keep flat prerender output for the existing Cloudflare asset routes.
 const prerender = {
   crawlLinks: true,
   autoSubfolderIndex: false,
@@ -11,6 +11,7 @@ const prerender = {
 } satisfies NonNullable<NitroConfig['prerender']>
 
 const nitro = {
+  minify: true,
   storage: {
     cache: {
       driver: 'cloudflare-kv-binding',
@@ -107,6 +108,8 @@ export default defineNuxtConfig({
     },
   },
 
+  aiReady: false,
+
   eslint: {
     config: {
       stylistic: true,
@@ -153,7 +156,7 @@ export default defineNuxtConfig({
     quality: 80,
     format: ['avif', 'webp', 'jpg'],
   },
-
+  linkChecker: { fetchRemoteUrls: false },
   ogImage: {
     enabled: true,
     defaults: {
@@ -221,6 +224,7 @@ export default defineNuxtConfig({
   sitemap: {
     zeroRuntime: true,
   },
+  skewProtection: false,
 
   studio: {
     repository: {

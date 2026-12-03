@@ -30,4 +30,5 @@ minimumReleaseAgeExclude:
   - "@happydesigns/nuxt-variants@0.2.0"
 
 patchedDependencies:
+  "@nuxt/content@3.17.0": patches/@nuxt__content@3.17.0.patch
   nuxt-studio@1.8.2: patches/nuxt-studio@1.8.2.patch

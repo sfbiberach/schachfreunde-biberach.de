@@ -1,0 +1,44 @@
+[
+  {
+    "route": "/mannschaften/mannschaft-1",
+    "path": "/_og/d/a_~MS4gTWFubnNjaGFmdCDigJMgU2NoYWNoZnJldW5kZSBIZWlsYnJvbm4tQmliZXJhY2g,k_og,c_SiteCard,accent_~IzIyYzU1ZQ,accentName_mannschaft,description_~VW5zZXIgVG9wLVRlYW0gZHVyZnRlIGluIGRlciBTYWlzb24gMjAyNC8yNSB6dW0gZXJzdGVuIE1hbCBpbiBkZXIgVmVyZWluc2dlc2NoaWNodGUgaW4gZGVyIE9iZXJsaWdhIFfDvHJ0dGVtYmVyZyBhbnRyZXRlbiB1bmQgaGF0IGRpZSBLbGFzc2Ugc291dmVyw6Ru4oCm,eyebrow_Mannschaft,format_og,imagePosition_center,meta_~U2Fpc29uIDIwMjUvMjY,title_1.+Mannschaft,p_Ii9tYW5uc2NoYWZ0ZW4vbWFubnNjaGFmdC0xIg,s_rpCsFEWx_XaIICv3.png",
+    "filename": "ecc06b7a1cc71a7c7805f38aebf4693e7a8288ea715a4ec554b029d28e9aad3e.png",
+    "bytes": 61521,
+    "sha256": "47dd21921f67f70677e4dcb2b7ebeb0c0c15ad81745501e4f6e2f672088e4091"
+  },
+  {
+    "route": "/mannschaften/mannschaft-2",
+    "path": "/_og/d/a_~Mi4gTWFubnNjaGFmdCDigJMgU2NoYWNoZnJldW5kZSBIZWlsYnJvbm4tQmliZXJhY2g,k_og,c_SiteCard,accent_~IzIyYzU1ZQ,accentName_mannschaft,description_~VW5zZXJlIHp3ZWl0ZSBNYW5uc2NoYWZ0IHNwaWVsdCBpbiBkZXIgQmV6aXJrc2xpZ2EgVW50ZXJsYW5kIE5vcmQgdW5kIHplaWNobmV0IHNpY2ggZHVyY2ggZWluZSBzZWhyIGhvbW9nZW5lIFNwaWVsc3TDpHJrZSBhdXMuIEdsZWljaHplaXRpZyBoYWJlbiB3aXIgaGllcuKApg,eyebrow_Mannschaft,format_og,imagePosition_center,meta_~U2Fpc29uIDIwMjUvMjY,title_2.+Mannschaft,p_Ii9tYW5uc2NoYWZ0ZW4vbWFubnNjaGFmdC0yIg,s_uLhDrt9yLKl_MQdx.png",
+    "filename": "f7d6379bdb90c7ac2d0636916253c7345d57d8fd8cd992cf41ecf00994b291e9.png",
+    "bytes": 61733,
+    "sha256": "f59429b471ca33baaf03a34aed1dbfd72e38a5bbf99342775348c01b6874a2d6"
+  },
+  {
+    "route": "/mannschaften/mannschaft-3",
+    "path": "/_og/d/a_~My4gTWFubnNjaGFmdCDigJMgU2NoYWNoZnJldW5kZSBIZWlsYnJvbm4tQmliZXJhY2g,k_og,c_SiteCard,accent_~IzIyYzU1ZQ,accentName_mannschaft,description_~U0YgSE4tQmliZXJhY2ggMyBnZWh0IGluIGRlciBLcmVpc2xpZ2EgTm9yZCBhbiBkaWUgQnJldHRlciB1bmQgaGF0IHNpY2ggZG9ydCBpbiBkZXIgdmVyZ2FuZ2VuZW4gU2Fpc29uIGVpbmVuIHNvbGlkZW4gTWl0dGVsZmVsZHBsYXR6IGVya8OkbXBmdC4,eyebrow_Mannschaft,format_og,imagePosition_center,meta_~U2Fpc29uIDIwMjUvMjY,title_3.+Mannschaft,p_Ii9tYW5uc2NoYWZ0ZW4vbWFubnNjaGFmdC0zIg,s_-fAB1iew6RWwzLcr.png",
+    "filename": "3b8ddb6e6034e531f42563fa815583d64ad81432e2a6f5f2e7507b0f7853cb0e.png",
+    "bytes": 61032,
+    "sha256": "38899277a96ced9427ad844cf10b77d495d8f1a3ccf417d510112f599e82be13"
+  },
+  {
+    "route": "/mannschaften/mannschaft-4",
+    "path": "/_og/d/a_~NC4gTWFubnNjaGFmdCDigJMgU2NoYWNoZnJldW5kZSBIZWlsYnJvbm4tQmliZXJhY2g,k_og,c_SiteCard,accent_~IzIyYzU1ZQ,accentName_mannschaft,description_~U2VpdCBCZWdpbm4gZGVyIFNhaXNvbiAyMDI1LzI2IHN0ZWxsZW4gd2lyIHdpZWRlciBlaW5lIHZpZXJ0ZSBNYW5uc2NoYWZ0LCBkaWUgaW4gZGVyIEItS2xhc3NlIHN0YXJ0ZXQgdW5kIGluIGRlciB2b3IgYWxsZW0gZWluaWdlIE5ldW1pdGdsaWVkZXIgYXVm4oCm,eyebrow_Mannschaft,format_og,imagePosition_center,meta_~U2Fpc29uIDIwMjUvMjY,title_4.+Mannschaft,p_Ii9tYW5uc2NoYWZ0ZW4vbWFubnNjaGFmdC00Ig,s_xfb4mbKw15BVlYIY.png",
+    "filename": "20d3b5da6f3ec2c22e9b62bdc0b8066b56a82aac8ba260652fd848682a221577.png",
+    "bytes": 61822,
+    "sha256": "f6fce78ce155c221d7501b0a3a71462f7c6b1b0f629cadd0bf80526fba8e5fa5"
+  },
+  {
+    "route": "/mannschaften/mannschaft-jugend-1",
+    "path": "/_og/d/a_~MS4gSnVnZW5kbWFubnNjaGFmdCDigJMgU2NoYWNoZnJldW5kZSBIZWlsYnJvbm4tQmliZXJhY2g,k_og,c_SiteCard,accent_~IzIyYzU1ZQ,accentName_mannschaft,description_~TmFjaCB6YWhscmVpY2hlbiBhbHRlcnNiZWRpbmd0ZW4gQWJnw6RuZ2VuIGtvbm50ZW4gd2lyIGRpZSBWZXJiYW5kc2p1Z2VuZGxpZ2EgbGVpZGVyIG5pY2h0IGhhbHRlbi4gRnJpc2NoZW4gV2luZCBicmluZ3QgdW5zZXIganVuZ2VyIE5hY2h3dWNocywgZGVyIGlu4oCm,eyebrow_Mannschaft,format_og,imagePosition_center,meta_~U2Fpc29uIDIwMjUvMjY,title_1.+Jugendmannschaft,p_Ii9tYW5uc2NoYWZ0ZW4vbWFubnNjaGFmdC1qdWdlbmQtMSI,s_vTY26UHynVd76Tel.png",
+    "filename": "ebd16d8ebd0236fa340ac631ee7202774bf1f85437301599bc70381e4d423b42.png",
+    "bytes": 61417,
+    "sha256": "14f8e043d7591a92895dbbb324e9a836120ad9a8e6e49f8a10c31ca81d6624d1"
+  },
+  {
+    "route": "/mannschaften/mannschaft-jugend-2",
+    "path": "/_og/d/a_~Mi4gSnVnZW5kbWFubnNjaGFmdCDigJMgU2NoYWNoZnJldW5kZSBIZWlsYnJvbm4tQmliZXJhY2g,k_og,c_SiteCard,accent_~IzIyYzU1ZQ,accentName_mannschaft,description_~SGllciBrw7ZubmVuIHVuc2VyZSBqw7xuZ2VyZW4gRWluc3RlaWdlciBpaHJlIGVyc3RlIFNwaWVscHJheGlzIGltIExpZ2Vuc3lzdGVtIHNhbW1lbG4gdW5kIHNpY2ggYXVmIGRpZSBzcMOkdGVyZW4gSGVyYXVzZm9yZGVydW5nZW4gaW4gdW5zZXJlbuKApg,eyebrow_Mannschaft,format_og,imagePosition_center,meta_~U2Fpc29uIDIwMjUvMjY,title_2.+Jugendmannschaft,p_Ii9tYW5uc2NoYWZ0ZW4vbWFubnNjaGFmdC1qdWdlbmQtMiI,s_KTC-cLcufWR81ax_.png",
+    "filename": "492e78cd7124320f1783972409f425ffea676428d22c3ced3a49e3e45a041d20.png",
+    "bytes": 61062,
+    "sha256": "e15a2e96e56148eb34cb9cfe4fcb5ff28cceeceb4d2fe8e1e7fbd80ad02eb530"
+  }
+]
