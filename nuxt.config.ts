@@ -107,6 +107,8 @@ export default defineNuxtConfig({
     },
   },
 
+  aiReady: false,
+
   eslint: {
     config: {
       stylistic: true,
@@ -153,6 +155,8 @@ export default defineNuxtConfig({
     quality: 80,
     format: ['avif', 'webp', 'jpg'],
   },
+
+  linkChecker: { fetchRemoteUrls: false },
 
   ogImage: {
     enabled: true,
@@ -221,6 +225,8 @@ export default defineNuxtConfig({
   sitemap: {
     zeroRuntime: true,
   },
+
+  skewProtection: false,
 
   studio: {
     repository: {
