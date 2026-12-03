@@ -17,6 +17,27 @@ const { data: tournament } = await useAsyncData(
   { watch: [() => page.value?.tournament] },
 )
 
+const route = useRoute()
+const { data: articleSeries } = await useAsyncData(
+  () => `article-series:${page.value?.path ?? route.path}`,
+  async () => {
+    const current = page.value
+    if (!current?.tournament || !current.seriesSeason || !current.published) {
+      return resolveArticleSeries(current, [])
+    }
+
+    const candidates = await queryCollection('article')
+      .where('tournament', '=', current.tournament)
+      .where('seriesSeason', '=', current.seriesSeason)
+      .where('published', '=', true)
+      .select('path', 'title', 'tournament', 'seriesSeason', 'date', 'published')
+      .all()
+
+    return resolveArticleSeries(current, candidates)
+  },
+  { deep: false },
+)
+
 const tournamentLink = computed(() => tournament.value?.path)
 const tournamentTitle = computed(() => tournament.value?.title)
 
@@ -37,6 +58,12 @@ if (import.meta.client) {
 <template>
   <NuxtLayout name="article">
     <ContentRenderer v-if="page" :value="page" />
+    <ArticleSeriesNavigation
+      v-if="page?.seriesSeason && articleSeries && (articleSeries.previous || articleSeries.next)"
+      :season="page.seriesSeason"
+      :previous="articleSeries.previous"
+      :next="articleSeries.next"
+    />
 
     <template #header>
       <div v-if="tournamentLink" class="ml-auto flex">

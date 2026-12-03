@@ -1,0 +1,56 @@
+import type { ArticleSeriesEntry } from '../app/utils/resolveArticleSeries'
+import { describe, expect, it } from 'vitest'
+import { resolveArticleSeries } from '../app/utils/resolveArticleSeries'
+
+const now = new Date('2026-08-22T00:00:00Z')
+const tournament = 'biberacher-schach-sommer'
+
+function report(path: string, date: string, overrides: Partial<ArticleSeriesEntry> = {}) {
+  return { path, title: path, date, tournament, seriesSeason: 2026, published: true, ...overrides }
+}
+
+const first = report('/first', '2026-08-09')
+const second = report('/second', '2026-08-14')
+const third = report('/third', '2026-08-21')
+const past = report('/previous-season', '2025-08-29', { seriesSeason: 2025 })
+
+describe('article series navigation', () => {
+  it('navigates to chronological reports in the same explicitly marked tournament and season', () => {
+    const entries = [
+      third,
+      past,
+      report('/announcement', '2026-08-13', { seriesSeason: undefined }),
+      report('/other-tournament', '2026-08-13', { tournament: 'other' }),
+      report('/draft', '2026-08-13', { published: false }),
+      report('/scheduled', '2026-08-23'),
+      first,
+      second,
+    ]
+
+    expect(resolveArticleSeries(second, entries, now)).toEqual({
+      previous: { path: first.path, title: first.title },
+      next: { path: third.path, title: third.title },
+    })
+  })
+
+  it('returns no links for older standalone, unpublished or not yet available articles', () => {
+    const future = report('/future', '2026-08-23')
+    const entries = [first, second, third, past, future]
+    const noLinks = { previous: null, next: null }
+
+    expect(resolveArticleSeries(past, entries, now)).toEqual(noLinks)
+    expect(resolveArticleSeries({ ...second, published: false }, entries, now)).toEqual(noLinks)
+    expect(resolveArticleSeries(future, entries, now)).toEqual(noLinks)
+    expect(resolveArticleSeries(report('/unmarked', '2026-08-12', { seriesSeason: undefined }), entries, now)).toEqual(noLinks)
+  })
+
+  it('keeps links bounded and uses UTC publication and path to break date ties', () => {
+    const lateLocal = report('/z', '2026-08-22T23:30:00-03:00')
+    const sameDay = report('/z-tie', '2026-08-21')
+    const entries = [sameDay, lateLocal, third, first]
+
+    expect(resolveArticleSeries(first, entries, now).previous).toBeNull()
+    expect(resolveArticleSeries(third, entries, now).next?.path).toBe(sameDay.path)
+    expect(resolveArticleSeries(sameDay, entries, now).next).toBeNull()
+  })
+})
