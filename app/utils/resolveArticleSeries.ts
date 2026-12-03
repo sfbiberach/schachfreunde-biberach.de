@@ -3,8 +3,17 @@ export interface ArticleSeriesEntry {
   title?: string | null
   tournament?: string | null
   seriesSeason?: number | null
+  seriesAcrossEditions?: boolean | null
   date?: string | Date | null
   published?: boolean | null
+}
+
+export function articleSeriesScope(article: ArticleSeriesEntry | null | undefined) {
+  if (!article || Boolean(article.seriesSeason) === Boolean(article.seriesAcrossEditions)) {
+    return null
+  }
+
+  return article.seriesSeason ? { season: article.seriesSeason } : { season: null }
 }
 
 function utcDay(value?: string | Date | null) {
@@ -21,15 +30,17 @@ export function resolveArticleSeries(
   candidates: ArticleSeriesEntry[],
   now = new Date(),
 ): { path: string, title: string, date: string, current: boolean }[] {
-  if (!article?.path || !article.tournament || !article.seriesSeason || !article.published) {
+  const scope = articleSeriesScope(article)
+  if (!article?.path || !article.tournament || !scope || !article.published) {
     return []
   }
 
   const today = now.toISOString().slice(0, 10)
   const entries = candidates.flatMap((candidate) => {
     const date = utcDay(candidate.date)
+    const candidateScope = articleSeriesScope(candidate)
     if (!candidate.published || !candidate.path || !candidate.title || !date || date > today
-      || candidate.tournament !== article.tournament || candidate.seriesSeason !== article.seriesSeason) {
+      || candidate.tournament !== article.tournament || !candidateScope || candidateScope.season !== scope.season) {
       return []
     }
 

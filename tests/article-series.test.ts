@@ -64,3 +64,29 @@ describe('article series date label', () => {
     expect(formatArticleSeriesDate('2024-12-31')).toMatch(/^31\. .+ 2024$/)
   })
 })
+
+describe('annual tournament reports', () => {
+  it('links explicit reports across years without including same-tournament notices or seasonal series', () => {
+    const cup = { tournament: 'cup', seriesSeason: undefined, seriesAcrossEditions: true }
+    const earlier = report('/previous-edition', '2025-03-24', cup)
+    const current = report('/current-edition', '2026-03-17', cup)
+    const candidates = [
+      current,
+      report('/notice', '2026-03-01', { ...cup, seriesAcrossEditions: false }),
+      report('/legacy-draft', '2024-03-20', { ...cup, published: false }),
+      report('/future', '2027-03-08', cup),
+      report('/other', '2025-03-20', { ...cup, tournament: 'other' }),
+      report('/seasonal', '2025-08-20', { ...cup, seriesAcrossEditions: false, seriesSeason: 2025 }),
+      report('/ambiguous', '2025-12-10', { ...cup, seriesSeason: 2026 }),
+      earlier,
+    ]
+
+    expect(resolveArticleSeries(current, candidates, now)).toEqual([
+      { path: earlier.path, title: earlier.title, date: earlier.date, current: false },
+      { path: current.path, title: current.title, date: current.date, current: true },
+    ])
+    expect(resolveArticleSeries(earlier, candidates, now).map(entry => entry.current)).toEqual([true, false])
+    expect(resolveArticleSeries(current, [current], now)).toEqual([])
+    expect(resolveArticleSeries({ ...current, seriesSeason: 2026 }, candidates, now)).toEqual([])
+  })
+})

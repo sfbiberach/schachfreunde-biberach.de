@@ -24,15 +24,18 @@ const { data: articleSeries } = await useAsyncData(
   () => `article-series:${page.value?.path ?? route.path}`,
   async () => {
     const current = page.value
-    if (!current?.tournament || !current.seriesSeason || !current.published) {
+    const scope = articleSeriesScope(current)
+    if (!current?.tournament || !scope || !current.published) {
       return resolveArticleSeries(current, [])
     }
 
-    const candidates = await queryCollection('article')
+    const query = queryCollection('article')
       .where('tournament', '=', current.tournament)
-      .where('seriesSeason', '=', current.seriesSeason)
       .where('published', '=', true)
-      .select('path', 'title', 'tournament', 'seriesSeason', 'date', 'published')
+    const candidates = await (scope.season === null
+      ? query.where('seriesAcrossEditions', '=', true)
+      : query.where('seriesSeason', '=', scope.season))
+      .select('path', 'title', 'tournament', 'seriesSeason', 'seriesAcrossEditions', 'date', 'published')
       .all()
 
     return resolveArticleSeries(current, candidates)
@@ -90,7 +93,6 @@ if (import.meta.client) {
             :label="tournamentTitle"
           />
           <UDropdownMenu
-            v-if="page?.seriesSeason"
             :items="seriesItems"
             :content="{ align: 'end', sideOffset: 6, collisionPadding: 12 }"
             :ui="{
@@ -107,12 +109,12 @@ if (import.meta.client) {
               icon="i-lucide-chevron-down"
               color="neutral"
               variant="solid"
-              :aria-label="`Berichte der Serie ${page.seriesSeason}`"
+              :aria-label="page?.seriesSeason ? `Berichte der Serie ${page.seriesSeason}` : 'Turnierberichte'"
               class="size-11 shrink-0 justify-center border-l border-current/20"
             />
 
             <template #current-label>
-              <span aria-current="page">{{ page.title }}</span>
+              <span aria-current="page">{{ page?.title }}</span>
             </template>
             <template #item-description="{ index }">
               <time v-if="seriesDates[index]" :datetime="seriesDates[index].iso">

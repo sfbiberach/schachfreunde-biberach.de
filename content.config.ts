@@ -118,6 +118,10 @@ export default defineContentConfig({
           label: 'Saison der Artikelserie',
           description: 'Nur für Berichte einer Turnierserie eintragen, nicht für Ankündigungen.',
         }).optional(),
+        seriesAcrossEditions: property(z.boolean()).editor({
+          label: 'Turnierberichte über mehrere Ausgaben verknüpfen',
+          description: 'Nur für vergleichbare Turnierberichte ohne explizite Serien-Saison aktivieren.',
+        }).optional(),
         image: articleImageSchema,
       }),
       indexes: articleCollectionIndexes,
