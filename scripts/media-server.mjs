@@ -10,10 +10,11 @@ export async function withNuxtDevServer(callback) {
 
   const nuxtCli = resolve('node_modules/nuxt/bin/nuxt.mjs')
   const output = []
-  const child = spawn(process.execPath, [nuxtCli, 'dev', '--host', '127.0.0.1', '--port', String(port)], {
+  const child = spawn(process.execPath, [nuxtCli, 'dev', '--no-fork', '--host', '127.0.0.1', '--port', String(port)], {
     cwd: process.cwd(),
     env: {
       ...process.env,
+      NITRO_NO_UNIX_SOCKET: '1',
       NUXT_LOCK: '1',
       NUXT_MEDIA_PREVIEW: '1',
       NUXT_SITE_URL: baseUrl,

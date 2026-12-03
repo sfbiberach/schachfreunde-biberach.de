@@ -1,9 +1,11 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import process from 'node:process'
 import { chromium } from 'playwright'
 import { withNuxtDevServer } from './media-server.mjs'
 
-const outputPath = resolve('.github/assets/readme-homepage.png')
+const outputArgument = process.argv[2]
+const outputPath = resolve(outputArgument || '.github/assets/readme-homepage.png')
 await mkdir(dirname(outputPath), { recursive: true })
 
 async function waitForFont(locator, family, weights) {
@@ -49,10 +51,21 @@ await withNuxtDevServer(async (baseUrl) => {
 
     const siteFrame = page.frameLocator('#readme-site')
     const siteBody = siteFrame.locator('body')
-    await siteBody.waitFor({ state: 'visible', timeout: 60_000 })
+    const mobileFrame = page.frameLocator('#readme-site-mobile')
+    const mobileBody = mobileFrame.locator('body')
+    await Promise.all([siteBody, mobileBody].map(body => body.waitFor({ state: 'visible', timeout: 60_000 })))
+    await mobileFrame.locator('.club-pulse h2').first().waitFor({ state: 'visible' })
+    const mobileViewport = await mobileBody.evaluate(() => ({
+      width: innerWidth,
+      overflow: document.documentElement.scrollWidth > innerWidth,
+    }))
+
+    if (mobileViewport.width !== 390 || mobileViewport.overflow) {
+      throw new Error('The rendered mobile website is not a clean 390 px viewport.')
+    }
     await siteFrame.locator('.club-pulse h2').waitFor({ state: 'visible', timeout: 30_000 })
 
-    await siteBody.evaluate(async (body) => {
+    await Promise.all([siteBody, mobileBody].map(frameBody => frameBody.evaluate((body) => {
       document.documentElement.classList.remove('light')
       document.documentElement.classList.add('dark')
       document.documentElement.style.colorScheme = 'dark'
@@ -65,12 +78,14 @@ await withNuxtDevServer(async (baseUrl) => {
       const style = document.createElement('style')
       style.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}*:focus,*:focus-visible{outline:none!important;box-shadow:none!important}.club-pulse>a{border-color:rgba(96,165,250,.32)!important}::-webkit-scrollbar{display:none}'
       document.head.append(style)
-    })
+    })))
 
     await Promise.all([
       waitForFont(art, 'Inter', [400, 700]),
       waitForFont(siteBody, 'Inter', [400, 700]),
       waitForFont(siteBody, 'Lora', [400, 700]),
+      waitForFont(mobileBody, 'Inter', [400, 700]),
+      waitForFont(mobileBody, 'Lora', [400, 700]),
       siteFrame.locator('img').evaluateAll(images => Promise.all(images.map(image => image.complete
         ? Promise.resolve()
         : new Promise(resolve => image.addEventListener('load', resolve, { once: true }))))),

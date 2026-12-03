@@ -28,9 +28,14 @@ useSeoMeta({ robots: 'noindex, nofollow' })
       </div>
     </header>
 
-    <section class="readme-browser">
-      <div class="readme-browser-content">
-        <iframe id="readme-site" src="/?media-preview=1" title="Aktuelle Startseite" />
+    <section class="readme-previews" aria-label="Desktop- und Mobilansicht">
+      <div class="readme-browser">
+        <div class="readme-browser-content">
+          <iframe id="readme-site" src="/?media-preview=1" title="Aktuelle Startseite am Desktop" />
+        </div>
+      </div>
+      <div class="readme-phone">
+        <iframe id="readme-site-mobile" src="/?media-preview=1" title="Aktuelle Startseite auf Mobilgeräten" />
       </div>
     </section>
   </div>
@@ -175,10 +180,19 @@ useSeoMeta({ robots: 'noindex, nofollow' })
   color: #3b82f6;
 }
 
+.readme-previews {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 284px;
+  gap: 20px;
+  align-items: end;
+}
+
 .readme-browser {
   position: relative;
   z-index: 2;
-  width: 1360px;
+  width: 100%;
   height: calc(1000px - 52px - 190px);
   overflow: hidden;
   border: 1px solid rgba(148, 163, 184, 0.34);
@@ -189,7 +203,7 @@ useSeoMeta({ robots: 'noindex, nofollow' })
 }
 
 .readme-browser-content {
-  width: 1360px;
+  width: 100%;
   height: 100%;
   overflow: hidden;
   background: #0b1220;
@@ -198,10 +212,30 @@ useSeoMeta({ robots: 'noindex, nofollow' })
 #readme-site {
   display: block;
   width: 2014.815px;
-  height: 1300px;
+  height: 1460px;
   border: 0;
   background: #0b1220;
-  transform: scale(0.675);
+  transform: scale(0.525);
+  transform-origin: top left;
+}
+.readme-phone {
+  box-sizing: border-box;
+  width: 284px;
+  height: 610px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  border-bottom: 0;
+  border-radius: 30px 30px 0 0;
+  background: #0b1220;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.44);
+}
+
+#readme-site-mobile {
+  display: block;
+  width: 390px;
+  height: 844px;
+  border: 0;
+  transform: scale(0.725);
   transform-origin: top left;
 }
 </style>

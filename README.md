@@ -8,7 +8,7 @@ The official website of **Schachfreunde Heilbronn-Biberach 1978 e. V.**, featuri
 
 [Visit the website](https://www.schachfreunde-biberach.de)
 
-![Current website preview](.github/assets/readme-homepage.png)
+![Current homepage shown in desktop and mobile layouts](.github/assets/readme-homepage.png)
 
 ## About
 
@@ -47,13 +47,13 @@ The application is then available at `http://localhost:3000`. Nuxt Studio creden
 
 ## Updating media
 
-The preview at the top of this README is rendered from the locally running website:
+The preview at the top of this README combines desktop and mobile captures of the locally running homepage:
 
 ```bash
 pnpm media:readme
 ```
 
-Chromium must be installed once before the first README export:
+The manual [README media workflow](.github/workflows/readme-media.yml) uploads the rendered image as a review artifact. It never writes to the branch. For a local export, Chromium must be installed once:
 
 ```bash
 pnpm exec playwright install chromium
