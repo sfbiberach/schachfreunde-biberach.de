@@ -9,42 +9,14 @@ For browser behavior, keep one representative article and contact route as stabl
 Run a separate scheduled/manual browser smoke for the real preview or live site, only with read-safe checks: public RSS/sitemap/canonical, training content, no 500s, and report external nuLiga data separately from the site's fixture tests. No production Studio writes or OAuth in CI.
 
 
-## Nitro 3 experiment baseline (2026-12-03)
+## Nitro 3 preview candidate
 
-On exact dependency draft #40 (`4adaf32`) plus the one Nitro 3 RC package, Nuxt 4.7.1 selected Nitro 3.0.261103-rc and produced a Cloudflare Worker. Both workers were built with the configured canonical site URL and previewed through local Wrangler with isolated D1/KV and a generated non-production session setting. No OAuth, remote D1, or deploy was used.
+The production baseline is Nitro 2.14.0 on `469b58b1`. Nuxt 4.7.1 selects pinned Nitro `3.0.261103-rc` when it is present in this project. This is a release candidate, not stable Nitro 3. Use Node 22.22 or later, pnpm 11.11.0, and a frozen install; see the [Nitro migration guide](https://nitro.build/docs/migration). This branch changes neither the deployed site nor its Cloudflare bindings.
 
-- Nitro 2.14.0: all 9 URL checks pass (once the Worker is ready).
-- Nitro 3 RC: 8/9 pass. A missing team returns 500 instead of 404: public SQL assets are served, but the nested Nuxt Content lookup returns 404 for the same dump, so the fresh D1 table is not initialized. Inspect propagation of the Cloudflare ASSETS binding through Nuxt's in-process server fetch before considering an upgrade. Existing prerendered pages alone cannot detect this.
-- Both generated output validators pass. The Nitro 3 build emits a separate link-checker error (`globalThis.$fetch` is missing in its `.raw` call) and module compatibility warnings. Keep this branch explicitly out of production until dynamic content and SEO validation both pass.
-- Anonymous Studio session behaves on both versions with the synthetic setting. The editor's real GitHub auth/write flow remains untested.
+The Nuxt Content 3.17.0 patch addresses a local, repeatable cold-D1 failure. Nested Content requests can lose the request-scoped ASSETS binding, causing a 404 for an existing SQL asset, and later a missing SQLite table. Only after the usual binding lookups fail, the patch retrieves ASSETS through Cloudflare's documented `cloudflare:workers` module. This is not a new route and does not change exposure. Remove the patch after a matching upstream fix has passed fresh and warm verification.
 
+Nuxt's temporary Nitro 2 compatibility layer still covers older module imports; watch Studio, Nuxt Scripts, Icon and MDC when upgrading. `storage`/`devStorage` are currently accepted but deprecated in Nitro 3; migrate their cache driver separately with fixture and persistence parity. Link Checker comes from Nuxt SEO 6, keeps internal links checked, and removes the v5 prerender `$fetch.raw` failure; external checks are disabled in this build. See [SEO compatibility notes](seo-migration.md) for old image URLs.
 
-### Cloudflare D1 compatibility follow-up
+Only run fixture-backed team/D1/KV/Studio checks in isolated Miniflare or a preview with explicitly isolated resources and synthetic binding configuration. A Cloudflare Worker version URL alone does not provide that isolation. Do not copy production credentials. Leave runtime signing enabled; verify that the required production signer is configured separately before considering a rollout. Anonymous Studio only checks the route/auth boundary; this does not prove real login, GitHub publishing or editorial mutations.
 
-The portable Content cloudflare handler falls back to in-process serverFetch
-when the nested event lacks an ASSETS binding. An external request can see
-the existing SQL asset, but the nested fetch bypasses the Worker asset
-interceptor and returns 404. Content then queries a D1 table it never
-initialized. The experimental pnpm patch asks Cloudflare for its documented
-runtime env binding only when the existing request-scoped checks have failed.
-It does not add a route, query remote D1, or broaden SQL asset exposure. Keep
-the patch only while a supported upstream upgrade does not cover this case.
-
-Use the built Worker with fresh local D1/KV persistence, then repeat against
-the same process. Supply a synthetic NUXT_STUDIO_AUTH_SESSION_SECRET only for
-local Wrangler; do not use or log the production secret. The anonymous
-session check is not Studio sign-in or publishing verification.
-
-A separate prerelease issue is not repaired: nuxt-link-checker 5.3.0 calls
-globalThis.$fetch.raw during prerender when $fetch is undefined. Preserve
-link checking; do not redirect this to the production site or suppress the
-error as a workaround. Worker scope is experimental pending upstream fixes,
-current-main reproducibility and hosted preview verification.
-
-In one historical matched local run, Nuxt's configured Cloudflare builds
-took 116 s and 87 s for Nitro 2 and 3. The Nitro bundle phase was 55.6 s
-(Rollup) and 18.1 s (Rolldown). Those timings are neither Cloudflare deploy
-durations nor visitor TTFB. Compare uploads with Wrangler's dry-run; the
-current Workers bundle limit is 64 MiB uncompressed on Free and Paid, and
-gzip figures are diagnostic only. Public assets and sourcemaps are not
-equivalent to executable upload bytes.
+Compare Wrangler dry-run uploads using identical generated Worker options; gzip is informational and public assets are separate from the executable Worker. Local build/startup measurements do not measure hosted deploy time or visitor latency.
