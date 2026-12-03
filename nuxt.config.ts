@@ -44,7 +44,7 @@ const nitro = {
 export default defineNuxtConfig({
 
   extends: [
-    '@happydesigns/ui',
+    '@happydesigns/ui/content',
   ],
 
   modules: [
