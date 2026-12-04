@@ -58,6 +58,7 @@ async function shareArticle() {
     <UButton
       type="button"
       size="sm"
+      class="max-sm:min-h-11"
       color="neutral"
       variant="ghost"
       icon="i-lucide-copy"
@@ -69,6 +70,7 @@ async function shareArticle() {
     <UButton
       type="button"
       size="sm"
+      class="max-sm:min-h-11"
       color="neutral"
       variant="ghost"
       icon="i-lucide-share-2"

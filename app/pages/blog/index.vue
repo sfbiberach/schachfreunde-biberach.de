@@ -57,9 +57,9 @@ const header = computed(() => resolvePageHeader(pageData.value))
       </template>
     </UPageHero>
 
-    <UContainer v-if="pageData" class="border-t border-default">
+    <UContainer v-if="pageData">
       <UPageBody>
-        <HArticleList :sort="{ field: 'date', direction: 'DESC' }" />
+        <BlogDiscovery />
       </UPageBody>
     </UContainer>
   </NuxtLayout>

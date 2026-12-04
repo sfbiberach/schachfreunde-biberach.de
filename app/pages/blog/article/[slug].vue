@@ -101,9 +101,10 @@ if (import.meta.client) {
             <UButton
               :to="tournamentLink"
               icon="i-ph-trophy"
-              variant="solid"
+              variant="subtle"
+              size="sm"
               color="neutral"
-              class="min-h-11 min-w-0 text-left"
+              class="min-w-0 text-left max-sm:min-h-11"
               :ui="{ label: 'whitespace-normal wrap-break-word' }"
               :label="tournamentTitle"
             />
@@ -123,9 +124,10 @@ if (import.meta.client) {
                 type="button"
                 icon="i-lucide-chevron-down"
                 color="neutral"
-                variant="solid"
+                variant="subtle"
+                size="sm"
                 :aria-label="page?.seriesSeason ? `Berichte der Serie ${page.seriesSeason}` : 'Turnierberichte'"
-                class="size-11 shrink-0 justify-center border-l border-current/20"
+                class="shrink-0 justify-center max-sm:min-h-11 max-sm:min-w-11"
               />
 
               <template #current-label>
@@ -152,7 +154,9 @@ if (import.meta.client) {
             v-else
             :to="tournamentLink"
             icon="i-ph-trophy"
-            variant="solid"
+            variant="subtle"
+            size="sm"
+            class="max-sm:min-h-11"
             color="neutral"
           >
             {{ tournamentTitle }}

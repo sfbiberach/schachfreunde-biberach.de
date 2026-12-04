@@ -1,0 +1,132 @@
+<script setup lang="ts">
+const route = useRoute()
+const router = useRouter()
+const { config } = useVariant('article')
+const appConfig = useAppConfig()
+
+const { data: catalog } = await useAsyncData('blog-discovery', async () => {
+  const [articles, tournaments] = await Promise.all([
+    queryCollection('article').where('published', '=', true).select('path', 'title', 'description', 'tournament', 'date', 'authors', 'category').order('date', 'DESC').all(),
+    queryCollection('tournament').where('published', '=', true).select('path', 'title').order('title', 'ASC').all(),
+  ])
+  const used = new Set(articles.map(article => article.tournament))
+  const options = tournaments.map(tournament => ({
+    label: tournament.title,
+    value: tournament.path.split('/').at(-1)!,
+  })).filter(option => used.has(option.value))
+  const authorMap = await resolveUserMap(articles.flatMap(article => article.authors || []), {}, appConfig.app.content.userCollection)
+  return { articles, options, authors: Object.fromEntries(authorMap) }
+})
+
+function queryText(key: string) {
+  const value = route.query[key]
+  return typeof value === 'string' ? value : ''
+}
+
+const allCategories = computed(() => config.value.list?.labelAll || 'Alle')
+const categories = computed(() => [
+  { label: allCategories.value, value: '' },
+  ...Object.entries(config.value.categories || {}).map(([value, category]) => ({ label: String(category.label || value), value })),
+])
+const category = computed(() => queryText('category') === allCategories.value ? '' : queryText('category'))
+const tournament = computed(() => queryText('tournament'))
+const search = computed(() => queryText('q'))
+const tournaments = computed(() => [{ label: 'Alle Turniere', value: 'all' }, ...(catalog.value?.options || [])])
+
+function updateFilter(key: string, value: string) {
+  const query = { ...route.query, [key]: value || undefined, page: undefined }
+  if (key === 'q' && search.value && value) {
+    return router.replace({ query })
+  }
+  return router.push({ query })
+}
+
+function normalizeSearch(value: string) {
+  return value.toLocaleLowerCase('de').normalize('NFC').replaceAll('ä', 'ae').replaceAll('ö', 'oe').replaceAll('ü', 'ue').replaceAll('ß', 'ss')
+}
+
+const filtered = computed(() => {
+  const needle = normalizeSearch(search.value.trim())
+  return (catalog.value?.articles || []).filter(article =>
+    (!category.value || article.category === category.value)
+    && (!tournament.value || article.tournament === tournament.value)
+    && (!needle || normalizeSearch(`${article.title} ${article.description || ''}`).includes(needle)),
+  )
+})
+const perPage = computed(() => config.value.list?.itemsPerPage || 12)
+const page = computed(() => Math.min(Math.max(1, Number.parseInt(queryText('page')) || 1), Math.max(1, Math.ceil(filtered.value.length / perPage.value))))
+const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.value, page.value * perPage.value))
+</script>
+
+<template>
+  <div class="space-y-8">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
+        <UButton
+          v-for="item in categories"
+          :key="item.value"
+          color="neutral"
+          size="sm"
+          :variant="category === item.value ? 'soft' : 'ghost'"
+          :aria-pressed="category === item.value"
+          :label="item.label"
+          @click="updateFilter('category', item.value)"
+        />
+      </div>
+      <div class="grid w-full gap-2 sm:flex sm:w-auto">
+        <USelect
+          :model-value="tournament || 'all'"
+          :items="tournaments"
+          aria-label="Turnier filtern"
+          class="min-w-0 sm:w-52"
+          @update:model-value="updateFilter('tournament', $event === 'all' ? '' : $event)"
+        />
+        <UInput
+          :model-value="search"
+          type="search"
+          icon="i-lucide-search"
+          placeholder="Beiträge suchen …"
+          aria-label="Beiträge nach Titel oder Beschreibung durchsuchen"
+          class="sm:w-52"
+          @update:model-value="updateFilter('q', String($event))"
+        />
+      </div>
+    </div>
+    <UBlogPosts v-if="visible.length" orientation="horizontal" :ui="{ base: 'sm:grid sm:grid-cols-2 lg:grid-cols-3' }">
+      <UBlogPost
+        v-for="article in visible"
+        :key="article.path"
+        :to="article.path"
+        :title="article.title"
+        :description="article.description"
+        :badge="article.category ? config.categories?.[article.category] ?? { label: article.category } : undefined"
+        :authors="article.authors?.flatMap(username => catalog?.authors[username] ?? [])"
+        variant="subtle"
+        :ui="{ title: 'line-clamp-2', description: 'line-clamp-3' }"
+      >
+        <template #date>
+          <HArticleGridDate :article="article" />
+        </template>
+      </UBlogPost>
+    </UBlogPosts>
+    <p v-else role="status" class="py-12 text-center text-muted">
+      {{ config.list?.noResultsMessage }}
+    </p>
+    <UPagination
+      v-if="filtered.length > perPage"
+      :page="page"
+      :total="filtered.length"
+      :items-per-page="perPage"
+      class="flex justify-center"
+      @update:page="router.push({ query: { ...route.query, page: $event > 1 ? $event : undefined } })"
+    />
+    <UButton
+      v-if="category || tournament || search"
+      color="neutral"
+      variant="ghost"
+      label="Filter zurücksetzen"
+      icon="i-lucide-x"
+      @click="router.push({ query: { ...route.query, category: undefined, tournament: undefined, q: undefined, page: undefined } })"
+    />
+  </div>
+</template>
