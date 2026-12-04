@@ -15,7 +15,7 @@ const { data: related } = await useAsyncData(
         .where('published', '=', true)
         .where(field, '=', value)
         .where('path', '<>', current.path)
-        .select('path', 'title', 'date')
+        .select('path', 'title', 'description', 'date')
         .order('date', 'DESC')
         .order('path', 'ASC')
         .all()
@@ -35,7 +35,7 @@ const { data: related } = await useAsyncData(
 </script>
 
 <template>
-  <section v-if="related?.articles.length" aria-labelledby="related-heading" class="border-t border-default pt-5 pb-16">
+  <section v-if="related?.articles.length" aria-labelledby="related-heading" class="border-t border-default pt-6 pb-16 sm:pt-8">
     <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
       <h2 id="related-heading" class="text-xl font-semibold text-highlighted">
         {{ related.title }}
@@ -44,12 +44,9 @@ const { data: related } = await useAsyncData(
         Alle anzeigen
       </ULink>
     </div>
-    <ul class="grid gap-3 sm:grid-cols-2">
-      <li v-for="article in related.articles" :key="article.path">
-        <ULink :to="article.path" class="block rounded-md border border-default p-4 text-toned hover:bg-elevated hover:text-highlighted">
-          {{ article.title }}
-        </ULink>
-      </li>
-    </ul>
+    <UContentSurround
+      :surround="related.articles"
+      :ui="{ linkTitle: 'whitespace-normal overflow-visible', linkDescription: 'line-clamp-none empty:hidden' }"
+    />
   </section>
 </template>

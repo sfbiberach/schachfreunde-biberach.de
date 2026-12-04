@@ -59,7 +59,7 @@ const backLink = computed(() => {
     </UPageHeader>
 
     <UPage>
-      <UPageBody class="space-y-6 pb-6">
+      <UPageBody class="space-y-6 pb-8">
         <slot />
 
         <footer v-if="hasBackButton || hasSeparator" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
