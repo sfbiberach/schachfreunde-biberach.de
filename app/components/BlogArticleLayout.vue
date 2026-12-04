@@ -6,10 +6,16 @@ const props = defineProps<{ page: Collections['article'] }>()
 const { config, has } = useVariant('article')
 const hasHeader = has('header')
 const hasBackButton = has('backButton')
-const hasCopyButton = has('copyButton')
 const hasSeparator = has('separator')
 const hasSurround = has('surround')
 const hasToc = has('toc')
+const appConfig = useAppConfig()
+const reportLink = computed(() => {
+  const url = new URL(`https://github.com/${appConfig.app.meta.github.repo}/issues/new`)
+  url.searchParams.set('title', `Fehler im Beitrag: ${props.page.title}`)
+  url.searchParams.set('body', new URL(props.page.path, appConfig.app.publicOrigin).href)
+  return url.href
+})
 const header = computed(() => resolvePageHeader(props.page))
 
 const breadcrumbsBase = computed(() => (config.value.breadcrumbs ?? []) as BreadcrumbItem[])
@@ -56,27 +62,16 @@ const backLink = computed(() => {
       <UPageBody>
         <slot />
 
-        <div
-          v-if="hasBackButton || hasCopyButton"
-          class="all:flex items-center justify-between mt-12"
-        >
-          <HBackButton
-            v-if="hasBackButton && backLink"
-            v-bind="backLink"
-          />
-          <div class="all:flex justify-end items-center gap-1.5 ml-auto">
-            <HCopyButton v-if="hasCopyButton" v-bind="config.copyButton" />
+        <footer v-if="hasBackButton || hasSeparator" class="mt-12 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-4">
+          <HBackButton v-if="hasBackButton && backLink" v-bind="backLink" />
+          <div v-if="hasSeparator" class="flex flex-wrap items-center gap-1 text-sm text-muted">
+            <HSeparatorButtons
+              :stem="page.stem" :extension="page.extension"
+              :buttons="config.separator?.buttons?.filter(button => button.action === 'github-edit').map(button => ({ ...button, size: 'sm', class: 'px-1.5' }))"
+            />
+            <UButton :to="reportLink" target="_blank" label="Fehler melden" icon="i-ph-warning-circle" color="neutral" variant="link" size="sm" class="px-1.5" />
           </div>
-        </div>
-
-        <div v-if="hasSeparator" class="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-sm text-muted">
-          <HSeparatorButtons
-            :stem="page.stem"
-            :extension="page.extension"
-            :separator="config.separator?.separator"
-            :buttons="config.separator?.buttons?.map(button => ({ ...button, size: 'sm', class: 'px-1.5' }))"
-          />
-        </div>
+        </footer>
       </UPageBody>
 
       <template #right>
@@ -88,12 +83,6 @@ const backLink = computed(() => {
       </template>
     </UPage>
 
-    <HSurround
-      v-if="hasSurround"
-      collection="article"
-      class="mt-0 border-t border-default pt-8 pb-16"
-      v-bind="config.surround"
-      :query="config.query"
-    />
+    <BlogRelatedArticles v-if="hasSurround" :page="page" />
   </UContainer>
 </template>

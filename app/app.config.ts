@@ -2,6 +2,7 @@ import type { ButtonProps, CommandPaletteGroup, ContentSearchLink } from '@nuxt/
 
 export default defineAppConfig({
   app: {
+    publicOrigin: 'https://www.schachfreunde-biberach.de',
     meta: {
       copyright: {
         copyrightYear: new Date().getFullYear(),

@@ -20,6 +20,11 @@ const { data: catalog } = await useAsyncData('blog-discovery', async () => {
   return { articles, options, authors: Object.fromEntries(authorMap) }
 })
 
+// Contextual article links may not connect every published report to the first Blog page.
+if (import.meta.prerender && catalog.value) {
+  prerenderRoutes(catalog.value.articles.map(article => article.path))
+}
+
 function queryText(key: string) {
   const value = route.query[key]
   return typeof value === 'string' ? value : ''

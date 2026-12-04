@@ -2,9 +2,11 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { articleReadingProgressKey, estimateArticleReadingMinutes } from '~/utils/articleReadingTime'
 
-const { data: page } = await usePageContent({
-  collection: 'article',
-})
+const route = useRoute()
+const { data: page } = await useAsyncData(
+  () => `published-article:${route.path}`,
+  () => queryCollection('article').path(route.path).where('published', '=', true).first(),
+)
 if (!page.value) {
   throw createError({ statusCode: 404, statusMessage: 'Artikel nicht gefunden', fatal: true })
 }
@@ -24,7 +26,6 @@ const { data: tournament } = await useAsyncData(
   { watch: [() => page.value?.tournament] },
 )
 
-const route = useRoute()
 const { data: articleSeries } = await useAsyncData(
   () => `article-series:${page.value?.path ?? route.path}`,
   async () => {
@@ -48,6 +49,8 @@ const { data: articleSeries } = await useAsyncData(
   { deep: false },
 )
 
+const publicOrigin = useAppConfig().app.publicOrigin
+const canonicalUrl = computed(() => new URL(route.path, publicOrigin).href)
 const tournamentLink = computed(() => tournament.value?.path)
 const tournamentTitle = computed(() => tournament.value?.title)
 const seriesItems = computed<DropdownMenuItem[]>(() => (articleSeries.value ?? []).map(entry => ({
@@ -95,29 +98,30 @@ if (import.meta.client) {
         <BlogArticleActions
           :body="articleBody"
           :title="page.title ?? ''"
-          :path="page.path"
+          :url="canonicalUrl"
+          :markdown="page.markdownSource"
         />
       </div>
     </template>
 
     <template #metadata>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-        <HCategory v-if="page.category" :category="page.category" />
-        <time v-if="page.date" :datetime="page.date">{{ fullSeriesDate.format(new Date(page.date)) }}</time>
-        <span>{{ readingMinutes }} Min. Lesezeit</span>
-        <div v-if="tournamentLink" class="flex max-w-full">
-          <UFieldGroup v-if="seriesItems.length" class="max-w-full">
-            <UButton
+        <div class="flex max-w-full flex-wrap items-center gap-x-3">
+          <ULink
+            v-if="page.category" :to="{ path: '/blog', query: { category: page.category } }"
+            class="inline-flex items-center font-medium text-toned hover:text-highlighted hover:underline max-sm:min-h-11"
+          >
+            {{ page.category }}
+          </ULink>
+          <div v-if="tournamentLink" class="flex min-w-0 max-w-full items-center">
+            <ULink
               :to="tournamentLink"
-              icon="i-ph-trophy"
-              variant="ghost"
-              size="sm"
-              color="neutral"
-              class="min-w-0 text-left max-sm:min-h-11"
-              :ui="{ label: 'whitespace-normal wrap-break-word' }"
-              :label="tournamentTitle"
-            />
+              class="inline-flex min-w-0 items-center font-medium text-toned hover:text-highlighted hover:underline max-sm:min-h-11"
+            >
+              {{ tournamentTitle }}
+            </ULink>
             <UDropdownMenu
+              v-if="seriesItems.length"
               :items="seriesItems"
               :content="{ align: 'end', sideOffset: 6, collisionPadding: 12 }"
               :ui="{
@@ -158,19 +162,12 @@ if (import.meta.client) {
                 <UIcon name="i-lucide-check" class="size-4 shrink-0 text-primary" aria-hidden="true" />
               </template>
             </UDropdownMenu>
-          </UFieldGroup>
-          <UButton
-            v-else
-            :to="tournamentLink"
-            icon="i-ph-trophy"
-            variant="ghost"
-            size="sm"
-            class="max-sm:min-h-11"
-            color="neutral"
-          >
-            {{ tournamentTitle }}
-          </UButton>
+          </div>
         </div>
+        <span class="inline-flex flex-wrap items-baseline gap-x-2 border-s border-default ps-3">
+          <time v-if="page.date" :datetime="page.date">{{ fullSeriesDate.format(new Date(page.date)) }}</time>
+          <span class="whitespace-nowrap"><span v-if="page.date" aria-hidden="true" class="me-2">·</span>{{ readingMinutes }} Min. Lesezeit</span>
+        </span>
       </div>
     </template>
   </BlogArticleLayout>

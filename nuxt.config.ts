@@ -89,6 +89,14 @@ export default defineNuxtConfig({
   nitro,
 
   hooks: {
+    'content:file:afterParse': ({ collection, content, file }) => {
+      if (collection.name === 'article') {
+        delete content.markdownSource
+        if (content.published === true && typeof file.body === 'string') {
+          content.markdownSource = file.body.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '').trim()
+        }
+      }
+    },
     'pages:extend': (pages) => {
       if (process.env.NUXT_MEDIA_PREVIEW !== '1') {
         for (let index = pages.length - 1; index >= 0; index -= 1) {

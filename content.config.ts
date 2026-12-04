@@ -112,6 +112,7 @@ export default defineContentConfig({
       type: 'page',
       source: 'blog/article/**/*.{md,yaml}',
       schema: collectionSchemas.article.extend({
+        markdownSource: z.string().optional(),
         ...seo,
         tournament: z.string().optional(),
         seriesSeason: property(z.number().int().min(1900).max(9999)).editor({

@@ -2,77 +2,53 @@
 const props = defineProps<{
   body: HTMLElement | null
   title: string
-  path: string
+  url: string
+  markdown?: string
 }>()
 
-const routeUrl = useRequestURL()
-const { copy } = useClipboard()
-
-function articleUrl() {
-  return new URL(props.path, routeUrl.origin).href
-}
-
-async function copyArticle() {
-  const articleText = props.body?.innerText.trim()
-  if (!articleText) {
-    return
+const toast = useToast()
+async function copy(value: string, title: string) {
+  const id = 'article-clipboard'
+  try {
+    await navigator.clipboard.writeText(value)
+    toast.add({ id, title, description: undefined, color: 'success', icon: 'i-lucide-check' })
   }
-
-  await copy([props.title, articleText, articleUrl()].filter(Boolean).join('\n\n'), {
-    title: 'Artikeltext kopiert',
-    icon: 'i-lucide-check',
-    error: { title: 'Artikeltext konnte nicht kopiert werden', color: 'error' },
-  })
-}
-
-async function shareArticle() {
-  const url = articleUrl()
-
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: props.title, url })
-      return
-    }
-    catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        return
-      }
-    }
+  catch {
+    toast.add({ id, title: 'Kopieren nicht möglich', description: 'Bitte prüfe die Zwischenablage-Berechtigung deines Browsers.', color: 'error', icon: 'i-lucide-circle-alert' })
   }
-
-  await copy(url, {
-    title: 'Link kopiert',
-    icon: 'i-lucide-check',
-    error: { title: 'Link konnte nicht kopiert werden', color: 'error' },
-  })
 }
+
+function copyPage() {
+  const text = props.body?.innerText.trim()
+  if (text) {
+    return copy([props.title, text, props.url].join('\n\n'), 'Seite kopiert')
+  }
+}
+
+const formats = computed(() => [
+  { label: 'Artikeltext kopieren', icon: 'i-lucide-text', onSelect: () => copy(props.body?.innerText.trim() || '', 'Artikeltext kopiert') },
+  ...(props.markdown ? [{ label: 'Markdown kopieren', icon: 'i-lucide-file-code', onSelect: () => copy(props.markdown!, 'Markdown kopiert') }] : []),
+])
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
-    <UButton
-      type="button"
-      size="sm"
-      class="max-sm:min-h-11"
-      color="neutral"
-      variant="ghost"
-      icon="i-lucide-copy"
-      :disabled="!body"
-      @click="copyArticle"
-    >
-      Seite kopieren
-    </UButton>
-    <UTooltip text="Seite teilen">
+  <div class="flex items-center gap-2">
+    <UFieldGroup>
       <UButton
-        type="button"
-        size="sm"
-        square
-        class="max-sm:size-11"
-        color="neutral"
-        variant="ghost"
-        icon="i-lucide-share-2"
-        aria-label="Seite teilen"
-        @click="shareArticle"
+        label="Seite kopieren" icon="i-lucide-copy" color="neutral" variant="subtle" size="sm"
+        class="max-sm:min-h-11" :disabled="!body" @click="copyPage"
+      />
+      <UDropdownMenu :items="formats" :content="{ align: 'end' }">
+        <UButton
+          aria-label="Kopierformat auswählen" icon="i-lucide-chevron-down" color="neutral" variant="subtle"
+          size="sm" square class="max-sm:size-11" :disabled="!body"
+        />
+      </UDropdownMenu>
+    </UFieldGroup>
+    <UTooltip text="Link kopieren">
+      <UButton
+        aria-label="Link kopieren" icon="i-lucide-link" color="neutral" variant="ghost" size="sm" square
+        class="max-sm:size-11" @click="copy(url, 'Link in die Zwischenablage kopiert')"
       />
     </UTooltip>
   </div>
