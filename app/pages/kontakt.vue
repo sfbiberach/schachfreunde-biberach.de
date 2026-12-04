@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ContactTrainingTimes } from '#components'
+import { ContactDirectoryEntry, ContactTrainingTimes } from '#components'
 
 type ContactGroupId = 'board' | 'sport-youth' | 'organization'
 
@@ -49,18 +49,6 @@ const { data: users } = await useAsyncData(
 )
 const { copy, copied } = useClipboard()
 const copiedEmail = ref<string>()
-const contactDirectory = useTemplateRef<HTMLElement>('contactDirectory')
-
-// Keep native disclosure behavior and don't override any selection or resize.
-onMounted(() => {
-  if (!window.matchMedia('(min-width: 64rem)').matches) {
-    return
-  }
-  const directory = contactDirectory.value
-  if (directory && !directory.querySelector('details[open]')) {
-    directory.querySelector('details')?.setAttribute('open', '')
-  }
-})
 
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Ansprechpartner' })
@@ -76,6 +64,7 @@ const contactGroups = computed(() => {
   }))
 })
 
+const directoryGroups = computed(() => contactGroups.value.filter(group => group.people.length))
 const generalContact = computed(() => contactGroups.value.find(group => group.id === 'board')?.people[0]?.contact.email)
 
 function emailWasCopied(email: string) {
@@ -137,16 +126,45 @@ function copyEmail(email: string) {
             Ansprechpersonen
           </h2>
 
-          <div ref="contactDirectory" class="divide-y divide-default rounded-xl border border-default bg-default">
+          <div class="hidden space-y-7 lg:block">
+            <section
+              v-for="group in directoryGroups"
+              :key="group.id"
+              :aria-labelledby="`desktop-contact-${group.id}`"
+            >
+              <h3
+                :id="`desktop-contact-${group.id}`"
+                class="flex items-center gap-2.5 border-b border-default pb-2.5 font-medium text-highlighted"
+              >
+                <UIcon :name="group.icon" class="size-5 shrink-0 text-primary" aria-hidden="true" />
+                {{ group.title }}
+              </h3>
+              <ul class="grid gap-x-6 xl:grid-cols-2 2xl:gap-x-8">
+                <ContactDirectoryEntry
+                  v-for="person in group.people"
+                  :key="person.contact.email"
+                  :name="person.name"
+                  :role="person.contact.role"
+                  :email="person.contact.email"
+                  :avatar="person.avatar?.src"
+                  :responsibilities="person.contact.responsibilities"
+                  :copied="emailWasCopied(person.contact.email)"
+                  @copy="copyEmail"
+                />
+              </ul>
+            </section>
+          </div>
+
+          <div class="divide-y divide-default rounded-xl border border-default bg-default lg:hidden">
             <details
-              v-for="group in contactGroups.filter(entry => entry.people.length)"
+              v-for="group in directoryGroups"
               :key="group.id"
               name="kontakt-gruppen"
               class="group"
             >
               <summary
                 :id="`contact-group-${group.id}`"
-                class="flex min-h-14 cursor-pointer scroll-mt-24 list-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-highlighted hover:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-4 lg:min-h-16 lg:gap-4 lg:px-5 lg:text-base [&::-webkit-details-marker]:hidden"
+                class="flex min-h-14 cursor-pointer scroll-mt-24 list-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-highlighted hover:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-4 [&::-webkit-details-marker]:hidden"
               >
                 <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
                   <UIcon :name="group.icon" class="size-4.5" aria-hidden="true" />
@@ -159,45 +177,18 @@ function copyEmail(email: string) {
                 />
               </summary>
 
-              <ul class="divide-y divide-default border-t border-default px-3 sm:px-4 lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:bg-elevated/30 lg:p-4">
-                <li
+              <ul class="divide-y divide-default border-t border-default px-3 sm:px-4">
+                <ContactDirectoryEntry
                   v-for="person in group.people"
                   :key="person.contact.email"
-                  class="min-w-0 space-y-2 py-4 lg:flex lg:flex-col lg:gap-2.5 lg:space-y-0 lg:rounded-lg lg:border lg:border-default lg:bg-default lg:p-4"
-                >
-                  <UUser
-                    :name="person.name"
-                    :description="person.contact.role"
-                    :ui="{ name: 'lg:text-base', description: 'lg:text-sm' }"
-                    :avatar="{ 'src': person.avatar?.src, 'loading': 'lazy', 'aria-hidden': true }"
-                  />
-
-                  <p class="text-sm leading-5 text-muted lg:max-w-prose lg:text-base lg:leading-6">
-                    {{ person.contact.responsibilities.join(' · ') }}
-                  </p>
-
-                  <div class="flex min-w-0 items-center gap-1 lg:mt-auto">
-                    <ULink
-                      :to="`mailto:${person.contact.email}`"
-                      :aria-label="`E-Mail an ${person.name}: ${person.contact.email}`"
-                      class="inline-flex min-w-0 items-start gap-1.5 rounded-sm text-sm leading-5 text-toned lg:text-base lg:leading-6 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
-                    >
-                      <UIcon name="i-lucide-mail" class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
-                      <span class="min-w-0 underline decoration-muted underline-offset-3 [overflow-wrap:anywhere]">{{ person.contact.email }}</span>
-                    </ULink>
-                    <UTooltip :text="emailWasCopied(person.contact.email) ? 'Kopiert' : 'E-Mail-Adresse kopieren'">
-                      <UButton
-                        :icon="emailWasCopied(person.contact.email) ? 'i-lucide-check' : 'i-lucide-copy'"
-                        :color="emailWasCopied(person.contact.email) ? 'success' : 'neutral'"
-                        variant="ghost"
-                        size="sm"
-                        class="size-8 shrink-0 justify-center"
-                        :aria-label="`E-Mail-Adresse von ${person.name} kopieren: ${person.contact.email}`"
-                        @click="copyEmail(person.contact.email)"
-                      />
-                    </UTooltip>
-                  </div>
-                </li>
+                  :name="person.name"
+                  :role="person.contact.role"
+                  :email="person.contact.email"
+                  :avatar="person.avatar?.src"
+                  :responsibilities="person.contact.responsibilities"
+                  :copied="emailWasCopied(person.contact.email)"
+                  @copy="copyEmail"
+                />
               </ul>
             </details>
           </div>
@@ -212,14 +203,14 @@ function copyEmail(email: string) {
           <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
             Training & Anfahrt
           </h2>
-          <div class="rounded-xl border border-default bg-default px-4 py-3 sm:px-5 lg:bg-elevated/30 lg:px-6 lg:py-5">
+          <UCard :ui="{ body: 'px-4 py-3 sm:px-5 sm:py-4 lg:px-6 lg:py-5' }">
             <HSnippet
               path="/snippets/training"
               :prose="false"
               :components="{ TrainingTimes: ContactTrainingTimes }"
               class="space-y-1 text-sm leading-6 text-muted lg:space-y-2 lg:text-base lg:leading-7 lg:[&_a]:text-base lg:[&_h3:not(:first-child)]:mt-4 lg:[&_h3:not(:first-child)]:pt-4 [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3 [&_h3:not(:first-child)]:border-t [&_h3:not(:first-child)]:border-default [&_h3:not(:first-child)]:pt-3"
             />
-          </div>
+          </UCard>
         </aside>
       </div>
     </UContainer>
