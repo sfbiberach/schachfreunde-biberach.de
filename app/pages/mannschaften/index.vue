@@ -8,6 +8,9 @@ const { data: page } = await usePageContent({
   path: '/mannschaften',
 })
 
+const { data: teams } = await useAsyncData('team-directory', () =>
+  queryCollection('team').where('published', '=', true).select('stem', 'path', 'title', 'description', 'date', 'dateEnd').all().then(entries => entries.sort(compareTeamStems)))
+
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Spielbetrieb' })
 const header = computed(() => resolvePageHeader(page.value))
@@ -22,11 +25,21 @@ const header = computed(() => resolvePageHeader(page.value))
 
     <UContainer v-if="page">
       <UPageBody>
-        <HArticleGrid collection="team">
-          <template #date="{ article }">
-            <HArticleGridDate :article="article" />
-          </template>
-        </HArticleGrid>
+        <UBlogPosts orientation="horizontal" :ui="{ base: 'sm:grid sm:grid-cols-2 lg:grid-cols-3' }">
+          <UBlogPost
+            v-for="team in teams"
+            :key="team.path"
+            :to="team.path"
+            :title="team.title"
+            :description="team.description"
+            variant="subtle"
+            :ui="{ title: 'line-clamp-2', description: 'line-clamp-3' }"
+          >
+            <template #date>
+              <HArticleGridDate :article="team" />
+            </template>
+          </UBlogPost>
+        </UBlogPosts>
       </UPageBody>
     </UContainer>
   </NuxtLayout>
