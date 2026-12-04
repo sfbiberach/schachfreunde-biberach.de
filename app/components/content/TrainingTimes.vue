@@ -1,4 +1,6 @@
 <script setup lang="ts">
+defineProps<{ layout?: 'rows' }>()
+
 const { data } = await useAsyncData('landing-training-times', () =>
   queryCollection('landing').path('/').select('training').first())
 
@@ -12,8 +14,29 @@ const weekday = computed(() => {
 </script>
 
 <template>
-  <p v-if="data?.training && weekday">
-    {{ weekday }}: Jugend {{ data.training.youthTime }} Uhr · Erwachsene {{ data.training.adultTime }} Uhr.
-    Keine Voranmeldung nötig.
-  </p>
+  <template v-if="data?.training && weekday">
+    <div v-if="layout === 'rows'">
+      <dl class="space-y-0.5">
+        <div class="flex flex-wrap justify-between gap-x-3">
+          <dt>Jugend</dt>
+          <dd class="text-highlighted">
+            {{ weekday }}, {{ data.training.youthTime }} Uhr
+          </dd>
+        </div>
+        <div class="flex flex-wrap justify-between gap-x-3">
+          <dt>Erwachsene</dt>
+          <dd class="text-highlighted">
+            {{ weekday }}, {{ data.training.adultTime }} Uhr
+          </dd>
+        </div>
+      </dl>
+      <p class="mt-1">
+        Keine Voranmeldung nötig.
+      </p>
+    </div>
+    <p v-else>
+      {{ weekday }}: Jugend {{ data.training.youthTime }} Uhr · Erwachsene {{ data.training.adultTime }} Uhr.
+      Keine Voranmeldung nötig.
+    </p>
+  </template>
 </template>
