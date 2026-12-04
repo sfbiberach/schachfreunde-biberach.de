@@ -12,7 +12,7 @@ const emit = defineEmits<{ copy: [email: string] }>()
 </script>
 
 <template>
-  <li class="min-w-0 space-y-2 py-4 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-3 lg:gap-y-0.5 lg:space-y-0 lg:py-5">
+  <li class="min-w-0 space-y-2 py-4 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-3 lg:gap-y-0.5 lg:space-y-0">
     <UUser
       :name="name"
       :description="role"
@@ -36,7 +36,7 @@ const emit = defineEmits<{ copy: [email: string] }>()
         class="group inline-flex min-w-0 items-start gap-1.5 rounded-sm text-sm leading-5 text-toned max-lg:mt-1.5 lg:relative lg:py-1 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
       >
         <UIcon name="i-lucide-mail" class="mt-0.5 size-4 shrink-0 text-muted lg:absolute lg:top-1 lg:right-full lg:mr-2" aria-hidden="true" />
-        <span class="min-w-0 underline decoration-muted underline-offset-3 [overflow-wrap:anywhere] lg:no-underline lg:group-hover:underline">{{ email }}</span>
+        <span class="min-w-0 underline decoration-muted underline-offset-3 [overflow-wrap:anywhere] lg:decoration-muted/60 lg:group-hover:decoration-current">{{ email }}</span>
       </ULink>
       <UTooltip :text="copied ? 'Kopiert' : 'E-Mail-Adresse kopieren'">
         <UButton

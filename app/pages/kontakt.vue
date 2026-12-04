@@ -126,7 +126,7 @@ function copyEmail(email: string) {
             Ansprechpersonen
           </h2>
 
-          <div class="hidden space-y-7 lg:block">
+          <div class="hidden space-y-8 lg:block">
             <section
               v-for="group in directoryGroups"
               :key="group.id"
@@ -139,7 +139,7 @@ function copyEmail(email: string) {
                 <UIcon :name="group.icon" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 {{ group.title }}
               </h3>
-              <ul class="divide-y divide-default">
+              <ul>
                 <ContactDirectoryEntry
                   v-for="person in group.people"
                   :key="person.contact.email"
