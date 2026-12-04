@@ -59,10 +59,10 @@ const backLink = computed(() => {
     </UPageHeader>
 
     <UPage>
-      <UPageBody class="space-y-6 pb-8">
+      <UPageBody class="space-y-0 pb-20">
         <slot />
 
-        <footer v-if="hasBackButton || hasSeparator" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <footer v-if="hasBackButton || hasSeparator" class="mt-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-6">
           <HBackButton v-if="hasBackButton && backLink" v-bind="backLink" />
           <div v-if="hasSeparator" class="flex flex-wrap items-center gap-1 text-sm text-muted">
             <HSeparatorButtons
