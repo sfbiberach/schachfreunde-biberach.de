@@ -120,7 +120,7 @@ function copyEmail(email: string) {
         </div>
       </header>
 
-      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10 xl:gap-12">
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:gap-10 xl:gap-12">
         <section aria-labelledby="kontakt-verzeichnis" class="min-w-0">
           <h2 id="kontakt-verzeichnis" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
             Ansprechpersonen
@@ -134,12 +134,12 @@ function copyEmail(email: string) {
             >
               <h3
                 :id="`desktop-contact-${group.id}`"
-                class="flex items-center gap-2.5 border-b border-default pb-2.5 font-sans text-base leading-7 font-medium text-highlighted"
+                class="flex items-center gap-2.5 border-b border-default pb-2.5 font-sans! text-sm leading-6 font-semibold text-toned"
               >
-                <UIcon :name="group.icon" class="size-5 shrink-0 text-primary" aria-hidden="true" />
+                <UIcon :name="group.icon" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 {{ group.title }}
               </h3>
-              <ul class="grid gap-x-6 xl:grid-cols-2 2xl:gap-x-8">
+              <ul class="divide-y divide-default">
                 <ContactDirectoryEntry
                   v-for="person in group.people"
                   :key="person.contact.email"
@@ -211,7 +211,7 @@ function copyEmail(email: string) {
               path="/snippets/training"
               :prose="false"
               :components="{ TrainingTimes: ContactTrainingTimes }"
-              class="space-y-1 text-sm leading-6 text-muted lg:space-y-2 lg:text-base lg:leading-7 lg:[&_a]:text-base lg:[&_h3]:text-base lg:[&_h3]:leading-7 lg:[&_h3:first-child]:mt-0 lg:[&_h3:not(:first-child)]:mt-4 lg:[&_h3:not(:first-child)]:pt-4 [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3 [&_h3:not(:first-child)]:border-t [&_h3:not(:first-child)]:border-default [&_h3:not(:first-child)]:pt-3"
+              class="space-y-1 text-sm leading-6 text-muted lg:space-y-2 lg:text-toned lg:[&_h3]:border-b lg:[&_h3]:border-default lg:[&_h3]:pb-2.5 lg:[&_h3]:font-sans! lg:[&_h3]:text-sm lg:[&_h3]:leading-6 lg:[&_h3]:font-semibold lg:[&_h3]:text-toned lg:[&_h3:not(:first-child)]:border-t-0 lg:[&_h3:first-child]:mt-0 lg:[&_h3:not(:first-child)]:mt-4 lg:[&_h3:not(:first-child)]:pt-0 [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3 [&_h3:not(:first-child)]:border-t [&_h3:not(:first-child)]:border-default [&_h3:not(:first-child)]:pt-3"
             />
           </UCard>
         </aside>

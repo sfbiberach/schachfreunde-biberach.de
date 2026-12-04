@@ -16,14 +16,14 @@ const weekday = computed(() => {
 <template>
   <template v-if="data?.training && weekday">
     <div v-if="layout === 'rows'">
-      <dl class="space-y-0.5">
-        <div class="flex flex-wrap justify-between gap-x-3">
+      <dl class="space-y-0.5 lg:grid lg:grid-cols-[max-content_1fr] lg:gap-x-5 lg:gap-y-1 lg:space-y-0">
+        <div class="flex flex-wrap justify-between gap-x-3 lg:col-span-2 lg:grid lg:grid-cols-subgrid lg:gap-x-5">
           <dt>Jugend</dt>
           <dd class="text-highlighted">
             {{ weekday }}, {{ data.training.youthTime }} Uhr
           </dd>
         </div>
-        <div class="flex flex-wrap justify-between gap-x-3">
+        <div class="flex flex-wrap justify-between gap-x-3 lg:col-span-2 lg:grid lg:grid-cols-subgrid lg:gap-x-5">
           <dt>Erwachsene</dt>
           <dd class="text-highlighted">
             {{ weekday }}, {{ data.training.adultTime }} Uhr
