@@ -3,6 +3,7 @@ const route = useRoute()
 const router = useRouter()
 const { config } = useVariant('article')
 const appConfig = useAppConfig()
+const searchInput = useTemplateRef('searchInput')
 const filterStyle = appConfig.app.blogFilters
 
 const { data: catalog } = await useAsyncData('blog-discovery', async () => {
@@ -32,7 +33,7 @@ const categories = computed(() => [
 const category = computed(() => queryText('category') === allCategories.value ? '' : queryText('category'))
 const tournament = computed(() => queryText('tournament'))
 const search = computed(() => queryText('q'))
-const tournaments = computed(() => [{ label: 'Alle Turniere', value: 'all' }, ...(catalog.value?.options || [])])
+const tournaments = computed(() => [{ label: 'Turnier auswählen', value: 'all' }, ...(catalog.value?.options || [])])
 
 function updateFilter(key: string, value: string) {
   const query = { ...route.query, [key]: value || undefined, page: undefined }
@@ -40,6 +41,11 @@ function updateFilter(key: string, value: string) {
     return router.replace({ query })
   }
   return router.push({ query })
+}
+
+async function resetFilters() {
+  await router.push({ query: { ...route.query, category: undefined, tournament: undefined, q: undefined, page: undefined } })
+  searchInput.value?.inputRef?.focus()
 }
 
 function normalizeSearch(value: string) {
@@ -75,17 +81,22 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
           @click="updateFilter('category', item.value)"
         />
       </div>
-      <div class="grid w-full gap-2 sm:flex sm:w-auto">
+      <div class="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto">
         <USelect
           :size="filterStyle.size"
           :ui="filterStyle.field"
           :model-value="tournament || 'all'"
           :items="tournaments"
           aria-label="Turnier filtern"
-          class="min-w-0 sm:w-52"
+          class="col-span-2 min-w-0 sm:w-52"
           @update:model-value="updateFilter('tournament', $event === 'all' ? '' : $event)"
-        />
+        >
+          <template #item-label="{ item }">
+            {{ item.value === 'all' ? 'Ohne Einschränkung' : item.label }}
+          </template>
+        </USelect>
         <UInput
+          ref="searchInput"
           :size="filterStyle.size"
           :ui="filterStyle.field"
           :model-value="search"
@@ -96,6 +107,19 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
           class="sm:w-52"
           @update:model-value="updateFilter('q', String($event))"
         />
+        <div class="size-7">
+          <UTooltip v-if="category || tournament || search" text="Filter zurücksetzen">
+            <UButton
+              :size="filterStyle.size"
+              color="neutral"
+              variant="ghost"
+              square
+              aria-label="Filter zurücksetzen"
+              icon="i-lucide-x"
+              @click="resetFilters"
+            />
+          </UTooltip>
+        </div>
       </div>
     </div>
     <UBlogPosts v-if="visible.length" orientation="horizontal" :ui="{ base: 'sm:grid sm:grid-cols-2 lg:grid-cols-3' }">
@@ -125,14 +149,6 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
       :items-per-page="perPage"
       class="flex justify-center"
       @update:page="router.push({ query: { ...route.query, page: $event > 1 ? $event : undefined } })"
-    />
-    <UButton
-      v-if="category || tournament || search"
-      color="neutral"
-      variant="ghost"
-      label="Filter zurücksetzen"
-      icon="i-lucide-x"
-      @click="router.push({ query: { ...route.query, category: undefined, tournament: undefined, q: undefined, page: undefined } })"
     />
   </div>
 </template>
