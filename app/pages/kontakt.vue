@@ -205,7 +205,7 @@ function copyEmail(email: string) {
           </h2>
           <UCard
             class="lg:contents"
-            :ui="{ body: 'px-4 py-3 sm:px-5 sm:py-4 lg:p-0' }"
+            :ui="{ body: 'px-4 py-3 sm:px-5 sm:py-4 lg:contents' }"
           >
             <HSnippet
               path="/snippets/training"
