@@ -83,7 +83,7 @@ if (import.meta.client) {
 <template>
   <NuxtLayout name="article">
     <div v-if="page" ref="articleBody" class="blog-reading-body">
-      <ContentRenderer :value="page" class="article-prose" />
+      <ContentRenderer :value="page" />
     </div>
 
     <template #header>

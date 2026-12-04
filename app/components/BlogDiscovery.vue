@@ -84,7 +84,7 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
       <div class="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto">
         <USelect
           :size="filterStyle.size"
-          :ui="filterStyle.field"
+          :ui="{ ...filterStyle.field, value: tournament ? undefined : filterStyle.emptyValue }"
           :model-value="tournament || 'all'"
           :items="tournaments"
           aria-label="Turnier filtern"

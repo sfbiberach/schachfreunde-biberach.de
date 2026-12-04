@@ -59,28 +59,9 @@
   --ui-container: var(--container-8xl);
 }
 
-/* Article text shares a reading measure while tables and embedded media use the available column. */
-.blog-reading-body p,
-.blog-reading-body ul,
-.blog-reading-body ol,
-.blog-reading-body blockquote,
-.blog-reading-body h2,
-.blog-reading-body h3,
-.blog-reading-body h4,
-.blog-reading-body h5,
-.blog-reading-body h6 {
-  max-width: 68ch;
-}
-
-.blog-reading-body p:has(img, picture, video, iframe),
-.blog-reading-body ul:has(img, picture, video, iframe),
-.blog-reading-body ol:has(img, picture, video, iframe),
-.blog-reading-body blockquote:has(img, picture, video, iframe) {
-  max-width: none;
-}
-
+/* Reserve UPage's native right column even when the article has no TOC slot. */
 [data-slot="center"]:has(.blog-reading-body):only-child {
-  grid-column: 1 / -1;
+  @apply lg:col-span-8;
 }
 
 .blog-reading-body ~ [role="separator"] > [data-slot="container"] {

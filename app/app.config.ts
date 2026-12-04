@@ -46,6 +46,7 @@ export default defineAppConfig({
         inactive: { variant: 'ghost' as const, class: 'text-muted' },
       },
       field: { base: 'ring-default' },
+      emptyValue: 'text-muted',
     },
 
     icons: {
