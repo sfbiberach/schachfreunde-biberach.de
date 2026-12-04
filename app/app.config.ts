@@ -37,6 +37,17 @@ export default defineAppConfig({
       },
     },
 
+    blogFilters: {
+      size: 'sm' as const,
+      category: {
+        color: 'neutral' as const,
+        ui: { base: 'rounded-full' },
+        active: { variant: 'soft' as const, class: 'text-highlighted' },
+        inactive: { variant: 'ghost' as const, class: 'text-muted' },
+      },
+      field: { base: 'ring-default' },
+    },
+
     icons: {
       article: 'i-ph-newspaper',
       team: 'i-ph-castle-turret',

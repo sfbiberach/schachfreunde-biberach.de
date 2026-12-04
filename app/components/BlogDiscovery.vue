@@ -3,6 +3,7 @@ const route = useRoute()
 const router = useRouter()
 const { config } = useVariant('article')
 const appConfig = useAppConfig()
+const filterStyle = appConfig.app.blogFilters
 
 const { data: catalog } = await useAsyncData('blog-discovery', async () => {
   const [articles, tournaments] = await Promise.all([
@@ -65,9 +66,10 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
         <UButton
           v-for="item in categories"
           :key="item.value"
-          color="neutral"
-          size="sm"
-          :variant="category === item.value ? 'soft' : 'ghost'"
+          :color="filterStyle.category.color"
+          :size="filterStyle.size"
+          :ui="filterStyle.category.ui"
+          v-bind="category === item.value ? filterStyle.category.active : filterStyle.category.inactive"
           :aria-pressed="category === item.value"
           :label="item.label"
           @click="updateFilter('category', item.value)"
@@ -75,6 +77,8 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
       </div>
       <div class="grid w-full gap-2 sm:flex sm:w-auto">
         <USelect
+          :size="filterStyle.size"
+          :ui="filterStyle.field"
           :model-value="tournament || 'all'"
           :items="tournaments"
           aria-label="Turnier filtern"
@@ -82,6 +86,8 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
           @update:model-value="updateFilter('tournament', $event === 'all' ? '' : $event)"
         />
         <UInput
+          :size="filterStyle.size"
+          :ui="filterStyle.field"
           :model-value="search"
           type="search"
           icon="i-lucide-search"

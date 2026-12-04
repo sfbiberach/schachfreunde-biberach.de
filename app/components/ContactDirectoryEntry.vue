@@ -29,22 +29,24 @@ const emit = defineEmits<{ copy: [email: string] }>()
       </template>
     </UUser>
 
-    <div class="col-start-2 flex min-w-0 items-start gap-1">
+    <div class="email-row col-start-2 grid w-full max-w-96 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
       <ULink
         :to="`mailto:${email}`"
         :aria-label="`E-Mail an ${name}: ${email}`"
-        class="group relative inline-flex min-w-0 items-start gap-1.5 rounded-sm text-sm leading-5 text-toned py-1 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
+        class="email-link group relative inline-flex min-w-0 justify-self-start items-start gap-1.5 rounded-sm text-sm leading-5 text-toned py-1 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
       >
         <UIcon name="i-lucide-mail" class="absolute top-1.5 right-full mr-2 size-4 text-muted" aria-hidden="true" />
         <span class="min-w-0 underline decoration-muted underline-offset-3 [overflow-wrap:anywhere] lg:decoration-muted/60 lg:group-hover:decoration-current">{{ email }}</span>
       </ULink>
       <UTooltip :text="copied ? 'Kopiert' : 'E-Mail-Adresse kopieren'">
         <UButton
+          square
           :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
           :color="copied ? 'success' : 'neutral'"
           variant="ghost"
           size="sm"
-          class="size-7 shrink-0 justify-center"
+          class="email-copy size-11 justify-center"
+          :data-copied="copied"
           :aria-label="`E-Mail-Adresse von ${name} kopieren: ${email}`"
           @click="emit('copy', email)"
         />
@@ -52,3 +54,32 @@ const emit = defineEmits<{ copy: [email: string] }>()
     </div>
   </li>
 </template>
+
+<style scoped>
+.email-link {
+  padding-block: 0.75rem;
+}
+
+.email-link > [aria-hidden] {
+  top: 0.875rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .email-link {
+    padding-block: 0.25rem;
+  }
+
+  .email-link > [aria-hidden] {
+    top: 0.375rem;
+  }
+
+  .email-copy {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .email-row:not(:hover) .email-copy:not(:focus-visible):not([data-copied='true']) {
+    opacity: 0;
+  }
+}
+</style>

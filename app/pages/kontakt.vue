@@ -36,7 +36,7 @@ const groupDefinitions = [
 ] as const
 
 definePageMeta({
-  heroBackground: 'hidden',
+  heroBackground: 'opacity-20',
 })
 
 const { data: page } = await usePageContent({
@@ -92,7 +92,7 @@ function copyEmail(email: string) {
         :title="header?.title || 'Kontakt'"
         description="Hier findest du die richtige Ansprechperson, unsere Trainingszeiten und den Weg zum Spiellokal."
         :ui="{
-          root: 'border-0 py-8 sm:py-10',
+          root: 'border-0 py-8 sm:pt-16 sm:pb-10',
           container: 'grid gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8',
           wrapper: 'contents',
           description: 'row-start-2 mt-0 max-w-prose text-base leading-7',
