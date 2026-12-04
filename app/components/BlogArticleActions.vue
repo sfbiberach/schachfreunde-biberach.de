@@ -3,7 +3,6 @@ const props = defineProps<{
   body: HTMLElement | null
   title: string
   path: string
-  readingMinutes: number
 }>()
 
 const routeUrl = useRequestURL()
@@ -51,10 +50,6 @@ async function shareArticle() {
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
-    <span class="inline-flex items-center gap-1.5 text-xs text-muted">
-      <UIcon name="i-lucide-clock-3" class="size-4" aria-hidden="true" />
-      {{ readingMinutes }} Min. Lesezeit
-    </span>
     <UButton
       type="button"
       size="sm"
@@ -65,18 +60,20 @@ async function shareArticle() {
       :disabled="!body"
       @click="copyArticle"
     >
-      Text kopieren
+      Seite kopieren
     </UButton>
-    <UButton
-      type="button"
-      size="sm"
-      class="max-sm:min-h-11"
-      color="neutral"
-      variant="ghost"
-      icon="i-lucide-share-2"
-      @click="shareArticle"
-    >
-      Teilen
-    </UButton>
+    <UTooltip text="Seite teilen">
+      <UButton
+        type="button"
+        size="sm"
+        square
+        class="max-sm:size-11"
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-share-2"
+        aria-label="Seite teilen"
+        @click="shareArticle"
+      />
+    </UTooltip>
   </div>
 </template>

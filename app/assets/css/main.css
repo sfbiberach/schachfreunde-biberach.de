@@ -58,17 +58,3 @@
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --ui-container: var(--container-8xl);
 }
-
-/* Reserve UPage's native right column even when the article has no TOC slot. */
-[data-slot="center"]:has(.blog-reading-body):only-child {
-  @apply lg:col-span-8;
-}
-
-.blog-reading-body ~ [role="separator"] > [data-slot="container"] {
-  max-width: calc(100% - 1.5rem);
-}
-
-.blog-reading-body ~ [role="separator"] > [data-slot="container"] > div {
-  flex-wrap: wrap;
-  justify-content: center;
-}

@@ -5,6 +5,10 @@ import { articleReadingProgressKey, estimateArticleReadingMinutes } from '~/util
 const { data: page } = await usePageContent({
   collection: 'article',
 })
+if (!page.value) {
+  throw createError({ statusCode: 404, statusMessage: 'Artikel nicht gefunden', fatal: true })
+}
+usePageSeo(page)
 useSiteOgImage(page, { kind: 'article' })
 
 const { data: tournament } = await useAsyncData(
@@ -81,27 +85,32 @@ if (import.meta.client) {
 </script>
 
 <template>
-  <NuxtLayout name="article">
-    <div v-if="page" ref="articleBody" class="blog-reading-body">
+  <BlogArticleLayout v-if="page" :page="page">
+    <div ref="articleBody" class="blog-reading-body">
       <ContentRenderer :value="page" />
     </div>
 
     <template #header>
       <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
         <BlogArticleActions
-          v-if="page"
           :body="articleBody"
           :title="page.title ?? ''"
           :path="page.path"
-          :reading-minutes="readingMinutes"
         />
+      </div>
+    </template>
 
+    <template #metadata>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+        <HCategory v-if="page.category" :category="page.category" />
+        <time v-if="page.date" :datetime="page.date">{{ fullSeriesDate.format(new Date(page.date)) }}</time>
+        <span>{{ readingMinutes }} Min. Lesezeit</span>
         <div v-if="tournamentLink" class="flex max-w-full">
           <UFieldGroup v-if="seriesItems.length" class="max-w-full">
             <UButton
               :to="tournamentLink"
               icon="i-ph-trophy"
-              variant="subtle"
+              variant="ghost"
               size="sm"
               color="neutral"
               class="min-w-0 text-left max-sm:min-h-11"
@@ -124,7 +133,7 @@ if (import.meta.client) {
                 type="button"
                 icon="i-lucide-chevron-down"
                 color="neutral"
-                variant="subtle"
+                variant="ghost"
                 size="sm"
                 :aria-label="page?.seriesSeason ? `Berichte der Serie ${page.seriesSeason}` : 'Turnierberichte'"
                 class="shrink-0 justify-center max-sm:min-h-11 max-sm:min-w-11"
@@ -154,7 +163,7 @@ if (import.meta.client) {
             v-else
             :to="tournamentLink"
             icon="i-ph-trophy"
-            variant="subtle"
+            variant="ghost"
             size="sm"
             class="max-sm:min-h-11"
             color="neutral"
@@ -164,5 +173,5 @@ if (import.meta.client) {
         </div>
       </div>
     </template>
-  </NuxtLayout>
+  </BlogArticleLayout>
 </template>
