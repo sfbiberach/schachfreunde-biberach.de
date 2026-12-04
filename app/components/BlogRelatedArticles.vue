@@ -35,7 +35,7 @@ const { data: related } = await useAsyncData(
 </script>
 
 <template>
-  <section v-if="related?.articles.length" aria-labelledby="related-heading" class="pb-16">
+  <section v-if="related?.articles.length" aria-labelledby="related-heading" class="border-t border-default pt-5 pb-16">
     <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
       <h2 id="related-heading" class="text-xl font-semibold text-highlighted">
         {{ related.title }}
