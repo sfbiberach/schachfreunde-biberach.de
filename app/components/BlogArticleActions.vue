@@ -50,14 +50,14 @@ const formats = computed(() => [
       <UDropdownMenu :items="formats" :content="{ align: 'end' }">
         <UButton
           aria-label="Kopierformat auswählen" icon="i-lucide-chevron-down" color="neutral" variant="soft"
-          size="sm" square :ui="{ leadingIcon: 'size-3.5' }" class="border-l border-muted max-sm:size-11" :disabled="!body"
+          size="sm" square :ui="{ leadingIcon: 'size-3.5' }" class="border-l border-muted justify-center max-sm:size-11" :disabled="!body"
         />
       </UDropdownMenu>
     </UFieldGroup>
     <UTooltip text="Link kopieren">
       <UButton
         aria-label="Link kopieren" icon="i-lucide-link" color="neutral" variant="soft" size="sm" square
-        :ui="{ leadingIcon: 'size-3.5' }" class="max-sm:size-11" @click="copy(url, 'Link in die Zwischenablage kopiert')"
+        :ui="{ leadingIcon: 'size-3.5' }" class="justify-center max-sm:size-11" @click="copy(url, 'Link in die Zwischenablage kopiert')"
       />
     </UTooltip>
   </div>
