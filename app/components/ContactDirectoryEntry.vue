@@ -12,30 +12,30 @@ const emit = defineEmits<{ copy: [email: string] }>()
 </script>
 
 <template>
-  <li class="min-w-0 space-y-2 py-4 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-3 lg:gap-y-0.5 lg:space-y-0">
+  <li class="min-w-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 py-4">
     <UUser
       :name="name"
-      :description="role"
       :ui="{
-        root: 'lg:col-span-2 lg:grid lg:grid-cols-subgrid lg:items-start lg:gap-x-3',
-        wrapper: 'lg:min-w-0',
-        name: 'lg:text-lg lg:leading-6 lg:font-semibold lg:whitespace-normal',
-        description: 'lg:text-sm lg:leading-5 lg:text-toned lg:whitespace-normal',
+        root: 'col-span-2 grid grid-cols-subgrid items-start gap-x-3',
+        wrapper: 'min-w-0',
+        name: 'text-base leading-6 font-semibold lg:text-lg',
+        description: 'text-sm leading-5 text-toned',
       }"
       :avatar="{ 'src': avatar, 'loading': 'lazy', 'aria-hidden': true }"
-    />
+    >
+      <template #description>
+        <span class="block">{{ role }}</span>
+        <span class="mt-0.5 block max-w-prose">{{ responsibilities.join(' · ') }}</span>
+      </template>
+    </UUser>
 
-    <p class="text-sm leading-5 text-muted lg:col-start-2 lg:max-w-prose lg:text-toned">
-      {{ responsibilities.join(' · ') }}
-    </p>
-
-    <div class="flex min-w-0 items-start gap-1 lg:col-start-2 lg:mt-1">
+    <div class="col-start-2 flex min-w-0 items-start gap-1">
       <ULink
         :to="`mailto:${email}`"
         :aria-label="`E-Mail an ${name}: ${email}`"
-        class="group inline-flex min-w-0 items-start gap-1.5 rounded-sm text-sm leading-5 text-toned max-lg:mt-1.5 lg:relative lg:py-1 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
+        class="group relative inline-flex min-w-0 items-start gap-1.5 rounded-sm text-sm leading-5 text-toned py-1 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
       >
-        <UIcon name="i-lucide-mail" class="mt-0.5 size-4 shrink-0 text-muted lg:absolute lg:top-1 lg:right-full lg:mr-2" aria-hidden="true" />
+        <UIcon name="i-lucide-mail" class="absolute top-1.5 right-full mr-2 size-4 text-muted" aria-hidden="true" />
         <span class="min-w-0 underline decoration-muted underline-offset-3 [overflow-wrap:anywhere] lg:decoration-muted/60 lg:group-hover:decoration-current">{{ email }}</span>
       </ULink>
       <UTooltip :text="copied ? 'Kopiert' : 'E-Mail-Adresse kopieren'">
@@ -44,7 +44,7 @@ const emit = defineEmits<{ copy: [email: string] }>()
           :color="copied ? 'success' : 'neutral'"
           variant="ghost"
           size="sm"
-          class="size-8 shrink-0 justify-center lg:size-7"
+          class="size-7 shrink-0 justify-center"
           :aria-label="`E-Mail-Adresse von ${name} kopieren: ${email}`"
           @click="emit('copy', email)"
         />

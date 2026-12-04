@@ -36,7 +36,7 @@ const groupDefinitions = [
 ] as const
 
 definePageMeta({
-  heroBackground: 'opacity-20',
+  heroBackground: 'hidden',
 })
 
 const { data: page } = await usePageContent({
@@ -87,38 +87,39 @@ function copyEmail(email: string) {
 <template>
   <NuxtLayout>
     <UContainer class="pb-14 sm:pb-20">
-      <header class="max-w-xl pt-8 pb-9 sm:pt-12 sm:pb-12 lg:max-w-prose lg:pt-14 lg:pb-14">
-        <h1 class="text-4xl font-semibold tracking-tight text-highlighted sm:text-5xl">
-          {{ header?.title || 'Kontakt' }}
-        </h1>
-        <p class="mt-2 text-base leading-7 text-muted">
-          Hier findest du die richtige Ansprechperson, unsere Trainingszeiten und den Weg zum Spiellokal.
-        </p>
-
-        <div class="mt-5 flex flex-wrap gap-2">
+      <UPageHeader
+        as="header"
+        :title="header?.title || 'Kontakt'"
+        description="Hier findest du die richtige Ansprechperson, unsere Trainingszeiten und den Weg zum Spiellokal."
+        :ui="{
+          root: 'border-0 py-8 sm:py-10',
+          container: 'grid gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8',
+          wrapper: 'contents',
+          description: 'row-start-2 mt-0 max-w-prose text-base leading-7',
+          links: 'row-start-3 mt-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:self-center',
+        }"
+      >
+        <template #links>
           <UButton
             v-if="generalContact"
             :to="`mailto:${generalContact}`"
-            aria-label="E-Mail schreiben"
             icon="i-lucide-mail"
-            size="lg"
-            class="px-4 whitespace-nowrap bg-primary-600 hover:bg-primary-700 dark:bg-primary dark:hover:bg-primary/85"
-          >
-            <span class="whitespace-nowrap">E-Mail</span>
-          </UButton>
+            color="neutral"
+            variant="outline"
+            label="E-Mail"
+            aria-label="E-Mail schreiben"
+          />
           <UButton
             href="#training-und-anfahrt"
             aria-label="Training &amp; Anfahrt"
             trailing-icon="i-lucide-arrow-down"
             color="neutral"
-            variant="outline"
-            size="lg"
-            class="px-4 whitespace-nowrap lg:hidden"
-          >
-            <span class="whitespace-nowrap">Training</span>
-          </UButton>
-        </div>
-      </header>
+            variant="ghost"
+            label="Training"
+            class="lg:hidden"
+          />
+        </template>
+      </UPageHeader>
 
       <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:gap-10 xl:gap-12">
         <section aria-labelledby="kontakt-verzeichnis" class="min-w-0">
