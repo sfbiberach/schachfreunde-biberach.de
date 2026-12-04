@@ -166,24 +166,3 @@ if (import.meta.client) {
     </template>
   </NuxtLayout>
 </template>
-
-<style scoped>
-.article-prose :deep(:where(p, ul, ol, blockquote, h2, h3, h4, h5, h6):not(:has(img, picture, video, iframe))) {
-  max-inline-size: 68ch;
-}
-</style>
-
-<style>
-[data-slot="center"]:has(.blog-reading-body):only-child {
-  grid-column: 1 / -1;
-}
-
-.blog-reading-body ~ [role="separator"] > [data-slot="container"] {
-  max-width: calc(100% - 1.5rem);
-}
-
-.blog-reading-body ~ [role="separator"] > [data-slot="container"] > div {
-  flex-wrap: wrap;
-  justify-content: center;
-}
-</style>
