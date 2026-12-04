@@ -134,7 +134,7 @@ function copyEmail(email: string) {
             >
               <h3
                 :id="`desktop-contact-${group.id}`"
-                class="flex items-center gap-2.5 border-b border-default pb-2.5 font-medium text-highlighted"
+                class="flex items-center gap-2.5 border-b border-default pb-2.5 font-sans text-base leading-7 font-medium text-highlighted"
               >
                 <UIcon :name="group.icon" class="size-5 shrink-0 text-primary" aria-hidden="true" />
                 {{ group.title }}
@@ -203,12 +203,15 @@ function copyEmail(email: string) {
           <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
             Training & Anfahrt
           </h2>
-          <UCard :ui="{ body: 'px-4 py-3 sm:px-5 sm:py-4 lg:px-6 lg:py-5' }">
+          <UCard
+            class="lg:contents"
+            :ui="{ body: 'px-4 py-3 sm:px-5 sm:py-4 lg:p-0' }"
+          >
             <HSnippet
               path="/snippets/training"
               :prose="false"
               :components="{ TrainingTimes: ContactTrainingTimes }"
-              class="space-y-1 text-sm leading-6 text-muted lg:space-y-2 lg:text-base lg:leading-7 lg:[&_a]:text-base lg:[&_h3:not(:first-child)]:mt-4 lg:[&_h3:not(:first-child)]:pt-4 [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3 [&_h3:not(:first-child)]:border-t [&_h3:not(:first-child)]:border-default [&_h3:not(:first-child)]:pt-3"
+              class="space-y-1 text-sm leading-6 text-muted lg:space-y-2 lg:text-base lg:leading-7 lg:[&_a]:text-base lg:[&_h3]:text-base lg:[&_h3]:leading-7 lg:[&_h3:first-child]:mt-0 lg:[&_h3:not(:first-child)]:mt-4 lg:[&_h3:not(:first-child)]:pt-4 [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3 [&_h3:not(:first-child)]:border-t [&_h3:not(:first-child)]:border-default [&_h3:not(:first-child)]:pt-3"
             />
           </UCard>
         </aside>
