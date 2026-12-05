@@ -35,8 +35,14 @@ function googleEventUrl(value: unknown) {
     return undefined
   }
   const url = URL.parse(value)
-  if (!url || url.origin !== 'https://calendar.google.com' || url.username || url.password
-    || url.hash || !/^\/calendar\/(?:u\/\d+\/r\/)?event$/u.test(url.pathname)) {
+  if (!url || url.username || url.password || url.hash) {
+    return undefined
+  }
+  const allowed = url.origin === 'https://calendar.google.com'
+    ? /^\/calendar\/(?:u\/\d+\/r\/)?event$/u.test(url.pathname)
+    : value.startsWith('https://www.google.com/calendar/event?')
+      && url.origin === 'https://www.google.com' && url.pathname === '/calendar/event'
+  if (!allowed) {
     return undefined
   }
   const params = [...url.searchParams]
@@ -69,7 +75,7 @@ export function parseHomeCalendar(source: string, now: number) {
   const startDay = berlin.format(now)
   const endDay = berlin.format(now + horizon)
   const result: HomeCalendarEvent[] = []
-  function add(item: ICAL.Event, start: ICAL.Time, end?: ICAL.Time) {
+  function add(item: ICAL.Event, start: ICAL.Time, end?: ICAL.Time, eventUrl?: string) {
     if (cancelled(item.component) || isPrivate(item.component) || !item.summary || !start) {
       return
     }
@@ -81,7 +87,6 @@ export function parseHomeCalendar(source: string, now: number) {
     if (active) {
       const location = publicText(item.component.getFirstPropertyValue('location'), 180)
       const description = publicText(item.component.getFirstPropertyValue('description'), 1200)
-      const eventUrl = googleEventUrl(item.component.getFirstPropertyValue('url'))
       result.push({ title: item.summary.trim().slice(0, 180), start: first, end: last, allDay: start.isDate, location, description, eventUrl })
     }
   }
@@ -110,9 +115,11 @@ export function parseHomeCalendar(source: string, now: number) {
       add(exception, exception.startDate, exception.endDate)
     }
     if (!event.isRecurring()) {
-      add(event, event.startDate, event.endDate)
+      const eventUrl = exceptions.length ? undefined : googleEventUrl(master.getFirstPropertyValue('url'))
+      add(event, event.startDate, event.endDate, eventUrl)
       continue
     }
+    // A series URL, even if repeated on an exception, does not identify an occurrence.
     const iterator = event.iterator()
     for (let occurrence = iterator.next(); occurrence; occurrence = iterator.next()) {
       if (--budget < 0) {

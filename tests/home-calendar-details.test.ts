@@ -46,6 +46,30 @@ describe('public calendar event details', () => {
     expect(event.description.endsWith('…')).toBe(true)
   })
 
+  it('accepts the documented Google event URL on a single event', () => {
+    const url = 'https://www.google.com/calendar/event?eid=Documented_1'
+    expect(parseDetails(`URL:${url}`).eventUrl).toBe(url)
+  })
+
+  it('preserves a moved occurrence but omits unverified series links', () => {
+    const seriesUrl = 'https://www.google.com/calendar/event?eid=SeriesFixture'
+    const event = (...lines: string[]) => ['BEGIN:VEVENT', 'UID:series@example.test', ...lines, 'END:VEVENT']
+    const calendar = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//SFB Test//Calendar//DE',
+      ...event('DTSTART:20261211T190000Z', 'DTEND:20261211T210000Z', 'RRULE:FREQ=WEEKLY;COUNT=3', 'SUMMARY:Vereinsabend', `URL:${seriesUrl}`),
+      ...event('RECURRENCE-ID:20261218T190000Z', 'DTSTART:20261219T190000Z', 'DTEND:20261219T210000Z', 'SUMMARY:Verlegter Vereinsabend', `URL:${seriesUrl}`),
+      'END:VCALENDAR',
+    ].join('\r\n')
+    const events = parseHomeCalendar(calendar, Date.parse('2026-12-05T09:00:00Z'))
+    expect(events.map(({ start, title, eventUrl }) => [start, title, eventUrl])).toEqual([
+      ['2026-12-11T19:00:00.000Z', 'Vereinsabend', undefined],
+      ['2026-12-19T19:00:00.000Z', 'Verlegter Vereinsabend', undefined],
+      ['2026-12-25T19:00:00.000Z', 'Vereinsabend', undefined],
+    ])
+  })
+
   it.each([
     'not a URL',
     'http://calendar.google.com/calendar/event?eid=valid',
@@ -57,6 +81,14 @@ describe('public calendar event details', () => {
     'https://calendar.google.com/calendar/event?eid=valid&continue=https://example.test',
     'https://calendar.google.com/calendar/event?eid=valid&eid=second',
     'https://calendar.google.com/calendar/event?eid=%3Cb%3E',
+    'https://www.google.com.example.test/calendar/event?eid=valid',
+    'https://www.google.com@other.example/calendar/event?eid=valid',
+    'http://www.google.com/calendar/event?eid=valid',
+    'https://www.google.com/calendar/u/0/r/event?eid=valid',
+    'https://www.google.com/elsewhere/../calendar/event?eid=valid',
+    'https://www.google.com/url?eid=valid',
+    'https://www.google.com/calendar/event?eid=valid&continue=https://example.test',
+    'https://www.google.com/calendar/event?eid=valid&eid=second',
   ])('rejects malformed or untrusted link %s', (url) => {
     expect(parseDetails(`URL:${url}`)).not.toHaveProperty('eventUrl')
   })
