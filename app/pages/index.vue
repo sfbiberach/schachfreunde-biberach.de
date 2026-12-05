@@ -259,7 +259,7 @@ function formatContentDate(date?: string | Date) {
           height="800"
           sizes="100vw lg:45vw"
           loading="lazy"
-          class="w-full rounded-xl object-cover shadow-2xl ring-1 ring-white/15"
+          class="w-full rounded-xl object-cover shadow-lg ring-1 ring-default saturate-90"
         />
       </UPageCTA>
     </UPageSection>
