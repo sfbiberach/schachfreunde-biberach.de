@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Collections } from '@nuxt/content'
-import type { BreadcrumbItem, ButtonProps } from '@nuxt/ui'
+import type { BreadcrumbItem, ButtonProps, DropdownMenuItem } from '@nuxt/ui'
 
 type DetailCollection = 'article' | 'team' | 'tournament'
 const props = defineProps<{ page: Collections[DetailCollection], collection: DetailCollection }>()
@@ -19,6 +19,27 @@ const reportLink = computed(() => {
   url.searchParams.set('title', `Fehler im Beitrag: ${props.page.title}`)
   url.searchParams.set('body', new URL(props.page.path, appConfig.app.publicOrigin).href)
   return url.href
+})
+const mobileActions = computed<DropdownMenuItem[]>(() => {
+  if (!hasSeparator.value) {
+    return []
+  }
+  const { repo, branch, dir } = appConfig.app.meta.github
+  const issueUrl = repo ? `https://github.com/${repo}/issues/new` : undefined
+  const editUrl = repo && props.page.stem
+    ? `https://github.com/${repo}/edit/${branch}/${dir}/${props.page.stem}.${props.page.extension || 'md'}`
+    : undefined
+  const items = (config.value.separator?.buttons ?? []).flatMap(({ action, label, icon, target }) => {
+    if (!label || (isBlog.value && action !== 'github-edit')) {
+      return []
+    }
+    const destination = action === 'github-edit' ? editUrl : action === 'report-github-issue' ? issueUrl : undefined
+    return destination ? [{ label, icon, to: destination, target }] : []
+  })
+  if (isBlog.value) {
+    items.push({ label: 'Fehler melden', icon: 'i-ph-warning-circle', to: reportLink.value, target: '_blank' })
+  }
+  return items
 })
 const header = computed(() => resolvePageHeader(props.page))
 // The content schema widens the Nuxt UI button enums in generated collection types.
@@ -70,15 +91,35 @@ const backLink = computed(() => {
       <UPageBody class="space-y-0 pb-20">
         <slot />
 
-        <footer v-if="hasBackButton || hasSeparator || (!isBlog && hasCopyButton)" class="mt-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-6">
+        <footer v-if="hasBackButton || hasSeparator || (!isBlog && hasCopyButton)" class="mt-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-6 max-sm:flex-col max-sm:items-start">
           <HBackButton v-if="hasBackButton && backLink" v-bind="backLink" />
-          <div v-if="hasSeparator || (!isBlog && hasCopyButton)" class="flex flex-wrap items-center gap-1 text-sm text-muted">
+          <div v-if="hasSeparator || (!isBlog && hasCopyButton)" class="hidden flex-wrap items-center gap-1 text-sm text-muted sm:flex">
             <HCopyButton v-if="!isBlog && hasCopyButton" v-bind="config.copyButton" />
             <HSeparatorButtons
               :stem="page.stem" :extension="page.extension"
               :buttons="config.separator?.buttons?.filter(button => hasSeparator && (!isBlog || button.action === 'github-edit')).map(button => ({ ...button, size: 'sm', class: 'px-1.5' }))"
             />
             <UButton v-if="isBlog && hasSeparator" :to="reportLink" target="_blank" label="Fehler melden" icon="i-ph-warning-circle" color="neutral" variant="link" size="sm" class="px-1.5" />
+          </div>
+          <div v-if="mobileActions.length || (!isBlog && hasCopyButton)" class="flex flex-wrap items-center gap-2 sm:hidden">
+            <HCopyButton
+              v-if="!isBlog && hasCopyButton"
+              v-bind="config.copyButton"
+              label="Link kopieren"
+              size="sm"
+              class="min-h-9"
+            />
+            <UDropdownMenu v-if="mobileActions.length" :items="mobileActions" :content="{ align: 'start' }">
+              <UButton
+                type="button"
+                label="Weitere Aktionen"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                trailing-icon="i-lucide-chevron-down"
+                class="min-h-9"
+              />
+            </UDropdownMenu>
           </div>
         </footer>
       </UPageBody>
