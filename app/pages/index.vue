@@ -3,6 +3,7 @@ import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
 import { useEventListener, useIntervalFn } from '@vueuse/core'
+import { CALENDAR_PREVIEW_ORIGIN, HOME_CALENDAR_EMBED } from '#shared/constants/homeCalendar'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
@@ -88,11 +89,13 @@ const recentArticles = computed(() => {
 
 const pulseRefreshing = computed(() => pulseStatus.value === 'pending')
 
-const calendarBase = 'https://calendar.google.com/calendar/embed?src=sf.hnbiberach%40gmail.com&mode=AGENDA&showTitle=0&showDate=0&showNav=0&showPrint=0&showTabs=0&showCalendars=0'
+const route = useRoute()
+const calendarPreviewHost = ref(false)
+const calendarPreviewEnabled = computed(() => calendarPreviewHost.value && route.query.vereinskalender === 'vorschau')
 const calendarBuster = ref('')
 const calendarSrc = computed(() => calendarBuster.value
-  ? `${calendarBase}&cachebust=${encodeURIComponent(calendarBuster.value)}`
-  : calendarBase)
+  ? `${HOME_CALENDAR_EMBED}&cachebust=${encodeURIComponent(calendarBuster.value)}`
+  : HOME_CALENDAR_EMBED)
 
 function refreshTrainingClock() {
   landingNow.value = Date.now()
@@ -115,6 +118,7 @@ useEventListener(() => import.meta.client ? document : undefined, 'visibilitycha
 
 onMounted(() => {
   updateTrainingClockVisibility()
+  calendarPreviewHost.value = window.location.origin === CALENDAR_PREVIEW_ORIGIN
   calendarBuster.value = new Date().toISOString()
   void refreshPulse()
 })
@@ -230,13 +234,15 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <iframe
-        title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
-        class="min-h-112 w-full rounded-xl border-0 bg-transparent"
-        scrolling="yes"
-        loading="lazy"
-        :src="calendarSrc"
-      />
+      <HomeCalendarPreview :enabled="calendarPreviewEnabled">
+        <iframe
+          title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
+          class="min-h-112 w-full rounded-xl border-0 bg-transparent"
+          scrolling="yes"
+          loading="lazy"
+          :src="calendarSrc"
+        />
+      </HomeCalendarPreview>
     </UPageSection>
 
     <USeparator />
