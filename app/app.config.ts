@@ -318,6 +318,7 @@ export default defineAppConfig({
     },
     team: {
       config: {
+        query: { order: { field: 'teamOrder', direction: 'ASC' } },
         breadcrumbs: [
           {
             label: 'Mannschaften',

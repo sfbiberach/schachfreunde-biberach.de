@@ -134,6 +134,7 @@ export default defineContentConfig({
       schema: collectionSchemas.event.extend({
         ...seo,
         league: leagueSchema,
+        teamOrder: z.string().optional(),
       }),
       indexes: articleCollectionIndexes,
     }),
