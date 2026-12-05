@@ -25,6 +25,8 @@ const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacit
     </template>
   </HSiteHeader>
 
+  <div aria-hidden="true" class="h-px bg-linear-to-r from-transparent via-primary/80 to-transparent" />
+
   <HeroBackground
     class="absolute w-full top-0 transition-all text-primary shrink-0 duration-400"
     :class="[heroBackgroundClass]"
@@ -35,16 +37,5 @@ const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacit
 .page-header {
   view-transition-name: page-header;
   contain: layout;
-  border-bottom-color: transparent;
-}
-
-.page-header::after {
-  position: absolute;
-  inset-inline: 0;
-  bottom: -1px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--ui-border), color-mix(in oklab, var(--ui-primary) 60%, var(--ui-border)), var(--ui-border));
-  pointer-events: none;
-  content: '';
 }
 </style>
