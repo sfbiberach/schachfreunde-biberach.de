@@ -46,6 +46,12 @@ const header = computed(() => resolvePageHeader(props.page))
 const headerBody = computed(() => ({ ...props.page, links: 'links' in props.page ? props.page.links as ButtonProps[] : undefined }))
 
 const breadcrumbsBase = computed(() => (config.value.breadcrumbs ?? []) as BreadcrumbItem[])
+const parentBreadcrumb = computed(() => breadcrumbsBase.value.at(-1))
+const mobileParentLabels = {
+  article: 'Zum Blog',
+  team: 'Zu den Mannschaften',
+  tournament: 'Zu den Turnieren',
+} satisfies Record<DetailCollection, string>
 
 const currentBreadcrumb = computed<BreadcrumbItem>(() => ({
   label: props.page.title,
@@ -53,7 +59,7 @@ const currentBreadcrumb = computed<BreadcrumbItem>(() => ({
 }))
 
 const backLink = computed(() => {
-  const lastBreadcrumb = breadcrumbsBase.value.at(-1)
+  const lastBreadcrumb = parentBreadcrumb.value
 
   if (!lastBreadcrumb && !config.value?.backButton) {
     return null
@@ -77,7 +83,17 @@ const backLink = computed(() => {
         <HBreadcrumbs
           :items="breadcrumbsBase"
           :current="currentBreadcrumb"
+          class="hidden sm:block"
         />
+        <nav v-if="parentBreadcrumb?.to" aria-label="Zur Übersicht" class="sm:hidden">
+          <ULink
+            :to="parentBreadcrumb.to"
+            class="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-muted hover:text-highlighted hover:underline"
+          >
+            <UIcon name="i-lucide-chevron-left" class="size-4" aria-hidden="true" />
+            {{ mobileParentLabels[collection] }}
+          </ULink>
+        </nav>
         <slot name="metadata">
           <HArticleHeadlineMeta :page="page" :collection="collection" />
         </slot>
