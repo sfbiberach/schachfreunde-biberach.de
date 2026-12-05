@@ -86,14 +86,14 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
           @click="updateFilter('category', item.value)"
         />
       </div>
-      <div class="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto">
+      <div class="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] gap-2 sm:flex sm:w-auto">
         <USelect
           :size="filterStyle.size"
           :ui="{ ...filterStyle.field, value: tournament ? undefined : filterStyle.emptyValue }"
           :model-value="tournament || 'all'"
           :items="tournaments"
           aria-label="Turnier filtern"
-          class="col-span-2 min-w-0 sm:w-52"
+          class="col-span-3 min-w-0 sm:w-52"
           @update:model-value="updateFilter('tournament', $event === 'all' ? '' : $event)"
         >
           <template #item-label="{ item }">
@@ -125,6 +125,19 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
             />
           </UTooltip>
         </div>
+        <UTooltip text="RSS-Feed">
+          <UButton
+            to="/blog/rss.xml"
+            target="_blank"
+            external
+            color="neutral"
+            variant="ghost"
+            :size="filterStyle.size"
+            icon="i-lucide-rss"
+            aria-label="RSS-Feed"
+            square
+          />
+        </UTooltip>
       </div>
     </div>
     <UBlogPosts v-if="visible.length" orientation="horizontal" :ui="{ base: 'sm:grid sm:grid-cols-2 lg:grid-cols-3' }">

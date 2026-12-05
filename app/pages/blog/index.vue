@@ -21,25 +21,7 @@ const header = computed(() => resolvePageHeader(pageData.value))
       :title="header.title"
       :description="header.description"
       headline="Schachfreunde Biberach"
-    >
-      <template #description>
-        {{ header.description }}
-
-        <div class="mt-4">
-          <UButton
-            to="/blog/rss.xml"
-            color="neutral"
-            external
-            icon="i-lucide-rss"
-            variant="subtle"
-            size="xs"
-            target="_blank"
-          >
-            RSS
-          </UButton>
-        </div>
-      </template>
-    </UPageHero>
+    />
 
     <UContainer v-if="pageData">
       <UPageBody>
