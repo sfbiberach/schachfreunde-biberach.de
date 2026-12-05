@@ -120,7 +120,7 @@ function formatContentDate(date?: string | Date) {
 
 <template>
   <NuxtLayout v-if="page">
-    <UPageSection v-bind="heroProps" class="relative overflow-hidden">
+    <UPageSection v-bind="heroProps" :ui="{ ...heroProps?.ui, container: [heroProps?.ui?.container, 'pb-6! lg:pb-8!'].join(' ') }" class="relative overflow-hidden">
       <template #title>
         <span v-html="page.hero?.title" />
       </template>
@@ -135,42 +135,47 @@ function formatContentDate(date?: string | Date) {
         :refreshing="pulseRefreshing"
       />
       <Chessboard class="-z-10" />
-    </UPageSection>
-
-    <UPageSection
-      id="vereinsleben"
-      :ui="{ container: 'pt-0! pb-12 sm:pb-16 lg:pb-20' }"
-    >
-      <div>
-        <div v-if="activeHighlights.length" class="mb-8">
-          <h2 class="mb-3 text-xl font-semibold text-highlighted">Im Fokus</h2>
-          <div v-for="highlight in activeHighlights" :key="highlight.to" class="mb-2">
-            <ULink :to="highlight.to" class="inline-flex items-center gap-2 font-medium">
-              <UIcon :name="highlight.icon" aria-hidden="true" />
-              {{ highlight.title }}
-            </ULink>
-            <p class="text-sm text-muted">{{ highlight.description }}</p>
+      <template #bottom>
+        <UContainer id="vereinsleben" as="section" aria-label="Aktuelle Beiträge" class="pb-10 sm:pb-12">
+          <div v-if="activeHighlights.length" class="mb-8">
+            <h2 class="mb-3 text-xl font-semibold text-highlighted">
+              Im Fokus
+            </h2>
+            <div v-for="highlight in activeHighlights" :key="highlight.to" class="mb-2">
+              <ULink :to="highlight.to" class="inline-flex items-center gap-2 font-medium">
+                <UIcon :name="highlight.icon" aria-hidden="true" />
+                {{ highlight.title }}
+              </ULink>
+              <p class="text-sm text-muted">
+                {{ highlight.description }}
+              </p>
+            </div>
           </div>
-        </div>
-        <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 class="text-2xl font-semibold text-highlighted">Aktuelle Beiträge</h2>
-          <UButton to="/blog" label="Alle Beiträge" color="neutral" variant="link" class="px-0" />
-        </div>
-        <ol class="grid gap-x-12 gap-y-5 md:grid-cols-2">
-          <li v-for="article in recentArticles" :key="article.path" class="min-w-0">
-            <ULink
-              :to="article.path" :aria-label="article.title"
-              class="group block rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <time v-if="article.date" :datetime="article.date" class="text-sm text-muted">{{ formatContentDate(article.date) }}</time>
-              <h3 class="mt-1 text-base font-semibold text-highlighted group-hover:underline">
-                {{ article.title }}
-              </h3>
-              <p class="mt-1 line-clamp-2 text-sm text-muted">{{ article.description }}</p>
-            </ULink>
-          </li>
-        </ol>
-      </div>
+          <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="text-2xl font-semibold text-highlighted">
+              Aktuelle Beiträge
+            </h2>
+            <UButton to="/blog" label="Alle Beiträge" color="neutral" variant="link" class="px-0" />
+          </div>
+          <ol class="relative grid gap-y-4 before:absolute before:inset-y-2 before:start-[3px] before:border-s before:border-accented xl:grid-cols-4 xl:before:inset-x-0 xl:before:inset-y-auto xl:before:top-[3px] xl:before:border-s-0 xl:before:border-t">
+            <li v-for="article in recentArticles" :key="article.path" class="relative min-w-0 ps-5 xl:ps-0 xl:pt-4 xl:pe-5 xl:last:pe-0">
+              <span aria-hidden="true" class="absolute start-0 top-2 size-2 rounded-full bg-accented xl:top-0" />
+              <ULink
+                :to="article.path" :aria-label="article.title"
+                class="group block rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <time v-if="article.date" :datetime="article.date" class="text-sm text-muted">{{ formatContentDate(article.date) }}</time>
+                <h3 class="mt-1 text-base font-semibold text-highlighted group-hover:underline">
+                  {{ article.title }}
+                </h3>
+                <p class="mt-1 line-clamp-2 text-sm text-muted">
+                  {{ article.description }}
+                </p>
+              </ULink>
+            </li>
+          </ol>
+        </UContainer>
+      </template>
     </UPageSection>
 
     <USeparator />
