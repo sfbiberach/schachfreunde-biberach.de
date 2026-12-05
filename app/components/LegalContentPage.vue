@@ -13,27 +13,43 @@ usePageSeo(toRef(props, 'page'))
 const appConfig = useAppConfig()
 const header = computed(() => resolvePageHeader(props.page))
 const toc = computed(() => props.page.toc === false ? [] : props.page.body?.toc?.links ?? [])
+const tocTitle = computed(() => props.page.body?.toc?.title || appConfig.app.toc?.title || 'Inhaltsverzeichnis')
+const tocUi = {
+  root: 'static mx-0 px-0 sm:mx-0 sm:px-0 lg:sticky',
+  container: 'pt-2 sm:pt-2 lg:py-8',
+  linkText: 'whitespace-normal',
+}
 </script>
 
 <template>
   <UContainer>
     <UPageHeader v-if="header" v-bind="header" />
-    <UPage :ui="{ left: 'order-first lg:order-none', center: 'order-3 min-w-0 lg:order-none', right: 'order-2 lg:order-last' }">
+    <UNavigationMenu
+      :items="links"
+      color="neutral"
+      orientation="horizontal"
+      aria-label="Rechtliches"
+      class="mb-4 lg:hidden"
+    />
+
+    <UContentToc
+      v-if="toc.length"
+      :links="toc"
+      :title="tocTitle"
+      :ui="tocUi"
+      role="region"
+      :aria-label="tocTitle"
+      class="lg:hidden"
+    />
+
+    <UPage :ui="{ center: 'min-w-0' }">
       <template #left>
-        <div class="mb-3 lg:sticky lg:top-24 lg:mb-0 lg:pt-8">
-          <UNavigationMenu
-            :items="links"
-            color="neutral"
-            orientation="horizontal"
-            aria-label="Rechtliches"
-            class="lg:hidden"
-          />
+        <div class="hidden lg:sticky lg:top-24 lg:block lg:pt-8">
           <UNavigationMenu
             :items="links"
             color="neutral"
             orientation="vertical"
             aria-label="Rechtliches"
-            class="hidden lg:block"
           />
         </div>
       </template>
@@ -45,12 +61,11 @@ const toc = computed(() => props.page.toc === false ? [] : props.page.body?.toc?
       <template v-if="toc.length" #right>
         <UContentToc
           :links="toc"
-          :title="page.body?.toc?.title || appConfig.app.toc?.title"
-          :ui="{
-            root: 'static mx-0 px-0 sm:mx-0 sm:px-0 lg:sticky',
-            container: 'pt-2 sm:pt-2 lg:py-8',
-            linkText: 'whitespace-normal',
-          }"
+          :title="tocTitle"
+          :ui="tocUi"
+          role="region"
+          :aria-label="tocTitle"
+          class="hidden lg:flex"
         />
       </template>
     </UPage>
