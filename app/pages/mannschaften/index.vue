@@ -9,11 +9,16 @@ const { data: page } = await usePageContent({
 })
 
 const { data: teams } = await useAsyncData('team-directory', () =>
-  queryCollection('team').where('published', '=', true).select('stem', 'path', 'title', 'description', 'date', 'dateEnd').all().then(entries => entries.sort(compareTeamStems)))
+  queryCollection('team').where('published', '=', true).select('stem', 'path', 'title', 'description', 'league').all().then(entries => entries.sort(compareTeamStems)))
 
 if (import.meta.prerender && teams.value) {
   prerenderRoutes(teams.value.map(team => team.path))
 }
+
+const teamGroups = computed(() => [
+  { label: 'Erwachsene', entries: (teams.value ?? []).filter(team => !team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
+  { label: 'Jugend', entries: (teams.value ?? []).filter(team => team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
+].filter(group => group.entries.length))
 
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Spielbetrieb' })
@@ -31,21 +36,29 @@ const header = computed(() => resolvePageHeader(page.value))
 
     <UContainer v-if="page">
       <UPageBody>
-        <UBlogPosts orientation="horizontal" :ui="{ base: 'sm:grid sm:grid-cols-2 lg:grid-cols-3' }">
-          <UBlogPost
-            v-for="team in teams"
-            :key="team.path"
-            :to="team.path"
-            :title="team.title"
-            :description="team.description"
-            variant="subtle"
-            :ui="{ title: 'line-clamp-2', description: 'line-clamp-3' }"
-          >
-            <template #date>
-              <HArticleGridDate :article="team" />
-            </template>
-          </UBlogPost>
-        </UBlogPosts>
+        <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
+          <h2 class="mb-4 text-2xl font-semibold text-highlighted">
+            {{ group.label }}
+          </h2>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            <li v-for="team in group.entries" :key="team.path" class="min-w-0">
+              <UPageCard
+                :to="team.path"
+                :title="team.title"
+                :description="team.description"
+                variant="subtle"
+                class="h-full"
+                :ui="{ container: 'gap-y-1 p-4 sm:p-5', description: 'line-clamp-3' }"
+              >
+                <template v-if="team.league?.competition" #header>
+                  <p class="text-sm text-muted">
+                    {{ team.league.competition }}
+                  </p>
+                </template>
+              </UPageCard>
+            </li>
+          </ul>
+        </section>
       </UPageBody>
     </UContainer>
   </NuxtLayout>

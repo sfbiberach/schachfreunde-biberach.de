@@ -34,6 +34,7 @@ const leagueSchema = z.object({
   season: z.string().min(1),
   groupUrl: z.url(),
   teamName: z.string().min(1),
+  competition: z.string().min(1).optional(),
 }).optional()
 
 const articleImageSchema = contentImageSchema.extend({
