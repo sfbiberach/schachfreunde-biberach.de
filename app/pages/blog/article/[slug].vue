@@ -2,9 +2,17 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { articleReadingProgressKey, estimateArticleReadingMinutes } from '~/utils/articleReadingTime'
 
-const { data: page } = await usePageContent({
-  collection: 'article',
-})
+const route = useRoute()
+const { data: page } = await useAsyncData(
+  () => `published-article:${route.path}`,
+  () => queryCollection('article').path(route.path).where('published', '=', true).first(),
+)
+if (!page.value) {
+  throw createError({ statusCode: 404, statusMessage: 'Artikel nicht gefunden', fatal: true })
+}
+const { has } = useVariant('article')
+const hasSurround = has('surround')
+usePageSeo(page)
 useSiteOgImage(page, { kind: 'article' })
 
 const { data: tournament } = await useAsyncData(
@@ -20,7 +28,6 @@ const { data: tournament } = await useAsyncData(
   { watch: [() => page.value?.tournament] },
 )
 
-const route = useRoute()
 const { data: articleSeries } = await useAsyncData(
   () => `article-series:${page.value?.path ?? route.path}`,
   async () => {
@@ -44,6 +51,8 @@ const { data: articleSeries } = await useAsyncData(
   { deep: false },
 )
 
+const publicOrigin = useAppConfig().app.publicOrigin
+const canonicalUrl = computed(() => new URL(route.path, publicOrigin).href)
 const tournamentLink = computed(() => tournament.value?.path)
 const tournamentTitle = computed(() => tournament.value?.title)
 const seriesItems = computed<DropdownMenuItem[]>(() => (articleSeries.value ?? []).map(entry => ({
@@ -63,51 +72,48 @@ const seriesDates = computed(() => (articleSeries.value ?? []).map(({ date }) =>
   full: fullSeriesDate.format(new Date(date)),
 })))
 
-const { config } = useVariant('article')
+useHead({ htmlAttrs: { class: 'blog-theme' } })
 const articleBody = useTemplateRef<HTMLElement>('articleBody')
 const readingMinutes = computed(() => estimateArticleReadingMinutes(page.value?.body))
 provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinutes })
-
-if (import.meta.client) {
-  watch(
-    [() => page.value?.category, config],
-    ([category, cfg]) => {
-      const color = category ? cfg?.categories?.[category]?.color : undefined
-      usePrimaryColor(color)
-    },
-    { immediate: true },
-  )
-}
 </script>
 
 <template>
-  <NuxtLayout name="article">
-    <div v-if="page" ref="articleBody">
+  <ArticleDetailLayout v-if="page" :page="page" collection="article">
+    <div ref="articleBody" class="blog-reading-body">
       <ContentRenderer :value="page" />
     </div>
 
     <template #header>
       <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
         <BlogArticleActions
-          v-if="page"
           :body="articleBody"
           :title="page.title ?? ''"
-          :path="page.path"
-          :reading-minutes="readingMinutes"
+          :url="canonicalUrl"
+          :markdown="page.markdownSource"
         />
+      </div>
+    </template>
 
-        <div v-if="tournamentLink" class="flex max-w-full">
-          <UFieldGroup v-if="seriesItems.length" class="max-w-full">
-            <UButton
+    <template #metadata>
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted max-sm:flex-col max-sm:items-start">
+        <div v-if="page.category || tournamentLink" class="flex min-w-0 max-w-full items-center gap-2 sm:contents">
+          <ULink
+            v-if="page.category" :to="{ path: '/blog', query: { category: page.category } }"
+            class="inline-flex items-center font-medium text-primary hover:text-highlighted hover:underline max-sm:min-h-11"
+          >
+            {{ page.category }}
+          </ULink>
+          <div v-if="tournamentLink" class="flex min-w-0 max-w-full items-center">
+            <span v-if="page.category" aria-hidden="true" class="me-2 shrink-0">·</span>
+            <ULink
               :to="tournamentLink"
-              icon="i-ph-trophy"
-              variant="solid"
-              color="neutral"
-              class="min-h-11 min-w-0 text-left"
-              :ui="{ label: 'whitespace-normal wrap-break-word' }"
-              :label="tournamentTitle"
-            />
+              class="inline-flex min-w-0 items-center font-medium max-sm:wrap-anywhere text-primary hover:text-highlighted hover:underline max-sm:min-h-11"
+            >
+              {{ tournamentTitle }}
+            </ULink>
             <UDropdownMenu
+              v-if="seriesItems.length"
               :items="seriesItems"
               :content="{ align: 'end', sideOffset: 6, collisionPadding: 12 }"
               :ui="{
@@ -123,9 +129,10 @@ if (import.meta.client) {
                 type="button"
                 icon="i-lucide-chevron-down"
                 color="neutral"
-                variant="solid"
+                variant="ghost"
+                size="sm"
                 :aria-label="page?.seriesSeason ? `Berichte der Serie ${page.seriesSeason}` : 'Turnierberichte'"
-                class="size-11 shrink-0 justify-center border-l border-current/20"
+                class="shrink-0 justify-center max-sm:min-h-11 max-sm:min-w-11"
               />
 
               <template #current-label>
@@ -147,18 +154,22 @@ if (import.meta.client) {
                 <UIcon name="i-lucide-check" class="size-4 shrink-0 text-primary" aria-hidden="true" />
               </template>
             </UDropdownMenu>
-          </UFieldGroup>
-          <UButton
-            v-else
-            :to="tournamentLink"
-            icon="i-ph-trophy"
-            variant="solid"
-            color="neutral"
-          >
-            {{ tournamentTitle }}
-          </UButton>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:contents">
+          <span v-if="page.date" class="inline-flex items-center gap-2">
+            <span v-if="page.category || tournamentLink" aria-hidden="true" class="hidden sm:inline">·</span>
+            <time :datetime="page.date">{{ fullSeriesDate.format(new Date(page.date)) }}</time>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span v-if="page.category || tournamentLink || page.date" aria-hidden="true" :class="{ 'hidden sm:inline': !page.date }">·</span>
+            <span>{{ readingMinutes }} Min. Lesezeit</span>
+          </span>
         </div>
       </div>
     </template>
-  </NuxtLayout>
+    <template v-if="hasSurround" #related>
+      <BlogRelatedArticles :page="page" />
+    </template>
+  </ArticleDetailLayout>
 </template>

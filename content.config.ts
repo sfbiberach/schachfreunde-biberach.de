@@ -34,6 +34,7 @@ const leagueSchema = z.object({
   season: z.string().min(1),
   groupUrl: z.url(),
   teamName: z.string().min(1),
+  competition: z.string().min(1).optional(),
 }).optional()
 
 const articleImageSchema = contentImageSchema.extend({
@@ -112,6 +113,7 @@ export default defineContentConfig({
       type: 'page',
       source: 'blog/article/**/*.{md,yaml}',
       schema: collectionSchemas.article.extend({
+        markdownSource: z.string().optional(),
         ...seo,
         tournament: z.string().optional(),
         seriesSeason: property(z.number().int().min(1900).max(9999)).editor({
@@ -133,6 +135,7 @@ export default defineContentConfig({
       schema: collectionSchemas.event.extend({
         ...seo,
         league: leagueSchema,
+        teamOrder: z.string().optional(),
       }),
       indexes: articleCollectionIndexes,
     }),

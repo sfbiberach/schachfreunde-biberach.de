@@ -198,6 +198,7 @@ function outcome(match: LeagueMatch) {
                 <UBadge
                   color="primary"
                   variant="subtle"
+                  class="max-sm:self-start"
                   :label="nextMatch.home === team.team.name ? 'Heimspiel' : 'Auswärtsspiel'"
                 />
               </div>

@@ -14,6 +14,7 @@ const props = defineProps<{
   pulse?: ClubPulseResponse | null
   tournament?: TournamentHighlight | null
   training?: NextTraining | null
+  today: string
   refreshing?: boolean
 }>()
 
@@ -40,17 +41,17 @@ const outcome = computed(() => {
   return getMatchOutcome(recentMatch.value.match, recentMatch.value.team.name)
 })
 
-const outcomeBadge = computed(() => {
+const outcomeLabel = computed(() => {
   if (outcome.value === 'win') {
-    return { label: 'Sieg', color: 'success' as const }
+    return 'Sieg'
   }
   if (outcome.value === 'draw') {
-    return { label: 'Remis', color: 'warning' as const }
+    return 'Remis'
   }
   if (outcome.value === 'loss') {
-    return { label: 'Niederlage', color: 'error' as const }
+    return 'Niederlage'
   }
-  return { label: 'Ergebnis', color: 'neutral' as const }
+  return 'Ergebnis'
 })
 
 const tournamentCountdown = computed(() => {
@@ -58,7 +59,7 @@ const tournamentCountdown = computed(() => {
     return
   }
 
-  const today = new Date(`${getBerlinDateKey()}T12:00:00Z`)
+  const today = new Date(`${props.today}T12:00:00Z`)
   const eventDate = new Date(`${props.tournament.date}T12:00:00Z`)
   const days = Math.max(0, Math.round((eventDate.getTime() - today.getTime()) / 86_400_000))
 
@@ -96,31 +97,22 @@ function formatTrainingDate(date: string) {
   <section
     class="club-pulse relative isolate min-h-116 overflow-hidden rounded-2xl border border-default p-4 shadow-2xl shadow-primary-950/10 sm:p-7"
     aria-labelledby="club-pulse-title"
+    :aria-busy="refreshing"
   >
     <div class="pulse-glow absolute -right-56 -top-64 -z-10 size-[38rem] rounded-full" aria-hidden="true" />
     <div class="pulse-sheen absolute inset-x-0 top-0 -z-10 h-px" aria-hidden="true" />
     <div class="pulse-corner-light" aria-hidden="true" />
 
-    <header class="flex items-start justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="pulse-dot relative flex size-2.5 rounded-full bg-primary" aria-hidden="true" />
-          <p id="club-pulse-title" class="text-sm font-semibold tracking-wide text-highlighted">
-            Club-Pulse
-          </p>
-        </div>
-        <p class="mt-1 text-sm text-muted">
-          Aktuell aus dem Vereinsleben
+    <header>
+      <div class="flex items-center gap-2">
+        <span class="pulse-dot relative flex size-2.5 rounded-full bg-primary" aria-hidden="true" />
+        <p id="club-pulse-title" class="text-sm font-semibold tracking-wide text-highlighted">
+          Club-Pulse
         </p>
       </div>
-
-      <span class="pulse-status-icon relative isolate flex size-10 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
-        <UIcon
-          :name="refreshing ? 'i-ph-circle-notch' : 'i-ph-lightning-duotone'"
-          class="pulse-status-glyph size-5 text-primary"
-          :class="{ 'animate-spin': refreshing }"
-        />
-      </span>
+      <p class="mt-1 text-sm text-muted">
+        Aktuell aus dem Vereinsleben
+      </p>
     </header>
 
     <NuxtLink
@@ -188,16 +180,16 @@ function formatTrainingDate(date: string) {
       </UButton>
     </div>
 
-    <div class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
+    <div class="mt-4 grid min-w-0 gap-1 sm:grid-cols-2 sm:gap-3">
       <NuxtLink
         to="/#training"
-        class="group min-w-0 overflow-hidden rounded-xl border border-default bg-elevated/70 p-4 transition hover:border-primary/30 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="block min-w-0 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-clock-duotone" class="size-4 text-primary" aria-hidden="true" />
           Nächstes Training
         </div>
-        <p class="mt-3 font-semibold text-highlighted">
+        <p class="mt-1 font-semibold text-highlighted">
           {{ training ? formatTrainingDate(training.date) : 'Freitag' }}
         </p>
         <p class="mt-1 text-sm text-muted">
@@ -211,22 +203,22 @@ function formatTrainingDate(date: string) {
       <NuxtLink
         v-if="recentMatch"
         :to="recentMatch.team.path"
-        class="group min-w-0 overflow-hidden rounded-xl border border-default bg-elevated/70 p-4 transition hover:border-primary/30 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="block min-w-0 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
             <UIcon name="i-ph-chart-line-up-duotone" class="size-4 text-primary" aria-hidden="true" />
             Letztes Ergebnis
           </span>
-          <UBadge :color="outcomeBadge.color" variant="subtle" size="sm">
-            {{ outcomeBadge.label }}
+          <UBadge color="neutral" variant="subtle" size="sm">
+            {{ outcomeLabel }}
           </UBadge>
         </div>
-        <p class="mt-3 truncate text-sm font-semibold text-highlighted">
+        <p class="mt-1 text-sm font-semibold text-highlighted">
           {{ recentMatch.team.title }}
         </p>
         <div class="mt-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm text-muted">
-          <span class="min-w-0 truncate">{{ formatFixture(recentMatch) }}</span>
+          <span class="min-w-0">{{ formatFixture(recentMatch) }}</span>
           <strong class="shrink-0 text-highlighted">{{ recentMatch.match.result }}</strong>
         </div>
       </NuxtLink>
@@ -234,13 +226,13 @@ function formatTrainingDate(date: string) {
       <NuxtLink
         v-else
         to="/mannschaften"
-        class="group min-w-0 overflow-hidden rounded-xl border border-default bg-elevated/70 p-4 transition hover:border-primary/30 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="block min-w-0 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-users-three-duotone" class="size-4 text-primary" aria-hidden="true" />
           Mannschaften
         </div>
-        <p class="mt-3 font-semibold text-highlighted">
+        <p class="mt-1 font-semibold text-highlighted">
           {{ pulse?.configuredTeams || 6 }} Teams im Spielbetrieb
         </p>
         <p class="mt-1 text-sm text-muted">
@@ -324,54 +316,6 @@ function formatTrainingDate(date: string) {
   width: 1px;
   height: 100%;
   mask-image: linear-gradient(to bottom, black 0%, rgb(0 0 0 / 72%) 42%, transparent 100%);
-}
-
-.pulse-status-icon {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(
-      145deg,
-      color-mix(in oklab, var(--ui-primary) 18%, var(--ui-bg)),
-      color-mix(in oklab, var(--ui-primary) 7%, var(--ui-bg))
-    ) padding-box,
-    linear-gradient(
-      145deg,
-      color-mix(in oklab, var(--ui-primary) 78%, white) 0%,
-      color-mix(in oklab, var(--ui-primary) 36%, transparent) 48%,
-      color-mix(in oklab, black 54%, transparent) 100%
-    ) border-box;
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
-    inset 0 -0.2rem 0.5rem color-mix(in oklab, black 9%, transparent),
-    0 0 0 1px color-mix(in oklab, var(--ui-primary) 10%, transparent),
-    0 0.18rem 0.42rem color-mix(in oklab, black 16%, transparent),
-    0 0 0.7rem color-mix(in oklab, var(--ui-primary) 9%, transparent);
-}
-
-.pulse-status-icon::before {
-  position: absolute;
-  inset: -0.3rem;
-  z-index: -1;
-  border: 1px solid color-mix(in oklab, var(--ui-primary) 14%, transparent);
-  border-radius: inherit;
-  content: '';
-}
-
-.pulse-status-glyph {
-  filter: drop-shadow(0 0 0.18rem color-mix(in oklab, var(--ui-primary) 26%, transparent));
-}
-
-:global(.light .pulse-status-icon) {
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 28%, transparent),
-    inset 0 -0.14rem 0.34rem color-mix(in oklab, black 3%, transparent),
-    0 0 0 1px color-mix(in oklab, var(--ui-primary) 7%, transparent),
-    0 0.08rem 0.22rem color-mix(in oklab, black 4%, transparent),
-    0 0 0.38rem color-mix(in oklab, var(--ui-primary) 4%, transparent);
-}
-
-:global(.light .pulse-status-glyph) {
-  filter: none;
 }
 
 .pulse-dot::after {

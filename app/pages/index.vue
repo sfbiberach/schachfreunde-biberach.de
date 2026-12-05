@@ -2,8 +2,12 @@
 import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
+import { useEventListener, useIntervalFn } from '@vueuse/core'
+import { CALENDAR_PREVIEW_ORIGIN, HOME_CALENDAR_EMBED } from '#shared/constants/homeCalendar'
 
-const today = getBerlinDateKey()
+// Reuse the server timestamp through hydration, then follow the visitor's clock.
+const landingNow = useState('landing-clock-now', () => Date.now())
+const today = computed(() => getBerlinDateKey(new Date(landingNow.value)))
 const contentDateFormatter = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
   month: 'long',
@@ -47,7 +51,7 @@ const {
 const nextTournament = computed(() => currentContent.value?.tournaments
   .filter(tournament =>
     typeof tournament.date === 'string'
-    && String(tournament.dateEnd || tournament.date) >= today,
+    && String(tournament.dateEnd || tournament.date) >= today.value,
   )
   .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0])
 
@@ -67,50 +71,54 @@ const tournamentHighlight = computed(() => {
 })
 
 const nextTraining = computed(() => page.value?.training
-  ? getNextTraining(page.value.training as TrainingSchedule)
+  ? getNextTraining(page.value.training as TrainingSchedule, new Date(landingNow.value))
   : null)
 
-const activityCards = computed(() => {
-  const featuredPath = tournamentHighlight.value?.path
-  const curated = (page.value?.highlights || [])
-    .filter(highlight =>
-      (!highlight.visibleFrom || highlight.visibleFrom <= today)
-      && (!highlight.visibleUntil || highlight.visibleUntil >= today)
-      && highlight.to !== featuredPath,
-    )
-    .map(highlight => ({
-      ...highlight,
-      kind: 'highlight' as const,
-      meta: 'Im Fokus',
-    }))
+const activeHighlights = computed(() => (page.value?.highlights || []).filter(highlight =>
+  (!highlight.visibleFrom || highlight.visibleFrom <= today.value)
+  && (!highlight.visibleUntil || highlight.visibleUntil >= today.value)
+  && highlight.to !== tournamentHighlight.value?.path,
+))
 
-  const curatedPaths = new Set(curated.map(card => card.to))
-  const articles = (currentContent.value?.articles || [])
-    .filter(article =>
-      article.path !== featuredPath
-      && !curatedPaths.has(article.path),
-    )
-    .map(article => ({
-      title: article.title,
-      description: article.description,
-      to: article.path,
-      icon: 'i-ph-newspaper-duotone',
-      kind: 'article' as const,
-      meta: formatContentDate(article.date),
-    }))
-
-  return [...curated, ...articles].slice(0, 4)
+const recentArticles = computed(() => {
+  const featuredPaths = new Set(activeHighlights.value.map(highlight => highlight.to))
+  return (currentContent.value?.articles || [])
+    .filter(article => article.path !== tournamentHighlight.value?.path && !featuredPaths.has(article.path))
+    .slice(0, 4)
 })
 
 const pulseRefreshing = computed(() => pulseStatus.value === 'pending')
 
-const calendarBase = 'https://calendar.google.com/calendar/embed?src=sf.hnbiberach%40gmail.com&mode=AGENDA&showTitle=0&showDate=0&showNav=0&showPrint=0&showTabs=0&showCalendars=0'
+const route = useRoute()
+const calendarPreviewHost = ref(false)
+const calendarPreviewEnabled = computed(() => calendarPreviewHost.value && route.query.vereinskalender === 'vorschau')
 const calendarBuster = ref('')
 const calendarSrc = computed(() => calendarBuster.value
-  ? `${calendarBase}&cachebust=${encodeURIComponent(calendarBuster.value)}`
-  : calendarBase)
+  ? `${HOME_CALENDAR_EMBED}&cachebust=${encodeURIComponent(calendarBuster.value)}`
+  : HOME_CALENDAR_EMBED)
+
+function refreshTrainingClock() {
+  landingNow.value = Date.now()
+}
+
+const { pause: pauseTrainingClock, resume: resumeTrainingClock } = useIntervalFn(refreshTrainingClock, 60_000, { immediate: false })
+
+function updateTrainingClockVisibility() {
+  if (document.visibilityState === 'visible') {
+    refreshTrainingClock()
+    resumeTrainingClock()
+  }
+  else {
+    pauseTrainingClock()
+  }
+}
+
+useEventListener('focus', refreshTrainingClock)
+useEventListener(() => import.meta.client ? document : undefined, 'visibilitychange', updateTrainingClockVisibility)
 
 onMounted(() => {
+  updateTrainingClockVisibility()
+  calendarPreviewHost.value = window.location.origin === CALENDAR_PREVIEW_ORIGIN
   calendarBuster.value = new Date().toISOString()
   void refreshPulse()
 })
@@ -127,6 +135,13 @@ definePageMeta({
   heroBackground: 'opacity-60',
 })
 
+function revealArticleLink(event: FocusEvent) {
+  const link = event.currentTarget
+  if (link instanceof HTMLElement && link.matches(':focus-visible')) {
+    link.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+  }
+}
+
 function formatContentDate(date?: string | Date) {
   if (!date) {
     return ''
@@ -139,7 +154,7 @@ function formatContentDate(date?: string | Date) {
 
 <template>
   <NuxtLayout v-if="page">
-    <UPageSection v-bind="heroProps" class="relative overflow-hidden">
+    <UPageSection v-bind="heroProps" :ui="{ ...heroProps?.ui, container: [heroProps?.ui?.container, 'pb-6! lg:pb-8!'].join(' ') }" class="relative overflow-hidden">
       <template #title>
         <span v-html="page.hero?.title" />
       </template>
@@ -148,40 +163,58 @@ function formatContentDate(date?: string | Date) {
       </template>
 
       <ClubPulse
+        :today="today"
         :pulse="pulse"
         :tournament="tournamentHighlight"
         :training="nextTraining"
         :refreshing="pulseRefreshing"
       />
       <Chessboard class="-z-10" />
-    </UPageSection>
-
-    <UPageSection
-      id="vereinsleben"
-      :ui="{ container: 'pt-0! pb-12 sm:pb-16 lg:pb-20' }"
-    >
-      <UPageGrid class="lg:grid-cols-2! xl:grid-cols-4!">
-        <UPageCard
-          v-for="card in activityCards"
-          :key="card.to"
-          :title="card.title"
-          :description="card.description"
-          :to="card.to"
-          :icon="card.icon"
-          :ui="{ description: 'line-clamp-3' }"
-          spotlight
-          class="transition-transform duration-300 motion-safe:hover:-translate-y-1"
-        >
-          <template #header>
-            <span
-              class="text-xs font-semibold uppercase tracking-widest"
-              :class="card.kind === 'highlight' ? 'text-primary' : 'text-muted'"
-            >
-              {{ card.meta }}
-            </span>
-          </template>
-        </UPageCard>
-      </UPageGrid>
+      <template #bottom>
+        <UContainer id="vereinsleben" as="section" aria-label="Aktuelle Beiträge" class="pb-14 sm:pb-16 lg:pb-18">
+          <div v-if="activeHighlights.length" class="mb-8">
+            <h2 class="mb-3 text-xl font-semibold text-highlighted">
+              Im Fokus
+            </h2>
+            <div v-for="highlight in activeHighlights" :key="highlight.to" class="mb-2">
+              <ULink :to="highlight.to" class="inline-flex items-center gap-2 font-medium">
+                <UIcon :name="highlight.icon" aria-hidden="true" />
+                {{ highlight.title }}
+              </ULink>
+              <p class="text-sm text-muted">
+                {{ highlight.description }}
+              </p>
+            </div>
+          </div>
+          <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="text-2xl font-semibold text-highlighted">
+              Aktuelle Beiträge
+            </h2>
+            <UButton to="/blog" label="Alle Beiträge" color="neutral" variant="link" class="px-0" />
+          </div>
+          <ol class="flex overflow-x-auto [scrollbar-width:none] xl:grid xl:grid-cols-4 xl:overflow-visible">
+            <li v-for="(article, index) in recentArticles" :key="article.path" class="min-w-0 max-xl:w-[min(85%,24rem)] max-xl:shrink-0">
+              <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
+                <span class="absolute inset-x-0 border-t border-default" />
+                <span class="relative size-2.5 rounded-full ring-4 ring-(--ui-bg)" :class="index === 0 ? 'bg-primary' : 'bg-accented'" />
+              </div>
+              <ULink
+                :to="article.path" :aria-label="article.title"
+                class="me-3 mt-3 block rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                @focus="revealArticleLink"
+              >
+                <time v-if="article.date" :datetime="article.date" class="text-sm text-muted">{{ formatContentDate(article.date) }}</time>
+                <h3 class="mt-1 line-clamp-2 text-base font-semibold text-highlighted xl:min-h-12">
+                  {{ article.title }}
+                </h3>
+                <p class="mt-1 line-clamp-2 text-sm text-muted">
+                  {{ article.description }}
+                </p>
+              </ULink>
+            </li>
+          </ol>
+        </UContainer>
+      </template>
     </UPageSection>
 
     <USeparator />
@@ -201,13 +234,15 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <iframe
-        title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
-        class="min-h-112 w-full rounded-xl border-0 bg-transparent"
-        scrolling="yes"
-        loading="lazy"
-        :src="calendarSrc"
-      />
+      <HomeCalendarPreview :enabled="calendarPreviewEnabled" :today="today">
+        <iframe
+          title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
+          class="min-h-112 w-full rounded-xl border-0 bg-transparent"
+          scrolling="yes"
+          loading="lazy"
+          :src="calendarSrc"
+        />
+      </HomeCalendarPreview>
     </UPageSection>
 
     <USeparator />
@@ -254,7 +289,7 @@ function formatContentDate(date?: string | Date) {
           height="800"
           sizes="100vw lg:45vw"
           loading="lazy"
-          class="w-full rounded-xl object-cover shadow-2xl ring-1 ring-white/15"
+          class="w-full rounded-xl object-cover shadow-lg ring-1 ring-default grayscale contrast-108"
         />
       </UPageCTA>
     </UPageSection>
