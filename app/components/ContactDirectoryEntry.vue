@@ -21,7 +21,7 @@ const emit = defineEmits<{ copy: [email: string] }>()
         name: 'whitespace-normal text-base leading-6 font-semibold',
         description: 'text-sm leading-5 text-toned',
       }"
-      :avatar="{ 'src': avatar, 'text': name === 'Dr. Hubert Warsitz' ? 'HW' : undefined, 'loading': 'lazy', 'aria-hidden': true }"
+      :avatar="{ 'src': avatar, 'text': contactInitials(name), 'loading': 'lazy', 'aria-hidden': true }"
     >
       <template #description>
         <span class="block">{{ role }}</span>
