@@ -235,30 +235,60 @@ const nextDay = computed(() => [...months.value.values()].flat().find(day => day
       :open="detailsOpen"
       :title="selected?.title"
       :content="{ onCloseAutoFocus: restoreFocus }"
-      :ui="{ content: 'max-w-md', title: 'wrap-anywhere', footer: 'flex-wrap justify-between gap-2' }"
+      :ui="{
+        overlay: 'bg-black/70 backdrop-blur-sm',
+        content: 'max-w-md divide-y-0',
+        header: 'min-h-0 items-start gap-3 px-4 pt-4 pb-2 sm:px-6',
+        wrapper: 'min-w-0 flex-1 pt-1',
+        title: 'font-sans! text-base leading-6 wrap-anywhere',
+        body: 'min-h-0 px-4 py-2 sm:px-6',
+        footer: 'shrink-0 px-4 pt-2 pb-4 sm:px-6',
+      }"
       @update:open="closeDetails"
     >
+      <template #close>
+        <UButton
+          icon="i-lucide-x"
+          aria-label="Termindetails schließen"
+          color="neutral"
+          variant="ghost"
+          square
+          class="size-11 shrink-0 justify-center"
+        />
+      </template>
       <template #body>
         <div v-if="selected" class="space-y-3 text-sm wrap-anywhere text-toned">
-          <p>
-            <time :datetime="selected.start" class="block font-medium text-highlighted">{{ detailDate }}</time>
-            <span class="block tabular-nums">{{ detailTime }}</span>
-          </p>
-          <p v-if="selected.location">
-            <span class="font-medium text-highlighted">Ort</span> {{ selected.location }}
-          </p>
+          <dl class="space-y-3">
+            <div>
+              <dt class="text-xs font-medium text-muted">
+                Datum und Uhrzeit
+              </dt>
+              <dd class="mt-0.5">
+                <time :datetime="selected.start" class="block">{{ detailDate }}</time>
+                <span class="block tabular-nums">{{ detailTime }}</span>
+              </dd>
+            </div>
+            <div v-if="selected.location">
+              <dt class="text-xs font-medium text-muted">
+                Ort
+              </dt>
+              <dd class="mt-0.5">
+                {{ selected.location }}
+              </dd>
+            </div>
+          </dl>
           <p v-if="selected.description" class="whitespace-pre-line">
             {{ selected.description }}
           </p>
         </div>
       </template>
       <template #footer>
-        <UButton label="Zurück zur Agenda" color="neutral" variant="ghost" @click="closeDetails(false)" />
         <UButton
           :to="selected?.eventUrl ?? HOME_CALENDAR_EMBED"
-          :label="selected?.eventUrl ? 'Termin in Google Kalender öffnen' : 'Google Kalender öffnen'"
+          :label="selected?.eventUrl ? 'Termin in Google Kalender öffnen' : 'Vereinskalender in Google öffnen'"
           color="neutral"
-          variant="outline"
+          variant="link"
+          class="min-h-11 whitespace-normal text-left"
           external
           trailing-icon="i-lucide-external-link"
           target="_blank"
