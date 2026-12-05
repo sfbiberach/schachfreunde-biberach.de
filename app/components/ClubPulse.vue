@@ -188,10 +188,10 @@ function formatTrainingDate(date: string) {
       </UButton>
     </div>
 
-    <div class="mt-4 min-w-0 divide-y divide-default">
+    <div class="mt-4 grid min-w-0 gap-1 sm:grid-cols-2 sm:gap-3">
       <NuxtLink
         to="/#training"
-        class="block min-w-0 rounded-sm px-2 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
+        class="block min-w-0 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-clock-duotone" class="size-4 text-primary" aria-hidden="true" />
@@ -211,7 +211,7 @@ function formatTrainingDate(date: string) {
       <NuxtLink
         v-if="recentMatch"
         :to="recentMatch.team.path"
-        class="block min-w-0 rounded-sm px-2 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
+        class="block min-w-0 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
@@ -234,7 +234,7 @@ function formatTrainingDate(date: string) {
       <NuxtLink
         v-else
         to="/mannschaften"
-        class="block min-w-0 rounded-sm px-2 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
+        class="block min-w-0 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-users-three-duotone" class="size-4 text-primary" aria-hidden="true" />

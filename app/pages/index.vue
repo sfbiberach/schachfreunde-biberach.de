@@ -164,12 +164,15 @@ function formatContentDate(date?: string | Date) {
             </h2>
             <UButton to="/blog" label="Alle Beiträge" color="neutral" variant="link" class="px-0" />
           </div>
-          <ol class="relative flex overflow-x-auto xl:grid xl:grid-cols-4 xl:overflow-visible xl:before:absolute xl:before:inset-x-0 xl:before:top-[3px] xl:before:border-t xl:before:border-accented">
-            <li v-for="article in recentArticles" :key="article.path" class="relative min-w-0 pt-4 pe-5 max-xl:w-[min(85%,24rem)] max-xl:shrink-0 max-xl:before:absolute max-xl:before:inset-x-0 max-xl:before:top-[3px] max-xl:before:border-t max-xl:before:border-accented xl:last:pe-0">
-              <span aria-hidden="true" class="absolute start-0 top-0 size-2 rounded-full bg-accented" />
+          <ol class="flex overflow-x-auto [scrollbar-width:none] xl:grid xl:grid-cols-4 xl:overflow-visible">
+            <li v-for="(article, index) in recentArticles" :key="article.path" class="min-w-0 max-xl:w-[min(85%,24rem)] max-xl:shrink-0">
+              <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
+                <span class="absolute inset-x-0 border-t border-default" />
+                <span class="relative size-2.5 rounded-full ring-4 ring-(--ui-bg)" :class="index === 0 ? 'bg-primary' : 'bg-accented'" />
+              </div>
               <ULink
                 :to="article.path" :aria-label="article.title"
-                class="block -my-2 rounded-md py-2 pe-2 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary max-xl:focus-visible:-outline-offset-2 xl:-mx-2 xl:px-2"
+                class="me-3 mt-3 block rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 @focus="revealArticleLink"
               >
                 <time v-if="article.date" :datetime="article.date" class="text-sm text-muted">{{ formatContentDate(article.date) }}</time>
