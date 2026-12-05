@@ -35,5 +35,16 @@ const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacit
 .page-header {
   view-transition-name: page-header;
   contain: layout;
+  border-bottom-color: transparent;
+}
+
+.page-header::after {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--ui-border), color-mix(in oklab, var(--ui-primary) 60%, var(--ui-border)), var(--ui-border));
+  pointer-events: none;
+  content: '';
 }
 </style>
