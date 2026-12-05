@@ -8,5 +8,6 @@ useSiteOgImage(page, { kind: 'page', eyebrow: 'Rechtliches' })
 </script>
 
 <template>
-  <HContentPage :page collection="content" />
+  <LegalContentPage v-if="page && (page.path === '/impressum' || page.path === '/datenschutz')" :page="page" />
+  <HContentPage v-else :page collection="content" />
 </template>
