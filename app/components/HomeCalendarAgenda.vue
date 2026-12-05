@@ -76,19 +76,29 @@ const nextDay = computed(() => [...months.value.values()].flat().find(day => day
             {{ monthLabel.format(days[0]!.date) }}
           </h3>
           <ul class="divide-y divide-default">
-            <li v-for="day in days" :key="day.key" class="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] gap-x-2 px-3 sm:grid-cols-[4rem_minmax(0,1fr)] sm:px-4">
+            <li
+              v-for="day in days"
+              :key="day.key"
+              class="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] gap-x-2 px-3 sm:grid-cols-[4rem_minmax(0,1fr)] sm:px-4"
+              :class="{ 'bg-primary/5': day.key === today }"
+            >
               <div class="border-e border-default py-2 pe-1.5">
-                <time :datetime="day.key" class="flex flex-col text-muted">
+                <time :datetime="day.key" :aria-current="day.key === today ? 'date' : undefined" class="flex flex-col text-muted">
+                  <span v-if="day.key === today" class="sr-only">Heute</span>
                   <span class="sr-only">{{ dayLabel.format(day.date) }}</span>
                   <span aria-hidden="true" class="text-xs leading-4">{{ weekday.format(day.date) }}</span>
-                  <span aria-hidden="true" class="font-semibold text-highlighted tabular-nums">{{ day.date.getUTCDate() }}</span>
+                  <span
+                    aria-hidden="true"
+                    class="tabular-nums"
+                    :class="day.key === today ? 'font-bold text-primary' : 'font-semibold text-highlighted'"
+                  >{{ day.date.getUTCDate() }}</span>
                 </time>
               </div>
               <div class="min-w-0">
                 <UBadge
-                  v-if="day.key === today || (day.key === nextDay && day.key > today)"
-                  :label="day.key === today ? 'Heute' : 'Nächster Termin'"
-                  color="primary"
+                  v-if="day.key === nextDay && day.key > today"
+                  label="Nächster Termin"
+                  color="neutral"
                   variant="subtle"
                   size="xs"
                   class="mt-2"
