@@ -7,8 +7,7 @@ const props = defineProps<{ events: HomeCalendarEvent[], today: string }>()
 const timeZone = 'Europe/Berlin'
 const dayKey = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone })
 const monthLabel = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone })
-const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone })
-const dayLabel = new Intl.DateTimeFormat('de-DE', { dateStyle: 'full', timeZone })
+const dayLabel = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone })
 const time = new Intl.DateTimeFormat('de-DE', { timeStyle: 'short', timeZone })
 const scrollport = useTemplateRef('scrollport')
 const content = useTemplateRef('content')
@@ -79,47 +78,37 @@ const nextDay = computed(() => [...months.value.values()].flat().find(day => day
             <li
               v-for="day in days"
               :key="day.key"
-              class="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] gap-x-2 px-3 sm:grid-cols-[4rem_minmax(0,1fr)] sm:px-4"
+              class="min-w-0 px-3 py-2.5 sm:px-4"
               :class="{ 'bg-primary/5': day.key === today }"
             >
-              <div class="border-e border-default py-2 pe-1.5">
-                <time :datetime="day.key" :aria-current="day.key === today ? 'date' : undefined" class="flex flex-col text-muted">
+              <h4 class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans! text-sm font-semibold">
+                <time
+                  :datetime="day.key"
+                  :aria-current="day.key === today ? 'date' : undefined"
+                  :class="day.key === today ? 'font-bold text-primary' : 'text-highlighted'"
+                >
                   <span v-if="day.key === today" class="sr-only">Heute</span>
-                  <span class="sr-only">{{ dayLabel.format(day.date) }}</span>
-                  <span aria-hidden="true" class="text-xs leading-4">{{ weekday.format(day.date) }}</span>
-                  <span
-                    aria-hidden="true"
-                    class="tabular-nums"
-                    :class="day.key === today ? 'font-bold text-primary' : 'font-semibold text-highlighted'"
-                  >{{ day.date.getUTCDate() }}</span>
+                  {{ dayLabel.format(day.date) }}
                 </time>
-              </div>
-              <div class="min-w-0">
-                <UBadge
-                  v-if="day.key === nextDay && day.key > today"
-                  label="Nächster Termin"
-                  color="neutral"
-                  variant="subtle"
-                  size="xs"
-                  class="mt-2"
-                />
-                <ul class="divide-y divide-default">
-                  <li v-for="(event, index) in day.events" :key="index" class="grid grid-cols-[3.75rem_minmax(0,1fr)] items-baseline gap-x-1.5 py-2 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-2">
-                    <time :datetime="event.start" class="text-xs text-muted tabular-nums">
-                      {{ event.allDay ? 'Ganztägig' : time.format(new Date(event.start)) }}
-                    </time>
-                    <span class="wrap-anywhere text-sm text-toned">{{ event.title }}</span>
-                  </li>
-                </ul>
-              </div>
+                <span v-if="day.key === nextDay && day.key > today" class="text-xs font-normal text-muted">
+                  Nächster Termin
+                </span>
+              </h4>
+              <ul class="mt-1 space-y-1">
+                <li v-for="(event, index) in day.events" :key="index" class="wrap-anywhere text-sm leading-5 text-toned">
+                  <time :datetime="event.start" class="me-2 inline-block whitespace-nowrap text-xs text-muted tabular-nums">
+                    {{ event.allDay ? 'Ganztägig' : time.format(new Date(event.start)) }}
+                  </time>
+                  <span>{{ event.title }}</span>
+                </li>
+              </ul>
             </li>
           </ul>
         </div>
       </div>
     </section>
-    <p v-if="scrollable" :id="scrollHint" class="mt-2 flex items-center gap-1.5 text-xs text-muted">
-      <UIcon name="i-lucide-chevrons-down" class="size-4" aria-hidden="true" />
-      Weitere Termine durch Scrollen
+    <p v-if="scrollable" :id="scrollHint" class="sr-only">
+      Scrollbarer Kalenderbereich. Weitere Termine sind mit den Pfeiltasten erreichbar.
     </p>
   </div>
 </template>
