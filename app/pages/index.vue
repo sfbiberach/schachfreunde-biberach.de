@@ -234,7 +234,7 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <HomeCalendarPreview :enabled="calendarPreviewEnabled">
+      <HomeCalendarPreview :enabled="calendarPreviewEnabled" :today="today">
         <iframe
           title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
           class="min-h-112 w-full rounded-xl border-0 bg-transparent"
