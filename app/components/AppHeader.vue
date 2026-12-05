@@ -42,7 +42,7 @@ const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacit
   position: absolute;
   inset-inline: 0;
   bottom: -1px;
-  height: 1px;
+  height: 2px;
   background: linear-gradient(90deg, var(--ui-border), color-mix(in oklab, var(--ui-primary) 60%, var(--ui-border)), var(--ui-border));
   pointer-events: none;
   content: '';
