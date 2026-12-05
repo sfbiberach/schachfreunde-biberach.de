@@ -6,6 +6,10 @@ definePageMeta({
 const { data: page } = await usePageContent({
   collection: 'tournament',
 })
+if (!page.value) {
+  throw createError({ statusCode: 404, statusMessage: `tournament ${useRoute().path} not found`, fatal: true })
+}
+usePageSeo(page)
 useSiteOgImage(page, { kind: 'tournament' })
 
 const route = useRoute()
@@ -20,20 +24,21 @@ const tournamentSlug = computed(() => {
 </script>
 
 <template>
-  <NuxtLayout name="article" collection="tournament">
+  <ArticleDetailLayout v-if="page" :page="page" collection="tournament">
     <ContentRenderer v-if="page" :value="page" />
 
-    <section class="mt-12 space-y-6">
-      <ProseH2>
-        Turnierberichte
-      </ProseH2>
+    <template #related>
+      <section aria-labelledby="tournament-reports" class="flex flex-col gap-6 border-t border-default pt-12 pb-12">
+        <h2 id="tournament-reports" class="text-2xl font-semibold text-highlighted">
+          Turnierberichte
+        </h2>
 
-      <HArticleGrid
-        collection="article"
-
-        :where="[{ field: 'tournament', operator: '=', value: tournamentSlug }]"
-        :sort="{ field: 'date', direction: 'DESC' }"
-      />
-    </section>
-  </NuxtLayout>
+        <HArticleGrid
+          collection="article"
+          :where="[{ field: 'tournament', operator: '=', value: tournamentSlug }]"
+          :sort="{ field: 'date', direction: 'DESC' }"
+        />
+      </section>
+    </template>
+  </ArticleDetailLayout>
 </template>

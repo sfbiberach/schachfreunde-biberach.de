@@ -12,6 +12,10 @@ const route = useRoute()
 const { data: page } = await usePageContent({
   collection: 'team',
 })
+if (!page.value) {
+  throw createError({ statusCode: 404, statusMessage: `team ${useRoute().path} not found`, fatal: true })
+}
+usePageSeo(page)
 useSiteOgImage(page, { kind: 'team' })
 const leagueEndpoint = computed(() => `/api/teams/${String(route.params.slug)}`)
 const {
@@ -101,7 +105,7 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <NuxtLayout name="article" collection="team">
+  <ArticleDetailLayout v-if="page" :page="page" collection="team">
     <ContentRenderer v-if="page" :value="page" />
 
     <div v-if="(leagueStatus === 'idle' || leagueStatus === 'pending') && !league && page?.league" class="not-prose mt-12 space-y-4" aria-label="Mannschaftsdaten werden geladen">
@@ -128,5 +132,5 @@ onScopeDispose(() => {
         variant: 'outline',
       }]"
     />
-  </NuxtLayout>
+  </ArticleDetailLayout>
 </template>

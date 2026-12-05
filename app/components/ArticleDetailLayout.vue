@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import type { Collections } from '@nuxt/content'
-import type { BreadcrumbItem } from '@nuxt/ui'
+import type { BreadcrumbItem, ButtonProps } from '@nuxt/ui'
 
-const props = defineProps<{ page: Collections['article'] }>()
-const { config, has } = useVariant('article')
+type DetailCollection = 'article' | 'team' | 'tournament'
+const props = defineProps<{ page: Collections[DetailCollection], collection: DetailCollection }>()
+const { config, has } = useVariant(toRef(props, 'collection'))
 const hasHeader = has('header')
 const hasBackButton = has('backButton')
 const hasSeparator = has('separator')
 const hasSurround = has('surround')
 const hasToc = has('toc')
+const hasCopyButton = has('copyButton')
+const isBlog = computed(() => props.collection === 'article')
+const showToc = computed(() => hasToc.value && props.page.toc !== false && !!props.page.body?.toc?.links?.length)
 const appConfig = useAppConfig()
 const reportLink = computed(() => {
   const url = new URL(`https://github.com/${appConfig.app.meta.github.repo}/issues/new`)
@@ -17,6 +21,8 @@ const reportLink = computed(() => {
   return url.href
 })
 const header = computed(() => resolvePageHeader(props.page))
+// The content schema widens the Nuxt UI button enums in generated collection types.
+const headerBody = computed(() => ({ ...props.page, links: 'links' in props.page ? props.page.links as ButtonProps[] : undefined }))
 
 const breadcrumbsBase = computed(() => (config.value.breadcrumbs ?? []) as BreadcrumbItem[])
 
@@ -51,9 +57,11 @@ const backLink = computed(() => {
           :items="breadcrumbsBase"
           :current="currentBreadcrumb"
         />
-        <slot name="metadata" />
+        <slot name="metadata">
+          <HArticleHeadlineMeta :page="page" :collection="collection" />
+        </slot>
       </template>
-      <HArticleHeaderBody :page="page" collection="article">
+      <HArticleHeaderBody :page="headerBody" :collection="collection">
         <slot name="header" />
       </HArticleHeaderBody>
     </UPageHeader>
@@ -62,27 +70,36 @@ const backLink = computed(() => {
       <UPageBody class="space-y-0 pb-20">
         <slot />
 
-        <footer v-if="hasBackButton || hasSeparator" class="mt-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-6">
+        <footer v-if="hasBackButton || hasSeparator || (!isBlog && hasCopyButton)" class="mt-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-6">
           <HBackButton v-if="hasBackButton && backLink" v-bind="backLink" />
-          <div v-if="hasSeparator" class="flex flex-wrap items-center gap-1 text-sm text-muted">
+          <div v-if="hasSeparator || (!isBlog && hasCopyButton)" class="flex flex-wrap items-center gap-1 text-sm text-muted">
+            <HCopyButton v-if="!isBlog && hasCopyButton" v-bind="config.copyButton" />
             <HSeparatorButtons
               :stem="page.stem" :extension="page.extension"
-              :buttons="config.separator?.buttons?.filter(button => button.action === 'github-edit').map(button => ({ ...button, size: 'sm', class: 'px-1.5' }))"
+              :buttons="config.separator?.buttons?.filter(button => hasSeparator && (!isBlog || button.action === 'github-edit')).map(button => ({ ...button, size: 'sm', class: 'px-1.5' }))"
             />
-            <UButton :to="reportLink" target="_blank" label="Fehler melden" icon="i-ph-warning-circle" color="neutral" variant="link" size="sm" class="px-1.5" />
+            <UButton v-if="isBlog && hasSeparator" :to="reportLink" target="_blank" label="Fehler melden" icon="i-ph-warning-circle" color="neutral" variant="link" size="sm" class="px-1.5" />
           </div>
         </footer>
       </UPageBody>
 
-      <template #right>
+      <template v-if="isBlog || showToc" #right>
         <HToc
-          v-if="hasToc && page.toc !== false && page.body?.toc?.links?.length"
+          v-if="showToc"
           :links="page?.body?.toc?.links"
           :title="page?.body?.toc?.title"
         />
       </template>
     </UPage>
 
-    <BlogRelatedArticles v-if="hasSurround" :page="page" />
+    <slot name="related" />
+
+    <HSurround
+      v-if="!isBlog && hasSurround"
+      :collection="collection"
+      v-bind="config.surround"
+      :query="config.query"
+      class="mt-0! border-t border-default pt-12 pb-24"
+    />
   </UContainer>
 </template>

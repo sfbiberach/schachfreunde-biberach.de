@@ -10,6 +10,8 @@ const { data: page } = await useAsyncData(
 if (!page.value) {
   throw createError({ statusCode: 404, statusMessage: 'Artikel nicht gefunden', fatal: true })
 }
+const { has } = useVariant('article')
+const hasSurround = has('surround')
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'article' })
 
@@ -77,7 +79,7 @@ provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinute
 </script>
 
 <template>
-  <BlogArticleLayout v-if="page" :page="page">
+  <ArticleDetailLayout v-if="page" :page="page" collection="article">
     <div ref="articleBody" class="blog-reading-body">
       <ContentRenderer :value="page" />
     </div>
@@ -162,5 +164,8 @@ provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinute
         </span>
       </div>
     </template>
-  </BlogArticleLayout>
+    <template v-if="hasSurround" #related>
+      <BlogRelatedArticles :page="page" />
+    </template>
+  </ArticleDetailLayout>
 </template>
