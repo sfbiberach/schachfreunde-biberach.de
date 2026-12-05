@@ -14,6 +14,7 @@ const props = defineProps<{
   pulse?: ClubPulseResponse | null
   tournament?: TournamentHighlight | null
   training?: NextTraining | null
+  today: string
   refreshing?: boolean
 }>()
 
@@ -58,7 +59,7 @@ const tournamentCountdown = computed(() => {
     return
   }
 
-  const today = new Date(`${getBerlinDateKey()}T12:00:00Z`)
+  const today = new Date(`${props.today}T12:00:00Z`)
   const eventDate = new Date(`${props.tournament.date}T12:00:00Z`)
   const days = Math.max(0, Math.round((eventDate.getTime() - today.getTime()) / 86_400_000))
 

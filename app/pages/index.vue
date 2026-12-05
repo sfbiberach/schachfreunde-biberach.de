@@ -2,8 +2,11 @@
 import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
+import { useEventListener, useIntervalFn } from '@vueuse/core'
 
-const today = getBerlinDateKey()
+// Reuse the server timestamp through hydration, then follow the visitor's clock.
+const landingNow = useState('landing-clock-now', () => Date.now())
+const today = computed(() => getBerlinDateKey(new Date(landingNow.value)))
 const contentDateFormatter = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
   month: 'long',
@@ -47,7 +50,7 @@ const {
 const nextTournament = computed(() => currentContent.value?.tournaments
   .filter(tournament =>
     typeof tournament.date === 'string'
-    && String(tournament.dateEnd || tournament.date) >= today,
+    && String(tournament.dateEnd || tournament.date) >= today.value,
   )
   .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0])
 
@@ -67,12 +70,12 @@ const tournamentHighlight = computed(() => {
 })
 
 const nextTraining = computed(() => page.value?.training
-  ? getNextTraining(page.value.training as TrainingSchedule)
+  ? getNextTraining(page.value.training as TrainingSchedule, new Date(landingNow.value))
   : null)
 
 const activeHighlights = computed(() => (page.value?.highlights || []).filter(highlight =>
-  (!highlight.visibleFrom || highlight.visibleFrom <= today)
-  && (!highlight.visibleUntil || highlight.visibleUntil >= today)
+  (!highlight.visibleFrom || highlight.visibleFrom <= today.value)
+  && (!highlight.visibleUntil || highlight.visibleUntil >= today.value)
   && highlight.to !== tournamentHighlight.value?.path,
 ))
 
@@ -91,7 +94,27 @@ const calendarSrc = computed(() => calendarBuster.value
   ? `${calendarBase}&cachebust=${encodeURIComponent(calendarBuster.value)}`
   : calendarBase)
 
+function refreshTrainingClock() {
+  landingNow.value = Date.now()
+}
+
+const { pause: pauseTrainingClock, resume: resumeTrainingClock } = useIntervalFn(refreshTrainingClock, 60_000, { immediate: false })
+
+function updateTrainingClockVisibility() {
+  if (document.visibilityState === 'visible') {
+    refreshTrainingClock()
+    resumeTrainingClock()
+  }
+  else {
+    pauseTrainingClock()
+  }
+}
+
+useEventListener('focus', refreshTrainingClock)
+useEventListener(() => import.meta.client ? document : undefined, 'visibilitychange', updateTrainingClockVisibility)
+
 onMounted(() => {
+  updateTrainingClockVisibility()
   calendarBuster.value = new Date().toISOString()
   void refreshPulse()
 })
@@ -136,6 +159,7 @@ function formatContentDate(date?: string | Date) {
       </template>
 
       <ClubPulse
+        :today="today"
         :pulse="pulse"
         :tournament="tournamentHighlight"
         :training="nextTraining"
