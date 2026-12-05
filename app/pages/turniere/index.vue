@@ -10,6 +10,7 @@ const { data: page } = await usePageContent({
 
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Veranstaltungen' })
+const overviewHero = useAppConfig().app.overviewHero
 const header = computed(() => resolvePageHeader(page.value))
 </script>
 
@@ -18,6 +19,7 @@ const header = computed(() => resolvePageHeader(page.value))
     <UPageHero
       v-if="header"
       v-bind="(header as any)"
+      :ui="{ ...header.ui, ...overviewHero }"
     />
 
     <UContainer v-if="page">

@@ -11,6 +11,7 @@ const { data: pageData } = await usePageContent({
 useHead({ htmlAttrs: { class: 'blog-theme' } })
 usePageSeo(pageData)
 useSiteOgImage(pageData, { kind: 'page', eyebrow: 'Blog' })
+const overviewHero = useAppConfig().app.overviewHero
 const header = computed(() => resolvePageHeader(pageData.value))
 </script>
 
@@ -20,6 +21,7 @@ const header = computed(() => resolvePageHeader(pageData.value))
       v-if="header"
       :title="header.title"
       :description="header.description"
+      :ui="overviewHero"
     />
 
     <UContainer v-if="pageData">

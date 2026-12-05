@@ -17,6 +17,7 @@ if (import.meta.prerender && teams.value) {
 
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Spielbetrieb' })
+const overviewHero = useAppConfig().app.overviewHero
 const header = computed(() => resolvePageHeader(page.value))
 </script>
 
@@ -25,6 +26,7 @@ const header = computed(() => resolvePageHeader(page.value))
     <UPageHero
       v-if="header"
       v-bind="(header as any)"
+      :ui="{ ...header.ui, ...overviewHero }"
     />
 
     <UContainer v-if="page">

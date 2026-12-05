@@ -38,6 +38,12 @@ export default defineAppConfig({
       },
     },
 
+    overviewHero: {
+      wrapper: 'text-start',
+      description: 'text-pretty',
+      links: 'justify-start',
+    },
+
     blogFilters: {
       size: 'sm' as const,
       category: {
