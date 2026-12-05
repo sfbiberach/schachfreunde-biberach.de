@@ -39,6 +39,7 @@ export default defineAppConfig({
     },
 
     overviewHero: {
+      title: 'max-sm:text-4xl',
       wrapper: 'text-start',
       description: 'text-pretty',
       links: 'justify-start',
