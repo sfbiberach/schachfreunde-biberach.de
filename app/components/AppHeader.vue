@@ -5,20 +5,14 @@ const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacit
 
 <template>
   <HSiteHeader
-    title="SF HN-Biberach"
+    title="Schachfreunde Biberach"
+    :ui="{ title: 'whitespace-nowrap text-base sm:text-xl' }"
     class="page-header"
     :navigation="{
       variant: 'link',
       ui: { linkLeadingIcon: 'hidden' },
     }"
   >
-    <template #title>
-      <div class="flex gap-2 items-center">
-        <UIcon name="i-ph-horse-duotone" class="text-3xl" />
-        SF HN-Biberach
-      </div>
-    </template>
-
     <template #right>
       <UColorModeButton />
       <UContentSearchButton :tooltip="{ text: 'Suche', kbds: ['meta', 'K'], content: { align: 'center', side: 'bottom' } }" />
