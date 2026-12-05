@@ -70,36 +70,17 @@ const nextTraining = computed(() => page.value?.training
   ? getNextTraining(page.value.training as TrainingSchedule)
   : null)
 
-const activityCards = computed(() => {
-  const featuredPath = tournamentHighlight.value?.path
-  const curated = (page.value?.highlights || [])
-    .filter(highlight =>
-      (!highlight.visibleFrom || highlight.visibleFrom <= today)
-      && (!highlight.visibleUntil || highlight.visibleUntil >= today)
-      && highlight.to !== featuredPath,
-    )
-    .map(highlight => ({
-      ...highlight,
-      kind: 'highlight' as const,
-      meta: 'Im Fokus',
-    }))
+const activeHighlights = computed(() => (page.value?.highlights || []).filter(highlight =>
+  (!highlight.visibleFrom || highlight.visibleFrom <= today)
+  && (!highlight.visibleUntil || highlight.visibleUntil >= today)
+  && highlight.to !== tournamentHighlight.value?.path,
+))
 
-  const curatedPaths = new Set(curated.map(card => card.to))
-  const articles = (currentContent.value?.articles || [])
-    .filter(article =>
-      article.path !== featuredPath
-      && !curatedPaths.has(article.path),
-    )
-    .map(article => ({
-      title: article.title,
-      description: article.description,
-      to: article.path,
-      icon: 'i-ph-newspaper-duotone',
-      kind: 'article' as const,
-      meta: formatContentDate(article.date),
-    }))
-
-  return [...curated, ...articles].slice(0, 4)
+const recentArticles = computed(() => {
+  const featuredPaths = new Set(activeHighlights.value.map(highlight => highlight.to))
+  return (currentContent.value?.articles || [])
+    .filter(article => article.path !== tournamentHighlight.value?.path && !featuredPaths.has(article.path))
+    .slice(0, 4)
 })
 
 const pulseRefreshing = computed(() => pulseStatus.value === 'pending')
@@ -160,28 +141,36 @@ function formatContentDate(date?: string | Date) {
       id="vereinsleben"
       :ui="{ container: 'pt-0! pb-12 sm:pb-16 lg:pb-20' }"
     >
-      <UPageGrid class="lg:grid-cols-2! xl:grid-cols-4!">
-        <UPageCard
-          v-for="card in activityCards"
-          :key="card.to"
-          :title="card.title"
-          :description="card.description"
-          :to="card.to"
-          :icon="card.icon"
-          :ui="{ description: 'line-clamp-3' }"
-          spotlight
-          class="transition-transform duration-300 motion-safe:hover:-translate-y-1"
-        >
-          <template #header>
-            <span
-              class="text-xs font-semibold uppercase tracking-widest"
-              :class="card.kind === 'highlight' ? 'text-primary' : 'text-muted'"
+      <div>
+        <div v-if="activeHighlights.length" class="mb-8">
+          <h2 class="mb-3 text-xl font-semibold text-highlighted">Im Fokus</h2>
+          <div v-for="highlight in activeHighlights" :key="highlight.to" class="mb-2">
+            <ULink :to="highlight.to" class="inline-flex items-center gap-2 font-medium">
+              <UIcon :name="highlight.icon" aria-hidden="true" />
+              {{ highlight.title }}
+            </ULink>
+            <p class="text-sm text-muted">{{ highlight.description }}</p>
+          </div>
+        </div>
+        <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-2xl font-semibold text-highlighted">Aktuelle Beiträge</h2>
+          <UButton to="/blog" label="Alle Beiträge" color="neutral" variant="link" class="px-0" />
+        </div>
+        <ol class="grid gap-x-12 gap-y-5 md:grid-cols-2">
+          <li v-for="article in recentArticles" :key="article.path" class="min-w-0">
+            <ULink
+              :to="article.path" :aria-label="article.title"
+              class="group block rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
             >
-              {{ card.meta }}
-            </span>
-          </template>
-        </UPageCard>
-      </UPageGrid>
+              <time v-if="article.date" :datetime="article.date" class="text-sm text-muted">{{ formatContentDate(article.date) }}</time>
+              <h3 class="mt-1 text-base font-semibold text-highlighted group-hover:underline">
+                {{ article.title }}
+              </h3>
+              <p class="mt-1 line-clamp-2 text-sm text-muted">{{ article.description }}</p>
+            </ULink>
+          </li>
+        </ol>
+      </div>
     </UPageSection>
 
     <USeparator />
