@@ -1,9 +1,30 @@
 <script setup lang="ts">
+import { useEventListener } from '@vueuse/core'
+
 const route = useRoute()
 const router = useRouter()
 const { config } = useVariant('article')
 const appConfig = useAppConfig()
 const searchInput = useTemplateRef('searchInput')
+useEventListener('keydown', (event: KeyboardEvent) => {
+  if (router.currentRoute.value.path !== '/blog' || event.key !== '/' || event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+    return
+  }
+  const target = event.target
+  if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="dialog"], dialog, [role="menu"]'))) {
+    return
+  }
+  if (document.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="dialog"][aria-modal="true"]')) {
+    return
+  }
+  const input = searchInput.value?.inputRef
+  if (!input?.getClientRects().length) {
+    return
+  }
+  event.preventDefault()
+  input.focus()
+})
+
 const filterStyle = appConfig.app.blogFilters
 
 const { data: catalog } = await useAsyncData('blog-discovery', async () => {
@@ -72,6 +93,12 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
 
 <template>
   <div class="space-y-8">
+    <div class="flex items-baseline gap-2">
+      <h2 class="text-2xl font-semibold text-highlighted">
+        Beiträge
+      </h2>
+      <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
+    </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
         <UButton
@@ -86,7 +113,7 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
           @click="updateFilter('category', item.value)"
         />
       </div>
-      <div class="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] gap-2 sm:flex sm:w-auto">
+      <div class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto">
         <USelect
           :size="filterStyle.size"
           :ui="{ ...filterStyle.field, value: tournament ? undefined : filterStyle.emptyValue }"
@@ -100,18 +127,6 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
             {{ item.value === 'all' ? 'Ohne Einschränkung' : item.label }}
           </template>
         </USelect>
-        <UInput
-          ref="searchInput"
-          :size="filterStyle.size"
-          :ui="filterStyle.field"
-          :model-value="search"
-          type="search"
-          icon="i-lucide-search"
-          placeholder="Beiträge suchen …"
-          aria-label="Beiträge nach Titel oder Beschreibung durchsuchen"
-          class="sm:w-52"
-          @update:model-value="updateFilter('q', String($event))"
-        />
         <div class="size-7">
           <UTooltip v-if="category || tournament || search" text="Filter zurücksetzen">
             <UButton
@@ -125,6 +140,23 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
             />
           </UTooltip>
         </div>
+        <UInput
+          ref="searchInput"
+          :size="filterStyle.size"
+          :ui="filterStyle.field"
+          :model-value="search"
+          type="search"
+          icon="i-lucide-search"
+          placeholder="Beiträge suchen …"
+          aria-label="Beiträge nach Titel oder Beschreibung durchsuchen"
+          class="min-w-0 sm:w-52"
+          aria-keyshortcuts="/"
+          @update:model-value="updateFilter('q', String($event))"
+        >
+          <template #trailing>
+            <UKbd aria-hidden="true" value="/" />
+          </template>
+        </UInput>
         <UTooltip text="RSS-Feed">
           <UButton
             to="/blog/rss.xml"

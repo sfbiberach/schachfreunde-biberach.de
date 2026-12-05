@@ -20,7 +20,6 @@ const header = computed(() => resolvePageHeader(pageData.value))
       v-if="header"
       :title="header.title"
       :description="header.description"
-      headline="Schachfreunde Biberach"
     />
 
     <UContainer v-if="pageData">
