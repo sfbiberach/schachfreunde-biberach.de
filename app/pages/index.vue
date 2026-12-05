@@ -108,6 +108,13 @@ definePageMeta({
   heroBackground: 'opacity-60',
 })
 
+function revealArticleLink(event: FocusEvent) {
+  const link = event.currentTarget
+  if (link instanceof HTMLElement && link.matches(':focus-visible')) {
+    link.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+  }
+}
+
 function formatContentDate(date?: string | Date) {
   if (!date) {
     return ''
@@ -157,15 +164,16 @@ function formatContentDate(date?: string | Date) {
             </h2>
             <UButton to="/blog" label="Alle Beiträge" color="neutral" variant="link" class="px-0" />
           </div>
-          <ol class="relative grid gap-y-4 before:absolute before:inset-y-2 before:start-[3px] before:border-s before:border-accented xl:grid-cols-4 xl:before:inset-x-0 xl:before:inset-y-auto xl:before:top-[3px] xl:before:border-s-0 xl:before:border-t">
-            <li v-for="article in recentArticles" :key="article.path" class="relative min-w-0 ps-5 xl:ps-0 xl:pt-4 xl:pe-5 xl:last:pe-0">
-              <span aria-hidden="true" class="absolute start-0 top-2 size-2 rounded-full bg-accented xl:top-0" />
+          <ol class="relative flex overflow-x-auto xl:grid xl:grid-cols-4 xl:overflow-visible xl:before:absolute xl:before:inset-x-0 xl:before:top-[3px] xl:before:border-t xl:before:border-accented">
+            <li v-for="article in recentArticles" :key="article.path" class="relative min-w-0 pt-4 pe-5 max-xl:w-[min(85%,24rem)] max-xl:shrink-0 max-xl:before:absolute max-xl:before:inset-x-0 max-xl:before:top-[3px] max-xl:before:border-t max-xl:before:border-accented xl:last:pe-0">
+              <span aria-hidden="true" class="absolute start-0 top-0 size-2 rounded-full bg-accented" />
               <ULink
                 :to="article.path" :aria-label="article.title"
-                class="group block rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
+                class="block -my-2 rounded-md py-2 pe-2 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary max-xl:focus-visible:-outline-offset-2 xl:-mx-2 xl:px-2"
+                @focus="revealArticleLink"
               >
                 <time v-if="article.date" :datetime="article.date" class="text-sm text-muted">{{ formatContentDate(article.date) }}</time>
-                <h3 class="mt-1 text-base font-semibold text-highlighted group-hover:underline">
+                <h3 class="mt-1 text-base font-semibold text-highlighted">
                   {{ article.title }}
                 </h3>
                 <p class="mt-1 line-clamp-2 text-sm text-muted">
