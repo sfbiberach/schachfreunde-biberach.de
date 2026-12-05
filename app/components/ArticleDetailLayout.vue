@@ -69,7 +69,7 @@ const backLink = computed(() => {
       v-if="hasHeader && header"
       v-bind="header"
       :ui="{
-        headline: 'all:flex flex-col gap-y-8 items-start',
+        headline: ['all:flex flex-col gap-y-8 items-start', isBlog && 'max-sm:mb-4 max-sm:gap-y-4'].filter(Boolean).join(' '),
         wrapper: 'lg:flex-row',
       }"
     >

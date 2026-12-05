@@ -96,72 +96,76 @@ provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinute
     </template>
 
     <template #metadata>
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-        <ULink
-          v-if="page.category" :to="{ path: '/blog', query: { category: page.category } }"
-          class="inline-flex items-center font-medium text-primary hover:text-highlighted hover:underline max-sm:min-h-11"
-        >
-          {{ page.category }}
-        </ULink>
-        <div v-if="tournamentLink" class="flex min-w-0 max-w-full items-center">
-          <span v-if="page.category" aria-hidden="true" class="me-2">·</span>
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted max-sm:flex-col max-sm:items-start">
+        <div v-if="page.category || tournamentLink" class="flex min-w-0 max-w-full items-center gap-2 sm:contents">
           <ULink
-            :to="tournamentLink"
-            class="inline-flex min-w-0 items-center font-medium text-primary hover:text-highlighted hover:underline max-sm:min-h-11"
+            v-if="page.category" :to="{ path: '/blog', query: { category: page.category } }"
+            class="inline-flex items-center font-medium text-primary hover:text-highlighted hover:underline max-sm:min-h-11"
           >
-            {{ tournamentTitle }}
+            {{ page.category }}
           </ULink>
-          <UDropdownMenu
-            v-if="seriesItems.length"
-            :items="seriesItems"
-            :content="{ align: 'end', sideOffset: 6, collisionPadding: 12 }"
-            :ui="{
-              content: 'w-[calc(100vw-1.5rem)] sm:w-80',
-              item: 'min-h-11 items-center px-2.5',
-              itemLabel: 'whitespace-normal wrap-break-word',
-              itemDescription: 'text-xs text-muted',
-              label: 'px-2.5',
-              itemTrailing: 'shrink-0',
-            }"
-          >
-            <UButton
-              type="button"
-              icon="i-lucide-chevron-down"
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              :aria-label="page?.seriesSeason ? `Berichte der Serie ${page.seriesSeason}` : 'Turnierberichte'"
-              class="shrink-0 justify-center max-sm:min-h-11 max-sm:min-w-11"
-            />
+          <div v-if="tournamentLink" class="flex min-w-0 max-w-full items-center">
+            <span v-if="page.category" aria-hidden="true" class="me-2 shrink-0">·</span>
+            <ULink
+              :to="tournamentLink"
+              class="inline-flex min-w-0 items-center font-medium max-sm:wrap-anywhere text-primary hover:text-highlighted hover:underline max-sm:min-h-11"
+            >
+              {{ tournamentTitle }}
+            </ULink>
+            <UDropdownMenu
+              v-if="seriesItems.length"
+              :items="seriesItems"
+              :content="{ align: 'end', sideOffset: 6, collisionPadding: 12 }"
+              :ui="{
+                content: 'w-[calc(100vw-1.5rem)] sm:w-80',
+                item: 'min-h-11 items-center px-2.5',
+                itemLabel: 'whitespace-normal wrap-break-word',
+                itemDescription: 'text-xs text-muted',
+                label: 'px-2.5',
+                itemTrailing: 'shrink-0',
+              }"
+            >
+              <UButton
+                type="button"
+                icon="i-lucide-chevron-down"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                :aria-label="page?.seriesSeason ? `Berichte der Serie ${page.seriesSeason}` : 'Turnierberichte'"
+                class="shrink-0 justify-center max-sm:min-h-11 max-sm:min-w-11"
+              />
 
-            <template #current-label>
-              <span aria-current="page">{{ page?.title }}</span>
-            </template>
-            <template #item-description="{ index }">
-              <time v-if="seriesDates[index]" :datetime="seriesDates[index].iso">
-                <span aria-hidden="true">{{ seriesDates[index].short }}</span>
-                <span class="sr-only">{{ seriesDates[index].full }}</span>
-              </time>
-            </template>
-            <template #current-description="{ index }">
-              <time v-if="seriesDates[index]" :datetime="seriesDates[index].iso">
-                <span aria-hidden="true">{{ seriesDates[index].short }}</span>
-                <span class="sr-only">{{ seriesDates[index].full }}</span>
-              </time>
-            </template>
-            <template #current-trailing>
-              <UIcon name="i-lucide-check" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-            </template>
-          </UDropdownMenu>
+              <template #current-label>
+                <span aria-current="page">{{ page?.title }}</span>
+              </template>
+              <template #item-description="{ index }">
+                <time v-if="seriesDates[index]" :datetime="seriesDates[index].iso">
+                  <span aria-hidden="true">{{ seriesDates[index].short }}</span>
+                  <span class="sr-only">{{ seriesDates[index].full }}</span>
+                </time>
+              </template>
+              <template #current-description="{ index }">
+                <time v-if="seriesDates[index]" :datetime="seriesDates[index].iso">
+                  <span aria-hidden="true">{{ seriesDates[index].short }}</span>
+                  <span class="sr-only">{{ seriesDates[index].full }}</span>
+                </time>
+              </template>
+              <template #current-trailing>
+                <UIcon name="i-lucide-check" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+              </template>
+            </UDropdownMenu>
+          </div>
         </div>
-        <span v-if="page.date" class="inline-flex items-center gap-2">
-          <span v-if="page.category || tournamentLink" aria-hidden="true">·</span>
-          <time :datetime="page.date">{{ fullSeriesDate.format(new Date(page.date)) }}</time>
-        </span>
-        <span class="inline-flex items-center gap-2">
-          <span v-if="page.category || tournamentLink || page.date" aria-hidden="true">·</span>
-          <span>{{ readingMinutes }} Min. Lesezeit</span>
-        </span>
+        <div class="flex items-center gap-2 sm:contents">
+          <span v-if="page.date" class="inline-flex items-center gap-2">
+            <span v-if="page.category || tournamentLink" aria-hidden="true" class="hidden sm:inline">·</span>
+            <time :datetime="page.date">{{ fullSeriesDate.format(new Date(page.date)) }}</time>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span v-if="page.category || tournamentLink || page.date" aria-hidden="true" :class="{ 'hidden sm:inline': !page.date }">·</span>
+            <span>{{ readingMinutes }} Min. Lesezeit</span>
+          </span>
+        </div>
       </div>
     </template>
     <template v-if="hasSurround" #related>
