@@ -122,30 +122,6 @@ function copyEmail(email: string) {
       </UPageHeader>
 
       <div class="mt-6 space-y-8 sm:mt-8 sm:space-y-10">
-        <section
-          id="training-und-anfahrt"
-          aria-labelledby="training-titel"
-          tabindex="-1"
-          class="min-w-0 scroll-mt-24 rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
-            Training & Anfahrt
-          </h2>
-          <div class="grid gap-5 text-sm leading-6 text-muted md:grid-cols-2 md:gap-8">
-            <section aria-labelledby="kontakt-training">
-              <h3 id="kontakt-training" class="mb-2 text-base font-semibold text-highlighted">
-                Training
-              </h3>
-              <ContactTrainingTimes />
-            </section>
-            <section aria-labelledby="kontakt-spiellokal" class="border-t border-default pt-4 md:border-s md:border-t-0 md:ps-6 md:pt-0">
-              <h3 id="kontakt-spiellokal" class="mb-2 text-base font-semibold text-highlighted">
-                Spiellokal
-              </h3>
-              <HSnippet path="/snippets/spiellokal" :prose="false" />
-            </section>
-          </div>
-        </section>
         <section aria-labelledby="kontakt-verzeichnis" class="min-w-0">
           <h2 id="kontakt-verzeichnis" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
             Ansprechpersonen
@@ -216,6 +192,30 @@ function copyEmail(email: string) {
                 />
               </ul>
             </details>
+          </div>
+        </section>
+        <section
+          id="training-und-anfahrt"
+          aria-labelledby="training-titel"
+          tabindex="-1"
+          class="min-w-0 scroll-mt-24 rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
+            Training & Anfahrt
+          </h2>
+          <div class="grid gap-5 text-sm leading-6 text-muted md:grid-cols-2 md:gap-8">
+            <section aria-labelledby="kontakt-training">
+              <h3 id="kontakt-training" class="mb-2 text-base font-semibold text-highlighted">
+                Training
+              </h3>
+              <ContactTrainingTimes />
+            </section>
+            <section aria-labelledby="kontakt-spiellokal" class="border-t border-default pt-4 md:border-s md:border-t-0 md:ps-6 md:pt-0">
+              <h3 id="kontakt-spiellokal" class="mb-2 text-base font-semibold text-highlighted">
+                Spiellokal
+              </h3>
+              <HSnippet path="/snippets/spiellokal" :prose="false" />
+            </section>
           </div>
         </section>
       </div>
