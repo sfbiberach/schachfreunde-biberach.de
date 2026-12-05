@@ -204,16 +204,19 @@ function copyEmail(email: string) {
           <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
             Training & Anfahrt
           </h2>
-          <UCard
-            class="lg:contents"
-            :ui="{ body: 'px-4 py-3 sm:px-5 sm:py-4 lg:contents' }"
-          >
-            <HSnippet
-              path="/snippets/training"
-              :prose="false"
-              :components="{ TrainingTimes: ContactTrainingTimes }"
-              class="space-y-1 text-sm leading-6 text-muted lg:space-y-2 lg:text-toned lg:[&_h3]:border-b lg:[&_h3]:border-default lg:[&_h3]:pb-2.5 lg:[&_h3]:font-sans! lg:[&_h3]:text-sm lg:[&_h3]:leading-6 lg:[&_h3]:font-semibold lg:[&_h3]:text-toned lg:[&_h3:not(:first-child)]:border-t-0 lg:[&_h3:first-child]:mt-0 lg:[&_h3:not(:first-child)]:mt-4 lg:[&_h3:not(:first-child)]:pt-0 [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3 [&_h3:not(:first-child)]:border-t [&_h3:not(:first-child)]:border-default [&_h3:not(:first-child)]:pt-3"
-            />
+          <UCard variant="soft" :ui="{ body: 'space-y-5 p-4 text-sm leading-6 text-muted sm:p-5' }">
+            <section aria-labelledby="kontakt-training">
+              <h3 id="kontakt-training" class="mb-2 text-base font-semibold text-highlighted">
+                Training
+              </h3>
+              <ContactTrainingTimes />
+            </section>
+            <section aria-labelledby="kontakt-spiellokal" class="border-t border-default pt-5">
+              <h3 id="kontakt-spiellokal" class="mb-2 text-base font-semibold text-highlighted">
+                Spiellokal
+              </h3>
+              <HSnippet path="/snippets/spiellokal" :prose="false" />
+            </section>
           </UCard>
         </aside>
       </div>
