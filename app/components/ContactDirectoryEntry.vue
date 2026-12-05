@@ -12,20 +12,20 @@ const emit = defineEmits<{ copy: [email: string] }>()
 </script>
 
 <template>
-  <li class="min-w-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 py-4">
+  <UCard as="li" variant="soft" class="min-w-0" :ui="{ body: 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 p-3 sm:p-4' }">
     <UUser
       :name="name"
       :ui="{
         root: 'col-span-2 grid grid-cols-subgrid items-start gap-x-3',
         wrapper: 'min-w-0',
-        name: 'text-base leading-6 font-semibold lg:text-lg',
+        name: 'whitespace-normal text-base leading-6 font-semibold',
         description: 'text-sm leading-5 text-toned',
       }"
-      :avatar="{ 'src': avatar, 'loading': 'lazy', 'aria-hidden': true }"
+      :avatar="{ 'src': avatar, 'text': name === 'Dr. Hubert Warsitz' ? 'HW' : undefined, 'loading': 'lazy', 'aria-hidden': true }"
     >
       <template #description>
         <span class="block">{{ role }}</span>
-        <span class="mt-0.5 block max-w-prose">{{ responsibilities.join(' · ') }}</span>
+        <span class="mt-0.5 block max-w-prose text-muted">{{ responsibilities.join(' · ') }}</span>
       </template>
     </UUser>
 
@@ -52,7 +52,7 @@ const emit = defineEmits<{ copy: [email: string] }>()
         />
       </UTooltip>
     </div>
-  </li>
+  </UCard>
 </template>
 
 <style scoped>

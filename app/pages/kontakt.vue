@@ -86,7 +86,7 @@ function copyEmail(email: string) {
 
 <template>
   <NuxtLayout>
-    <UContainer class="pb-14 sm:pb-20">
+    <UContainer class="contact-page pb-14 sm:pb-20">
       <UPageHeader
         as="header"
         :title="header?.title || 'Kontakt'"
@@ -135,12 +135,12 @@ function copyEmail(email: string) {
             >
               <h3
                 :id="`desktop-contact-${group.id}`"
-                class="flex items-center gap-2.5 border-b border-default pb-2.5 font-sans! text-sm leading-6 font-semibold text-toned"
+                class="flex items-center gap-2.5 pb-2.5 font-sans! text-sm leading-6 font-semibold text-toned"
               >
                 <UIcon :name="group.icon" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 {{ group.title }}
               </h3>
-              <ul>
+              <ul class="grid gap-3 xl:grid-cols-2">
                 <ContactDirectoryEntry
                   v-for="person in group.people"
                   :key="person.contact.email"
@@ -156,7 +156,7 @@ function copyEmail(email: string) {
             </section>
           </div>
 
-          <div class="divide-y divide-default rounded-xl border border-default bg-default lg:hidden">
+          <div class="divide-y divide-default lg:hidden">
             <details
               v-for="group in directoryGroups"
               :key="group.id"
@@ -178,7 +178,7 @@ function copyEmail(email: string) {
                 />
               </summary>
 
-              <ul class="divide-y divide-default border-t border-default px-3 sm:px-4">
+              <ul class="grid gap-2 pb-3">
                 <ContactDirectoryEntry
                   v-for="person in group.people"
                   :key="person.contact.email"
@@ -220,3 +220,19 @@ function copyEmail(email: string) {
     </UContainer>
   </NuxtLayout>
 </template>
+
+<style scoped>
+@font-face {
+  font-family: 'Contact Geist';
+  src: url('/fonts/geist/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.contact-page {
+  --font-sans: 'Contact Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-sans);
+  font-family: var(--font-sans);
+}
+</style>
