@@ -33,7 +33,7 @@ const emit = defineEmits<{ copy: [email: string] }>()
       <ULink
         :to="`mailto:${email}`"
         :aria-label="`E-Mail an ${name}: ${email}`"
-        class="email-link rounded-sm text-toned underline decoration-muted underline-offset-3 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
+        class="email-link rounded-sm text-toned hover:underline focus-visible:underline decoration-muted underline-offset-3 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
       >
         {{ email }}
       </ULink>
