@@ -6,6 +6,7 @@ const router = useRouter()
 const { config } = useVariant('article')
 const appConfig = useAppConfig()
 const searchInput = useTemplateRef('searchInput')
+const categoryGroup = useTemplateRef('categoryGroup')
 useEventListener('keydown', (event: KeyboardEvent) => {
   if (router.currentRoute.value.path !== '/blog' || event.key !== '/' || event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
     return
@@ -69,9 +70,13 @@ function updateFilter(key: string, value: string) {
   return router.push({ query })
 }
 
-async function resetFilters() {
+async function resetFilters(event: MouseEvent) {
+  const restoreFocus = event.detail === 0 && document.activeElement === event.currentTarget
   await router.push({ query: { ...route.query, category: undefined, tournament: undefined, q: undefined, page: undefined } })
-  searchInput.value?.inputRef?.focus()
+  await nextTick()
+  if (restoreFocus && document.activeElement === document.body) {
+    categoryGroup.value?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus()
+  }
 }
 
 function normalizeSearch(value: string) {
@@ -100,7 +105,7 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
       <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
+      <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
         <UButton
           v-for="item in categories"
           :key="item.value"
