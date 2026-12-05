@@ -40,17 +40,17 @@ const outcome = computed(() => {
   return getMatchOutcome(recentMatch.value.match, recentMatch.value.team.name)
 })
 
-const outcomeBadge = computed(() => {
+const outcomeLabel = computed(() => {
   if (outcome.value === 'win') {
-    return { label: 'Sieg', color: 'success' as const }
+    return 'Sieg'
   }
   if (outcome.value === 'draw') {
-    return { label: 'Remis', color: 'warning' as const }
+    return 'Remis'
   }
   if (outcome.value === 'loss') {
-    return { label: 'Niederlage', color: 'error' as const }
+    return 'Niederlage'
   }
-  return { label: 'Ergebnis', color: 'neutral' as const }
+  return 'Ergebnis'
 })
 
 const tournamentCountdown = computed(() => {
@@ -188,16 +188,16 @@ function formatTrainingDate(date: string) {
       </UButton>
     </div>
 
-    <div class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
+    <div class="mt-4 min-w-0 divide-y divide-default">
       <NuxtLink
         to="/#training"
-        class="group min-w-0 overflow-hidden rounded-xl border border-default bg-elevated/70 p-4 transition hover:border-primary/30 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="block min-w-0 rounded-sm px-2 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-clock-duotone" class="size-4 text-primary" aria-hidden="true" />
           Nächstes Training
         </div>
-        <p class="mt-3 font-semibold text-highlighted">
+        <p class="mt-1 font-semibold text-highlighted">
           {{ training ? formatTrainingDate(training.date) : 'Freitag' }}
         </p>
         <p class="mt-1 text-sm text-muted">
@@ -211,22 +211,22 @@ function formatTrainingDate(date: string) {
       <NuxtLink
         v-if="recentMatch"
         :to="recentMatch.team.path"
-        class="group min-w-0 overflow-hidden rounded-xl border border-default bg-elevated/70 p-4 transition hover:border-primary/30 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="block min-w-0 rounded-sm px-2 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
             <UIcon name="i-ph-chart-line-up-duotone" class="size-4 text-primary" aria-hidden="true" />
             Letztes Ergebnis
           </span>
-          <UBadge :color="outcomeBadge.color" variant="subtle" size="sm">
-            {{ outcomeBadge.label }}
+          <UBadge color="neutral" variant="subtle" size="sm">
+            {{ outcomeLabel }}
           </UBadge>
         </div>
-        <p class="mt-3 truncate text-sm font-semibold text-highlighted">
+        <p class="mt-1 text-sm font-semibold text-highlighted">
           {{ recentMatch.team.title }}
         </p>
         <div class="mt-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm text-muted">
-          <span class="min-w-0 truncate">{{ formatFixture(recentMatch) }}</span>
+          <span class="min-w-0">{{ formatFixture(recentMatch) }}</span>
           <strong class="shrink-0 text-highlighted">{{ recentMatch.match.result }}</strong>
         </div>
       </NuxtLink>
@@ -234,13 +234,13 @@ function formatTrainingDate(date: string) {
       <NuxtLink
         v-else
         to="/mannschaften"
-        class="group min-w-0 overflow-hidden rounded-xl border border-default bg-elevated/70 p-4 transition hover:border-primary/30 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="block min-w-0 rounded-sm px-2 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-users-three-duotone" class="size-4 text-primary" aria-hidden="true" />
           Mannschaften
         </div>
-        <p class="mt-3 font-semibold text-highlighted">
+        <p class="mt-1 font-semibold text-highlighted">
           {{ pulse?.configuredTeams || 6 }} Teams im Spielbetrieb
         </p>
         <p class="mt-1 text-sm text-muted">

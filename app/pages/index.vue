@@ -173,7 +173,7 @@ function formatContentDate(date?: string | Date) {
                 @focus="revealArticleLink"
               >
                 <time v-if="article.date" :datetime="article.date" class="text-sm text-muted">{{ formatContentDate(article.date) }}</time>
-                <h3 class="mt-1 text-base font-semibold text-highlighted">
+                <h3 class="mt-1 line-clamp-2 text-base font-semibold text-highlighted xl:min-h-12">
                   {{ article.title }}
                 </h3>
                 <p class="mt-1 line-clamp-2 text-sm text-muted">
