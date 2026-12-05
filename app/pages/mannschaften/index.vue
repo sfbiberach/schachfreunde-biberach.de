@@ -11,6 +11,10 @@ const { data: page } = await usePageContent({
 const { data: teams } = await useAsyncData('team-directory', () =>
   queryCollection('team').where('published', '=', true).select('stem', 'path', 'title', 'description', 'date', 'dateEnd').all().then(entries => entries.sort(compareTeamStems)))
 
+if (import.meta.prerender && teams.value) {
+  prerenderRoutes(teams.value.map(team => team.path))
+}
+
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Spielbetrieb' })
 const header = computed(() => resolvePageHeader(page.value))
