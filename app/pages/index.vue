@@ -136,7 +136,7 @@ function formatContentDate(date?: string | Date) {
       />
       <Chessboard class="-z-10" />
       <template #bottom>
-        <UContainer id="vereinsleben" as="section" aria-label="Aktuelle Beiträge" class="pb-10 sm:pb-12">
+        <UContainer id="vereinsleben" as="section" aria-label="Aktuelle Beiträge" class="pb-14 sm:pb-16 lg:pb-18">
           <div v-if="activeHighlights.length" class="mb-8">
             <h2 class="mb-3 text-xl font-semibold text-highlighted">
               Im Fokus
