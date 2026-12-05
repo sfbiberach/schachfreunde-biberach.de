@@ -134,11 +134,13 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
         :to="article.path"
         :title="article.title"
         :description="article.description"
-        :badge="article.category ? config.categories?.[article.category] ?? { label: article.category } : undefined"
         :authors="article.authors?.flatMap(username => catalog?.authors[username] ?? [])"
         variant="subtle"
         :ui="{ title: 'line-clamp-2', description: 'line-clamp-3' }"
       >
+        <template v-if="article.category" #badge>
+          <span class="text-sm text-muted">{{ config.categories?.[article.category]?.label || article.category }}</span>
+        </template>
         <template #date>
           <HArticleGridDate :article="article" />
         </template>

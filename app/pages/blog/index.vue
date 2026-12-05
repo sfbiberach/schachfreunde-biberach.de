@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  heroBackground: 'opacity-70',
+  heroBackground: 'opacity-30',
 })
 
 const { data: pageData } = await usePageContent({
@@ -8,23 +8,7 @@ const { data: pageData } = await usePageContent({
   path: '/blog',
 })
 
-const route = useRoute()
-const { config } = useVariant('article')
-
-const categoryColor = computed(() => {
-  const categoryQuery = Array.isArray(route.query.category)
-    ? route.query.category[0]
-    : route.query.category
-
-  return typeof categoryQuery === 'string'
-    ? config.value.categories?.[categoryQuery]?.color
-    : undefined
-})
-
-if (import.meta.client) {
-  watch(categoryColor, color => usePrimaryColor(color), { immediate: true })
-}
-
+useHead({ htmlAttrs: { class: 'blog-theme' } })
 usePageSeo(pageData)
 useSiteOgImage(pageData, { kind: 'page', eyebrow: 'Blog' })
 const header = computed(() => resolvePageHeader(pageData.value))

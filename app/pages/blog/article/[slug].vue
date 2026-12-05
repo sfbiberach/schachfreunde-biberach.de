@@ -70,21 +70,10 @@ const seriesDates = computed(() => (articleSeries.value ?? []).map(({ date }) =>
   full: fullSeriesDate.format(new Date(date)),
 })))
 
-const { config } = useVariant('article')
+useHead({ htmlAttrs: { class: 'blog-theme' } })
 const articleBody = useTemplateRef<HTMLElement>('articleBody')
 const readingMinutes = computed(() => estimateArticleReadingMinutes(page.value?.body))
 provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinutes })
-
-if (import.meta.client) {
-  watch(
-    [() => page.value?.category, config],
-    ([category, cfg]) => {
-      const color = category ? cfg?.categories?.[category]?.color : undefined
-      usePrimaryColor(color)
-    },
-    { immediate: true },
-  )
-}
 </script>
 
 <template>
@@ -108,7 +97,7 @@ if (import.meta.client) {
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
         <ULink
           v-if="page.category" :to="{ path: '/blog', query: { category: page.category } }"
-          class="inline-flex items-center font-medium text-toned hover:text-highlighted hover:underline max-sm:min-h-11"
+          class="inline-flex items-center font-medium text-primary hover:text-highlighted hover:underline max-sm:min-h-11"
         >
           {{ page.category }}
         </ULink>
@@ -116,7 +105,7 @@ if (import.meta.client) {
           <span v-if="page.category" aria-hidden="true" class="me-2">·</span>
           <ULink
             :to="tournamentLink"
-            class="inline-flex min-w-0 items-center font-medium text-toned hover:text-highlighted hover:underline max-sm:min-h-11"
+            class="inline-flex min-w-0 items-center font-medium text-primary hover:text-highlighted hover:underline max-sm:min-h-11"
           >
             {{ tournamentTitle }}
           </ULink>
