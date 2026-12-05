@@ -92,7 +92,7 @@ function copyEmail(email: string) {
         :title="header?.title || 'Kontakt'"
         description="Hier findest du die richtige Ansprechperson, unsere Trainingszeiten und den Weg zum Spiellokal."
         :ui="{
-          root: 'border-0 py-8 sm:pt-16 sm:pb-10',
+          root: 'py-8 sm:pt-16 sm:pb-10',
           container: 'grid gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8',
           wrapper: 'contents',
           description: 'row-start-2 mt-0 max-w-prose text-base leading-7',
@@ -121,7 +121,31 @@ function copyEmail(email: string) {
         </template>
       </UPageHeader>
 
-      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:gap-10 xl:gap-12">
+      <div class="mt-6 space-y-8 sm:mt-8 sm:space-y-10">
+        <section
+          id="training-und-anfahrt"
+          aria-labelledby="training-titel"
+          tabindex="-1"
+          class="min-w-0 scroll-mt-24 rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
+            Training & Anfahrt
+          </h2>
+          <div class="grid gap-5 text-sm leading-6 text-muted md:grid-cols-2 md:gap-8">
+            <section aria-labelledby="kontakt-training">
+              <h3 id="kontakt-training" class="mb-2 text-base font-semibold text-highlighted">
+                Training
+              </h3>
+              <ContactTrainingTimes />
+            </section>
+            <section aria-labelledby="kontakt-spiellokal" class="border-t border-default pt-4 md:border-s md:border-t-0 md:ps-6 md:pt-0">
+              <h3 id="kontakt-spiellokal" class="mb-2 text-base font-semibold text-highlighted">
+                Spiellokal
+              </h3>
+              <HSnippet path="/snippets/spiellokal" :prose="false" />
+            </section>
+          </div>
+        </section>
         <section aria-labelledby="kontakt-verzeichnis" class="min-w-0">
           <h2 id="kontakt-verzeichnis" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
             Ansprechpersonen
@@ -140,7 +164,7 @@ function copyEmail(email: string) {
                 <UIcon :name="group.icon" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 {{ group.title }}
               </h3>
-              <ul class="grid gap-3 xl:grid-cols-2">
+              <ul class="grid gap-3 lg:grid-cols-2">
                 <ContactDirectoryEntry
                   v-for="person in group.people"
                   :key="person.contact.email"
@@ -194,31 +218,6 @@ function copyEmail(email: string) {
             </details>
           </div>
         </section>
-
-        <aside
-          id="training-und-anfahrt"
-          aria-labelledby="training-titel"
-          tabindex="-1"
-          class="min-w-0 scroll-mt-24 rounded-xl focus-visible:outline-2 focus-visible:outline-primary xl:sticky xl:top-24"
-        >
-          <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
-            Training & Anfahrt
-          </h2>
-          <UCard variant="soft" :ui="{ body: 'space-y-5 p-4 text-sm leading-6 text-muted sm:p-5' }">
-            <section aria-labelledby="kontakt-training">
-              <h3 id="kontakt-training" class="mb-2 text-base font-semibold text-highlighted">
-                Training
-              </h3>
-              <ContactTrainingTimes />
-            </section>
-            <section aria-labelledby="kontakt-spiellokal" class="border-t border-default pt-5">
-              <h3 id="kontakt-spiellokal" class="mb-2 text-base font-semibold text-highlighted">
-                Spiellokal
-              </h3>
-              <HSnippet path="/snippets/spiellokal" :prose="false" />
-            </section>
-          </UCard>
-        </aside>
       </div>
     </UContainer>
   </NuxtLayout>
