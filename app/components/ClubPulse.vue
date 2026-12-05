@@ -96,31 +96,22 @@ function formatTrainingDate(date: string) {
   <section
     class="club-pulse relative isolate min-h-116 overflow-hidden rounded-2xl border border-default p-4 shadow-2xl shadow-primary-950/10 sm:p-7"
     aria-labelledby="club-pulse-title"
+    :aria-busy="refreshing"
   >
     <div class="pulse-glow absolute -right-56 -top-64 -z-10 size-[38rem] rounded-full" aria-hidden="true" />
     <div class="pulse-sheen absolute inset-x-0 top-0 -z-10 h-px" aria-hidden="true" />
     <div class="pulse-corner-light" aria-hidden="true" />
 
-    <header class="flex items-start justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="pulse-dot relative flex size-2.5 rounded-full bg-primary" aria-hidden="true" />
-          <p id="club-pulse-title" class="text-sm font-semibold tracking-wide text-highlighted">
-            Club-Pulse
-          </p>
-        </div>
-        <p class="mt-1 text-sm text-muted">
-          Aktuell aus dem Vereinsleben
+    <header>
+      <div class="flex items-center gap-2">
+        <span class="pulse-dot relative flex size-2.5 rounded-full bg-primary" aria-hidden="true" />
+        <p id="club-pulse-title" class="text-sm font-semibold tracking-wide text-highlighted">
+          Club-Pulse
         </p>
       </div>
-
-      <span class="pulse-status-icon relative isolate flex size-10 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
-        <UIcon
-          :name="refreshing ? 'i-ph-circle-notch' : 'i-ph-lightning-duotone'"
-          class="pulse-status-glyph size-5 text-primary"
-          :class="{ 'animate-spin': refreshing }"
-        />
-      </span>
+      <p class="mt-1 text-sm text-muted">
+        Aktuell aus dem Vereinsleben
+      </p>
     </header>
 
     <NuxtLink
@@ -324,54 +315,6 @@ function formatTrainingDate(date: string) {
   width: 1px;
   height: 100%;
   mask-image: linear-gradient(to bottom, black 0%, rgb(0 0 0 / 72%) 42%, transparent 100%);
-}
-
-.pulse-status-icon {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(
-      145deg,
-      color-mix(in oklab, var(--ui-primary) 18%, var(--ui-bg)),
-      color-mix(in oklab, var(--ui-primary) 7%, var(--ui-bg))
-    ) padding-box,
-    linear-gradient(
-      145deg,
-      color-mix(in oklab, var(--ui-primary) 78%, white) 0%,
-      color-mix(in oklab, var(--ui-primary) 36%, transparent) 48%,
-      color-mix(in oklab, black 54%, transparent) 100%
-    ) border-box;
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
-    inset 0 -0.2rem 0.5rem color-mix(in oklab, black 9%, transparent),
-    0 0 0 1px color-mix(in oklab, var(--ui-primary) 10%, transparent),
-    0 0.18rem 0.42rem color-mix(in oklab, black 16%, transparent),
-    0 0 0.7rem color-mix(in oklab, var(--ui-primary) 9%, transparent);
-}
-
-.pulse-status-icon::before {
-  position: absolute;
-  inset: -0.3rem;
-  z-index: -1;
-  border: 1px solid color-mix(in oklab, var(--ui-primary) 14%, transparent);
-  border-radius: inherit;
-  content: '';
-}
-
-.pulse-status-glyph {
-  filter: drop-shadow(0 0 0.18rem color-mix(in oklab, var(--ui-primary) 26%, transparent));
-}
-
-:global(.light .pulse-status-icon) {
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 28%, transparent),
-    inset 0 -0.14rem 0.34rem color-mix(in oklab, black 3%, transparent),
-    0 0 0 1px color-mix(in oklab, var(--ui-primary) 7%, transparent),
-    0 0.08rem 0.22rem color-mix(in oklab, black 4%, transparent),
-    0 0 0.38rem color-mix(in oklab, var(--ui-primary) 4%, transparent);
-}
-
-:global(.light .pulse-status-glyph) {
-  filter: none;
 }
 
 .pulse-dot::after {
