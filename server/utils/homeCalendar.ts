@@ -22,6 +22,31 @@ function isPrivate(component: ICAL.Component) {
   return typeof access === 'string' && ['PRIVATE', 'CONFIDENTIAL'].includes(access.toUpperCase())
 }
 
+function publicText(value: unknown, limit: number) {
+  if (typeof value !== 'string' || /<[^>]*>/u.test(value) || /\p{Cc}/u.test(value.replace(/[\t\n\r]/gu, ''))) {
+    return undefined
+  }
+  const text = value.trim()
+  return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text || undefined
+}
+
+function googleEventUrl(value: unknown) {
+  if (typeof value !== 'string' || value.length > 1024) {
+    return undefined
+  }
+  const url = URL.parse(value)
+  if (!url || url.origin !== 'https://calendar.google.com' || url.username || url.password
+    || url.hash || !/^\/calendar\/(?:u\/\d+\/r\/)?event$/u.test(url.pathname)) {
+    return undefined
+  }
+  const params = [...url.searchParams]
+  const id = url.searchParams.get('eid')
+  if (params.length !== 1 || !id || !/^[\w-]{1,768}$/u.test(id)) {
+    return undefined
+  }
+  return url.href
+}
+
 export function parseHomeCalendar(source: string, now: number) {
   const root = new ICAL.Component(ICAL.parse(source))
   if (root.name !== 'vcalendar') {
@@ -54,7 +79,10 @@ export function parseHomeCalendar(source: string, now: number) {
       ? (last !== first ? last > startDay : first >= startDay) && first <= endDay
       : Date.parse(last) >= now && Date.parse(first) <= now + horizon
     if (active) {
-      result.push({ title: item.summary.trim().slice(0, 180), start: first, end: last, allDay: start.isDate })
+      const location = publicText(item.component.getFirstPropertyValue('location'), 180)
+      const description = publicText(item.component.getFirstPropertyValue('description'), 1200)
+      const eventUrl = googleEventUrl(item.component.getFirstPropertyValue('url'))
+      result.push({ title: item.summary.trim().slice(0, 180), start: first, end: last, allDay: start.isDate, location, description, eventUrl })
     }
   }
   let budget = 30_000

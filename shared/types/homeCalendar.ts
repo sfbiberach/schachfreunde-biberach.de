@@ -3,6 +3,9 @@ export interface HomeCalendarEvent {
   start: string
   end: string
   allDay: boolean
+  location?: string
+  description?: string
+  eventUrl?: string
 }
 
 export interface HomeCalendarPreview {
