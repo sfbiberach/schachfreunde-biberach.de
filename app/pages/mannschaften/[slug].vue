@@ -12,6 +12,10 @@ const route = useRoute()
 const { data: page } = await usePageContent({
   collection: 'team',
 })
+if (!page.value) {
+  throw createError({ statusCode: 404, statusMessage: `team ${useRoute().path} not found`, fatal: true })
+}
+usePageSeo(page)
 useSiteOgImage(page, { kind: 'team' })
 const leagueEndpoint = computed(() => `/api/teams/${String(route.params.slug)}`)
 const {
@@ -21,6 +25,8 @@ const {
   refresh: refreshLeague,
 } = await useFetch<LeagueTeamSnapshot>(leagueEndpoint, {
   deep: false,
+  server: false,
+  lazy: true,
 })
 const leagueRefreshing = ref(false)
 let refreshController: AbortController | undefined
@@ -99,10 +105,10 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <NuxtLayout name="article" collection="team">
+  <ArticleDetailLayout v-if="page" :page="page" collection="team">
     <ContentRenderer v-if="page" :value="page" />
 
-    <div v-if="leagueStatus === 'pending' && !league" class="not-prose mt-12 space-y-4" aria-label="Mannschaftsdaten werden geladen">
+    <div v-if="(leagueStatus === 'idle' || leagueStatus === 'pending') && !league && page?.league" class="not-prose mt-12 space-y-4" aria-label="Mannschaftsdaten werden geladen">
       <USkeleton class="h-8 w-48" />
       <USkeleton class="h-32 w-full" />
       <USkeleton class="h-64 w-full" />
@@ -126,5 +132,5 @@ onScopeDispose(() => {
         variant: 'outline',
       }]"
     />
-  </NuxtLayout>
+  </ArticleDetailLayout>
 </template>

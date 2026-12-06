@@ -1,80 +1,64 @@
 <script setup lang="ts">
+import { useTimeoutFn } from '@vueuse/core'
+
 const props = defineProps<{
   body: HTMLElement | null
   title: string
-  path: string
-  readingMinutes: number
+  url: string
+  markdown?: string
 }>()
 
-const routeUrl = useRequestURL()
-const { copy } = useClipboard()
-
-function articleUrl() {
-  return new URL(props.path, routeUrl.origin).href
-}
-
-async function copyArticle() {
-  const articleText = props.body?.innerText.trim()
-  if (!articleText) {
-    return
+const toast = useToast()
+const pageCopied = ref(false)
+const { start: resetCopied } = useTimeoutFn(() => {
+  pageCopied.value = false
+}, 1500, { immediate: false })
+async function copy(value: string, title: string) {
+  const id = 'article-clipboard'
+  try {
+    await navigator.clipboard.writeText(value)
+    toast.add({ id, title, description: undefined, color: 'success', icon: 'i-lucide-check' })
+    return true
   }
-
-  await copy([props.title, articleText, articleUrl()].filter(Boolean).join('\n\n'), {
-    title: 'Artikeltext kopiert',
-    icon: 'i-lucide-check',
-    error: { title: 'Artikeltext konnte nicht kopiert werden', color: 'error' },
-  })
-}
-
-async function shareArticle() {
-  const url = articleUrl()
-
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: props.title, url })
-      return
-    }
-    catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        return
-      }
-    }
+  catch {
+    toast.add({ id, title: 'Kopieren nicht möglich', description: 'Bitte prüfe die Zwischenablage-Berechtigung deines Browsers.', color: 'error', icon: 'i-lucide-circle-alert' })
+    return false
   }
-
-  await copy(url, {
-    title: 'Link kopiert',
-    icon: 'i-lucide-check',
-    error: { title: 'Link konnte nicht kopiert werden', color: 'error' },
-  })
 }
+
+async function copyPage() {
+  const text = props.body?.innerText.trim()
+  if (text) {
+    pageCopied.value = await copy([props.title, text, props.url].join('\n\n'), 'Seite kopiert')
+    resetCopied()
+  }
+}
+
+const formats = computed(() => [
+  { label: 'Artikeltext kopieren', icon: 'i-lucide-text', onSelect: () => copy(props.body?.innerText.trim() || '', 'Artikeltext kopiert') },
+  ...(props.markdown ? [{ label: 'Markdown kopieren', icon: 'i-lucide-file-code', onSelect: () => copy(props.markdown!, 'Markdown kopiert') }] : []),
+])
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
-    <span class="inline-flex items-center gap-1.5 text-xs text-muted">
-      <UIcon name="i-lucide-clock-3" class="size-4" aria-hidden="true" />
-      {{ readingMinutes }} Min. Lesezeit
-    </span>
-    <UButton
-      type="button"
-      size="sm"
-      color="neutral"
-      variant="ghost"
-      icon="i-lucide-copy"
-      :disabled="!body"
-      @click="copyArticle"
-    >
-      Text kopieren
-    </UButton>
-    <UButton
-      type="button"
-      size="sm"
-      color="neutral"
-      variant="ghost"
-      icon="i-lucide-share-2"
-      @click="shareArticle"
-    >
-      Teilen
-    </UButton>
+  <div class="flex items-center gap-1.5">
+    <UFieldGroup>
+      <UButton
+        label="Seite kopieren" :icon="pageCopied ? 'i-lucide-clipboard-check' : 'i-lucide-clipboard'" color="neutral" variant="soft" size="sm"
+        :ui="{ leadingIcon: 'size-3.5' }" :disabled="!body" @click="copyPage"
+      />
+      <UDropdownMenu :items="formats" :content="{ align: 'end' }">
+        <UButton
+          aria-label="Kopierformat auswählen" icon="i-lucide-chevron-down" color="neutral" variant="soft"
+          size="sm" square :ui="{ leadingIcon: 'size-3.5' }" class="border-l border-muted justify-center" :disabled="!body"
+        />
+      </UDropdownMenu>
+    </UFieldGroup>
+    <UTooltip text="Link kopieren">
+      <UButton
+        aria-label="Link kopieren" icon="i-lucide-link" color="neutral" variant="soft" size="sm" square
+        :ui="{ leadingIcon: 'size-3.5' }" class="justify-center" @click="copy(url, 'Link in die Zwischenablage kopiert')"
+      />
+    </UTooltip>
   </div>
 </template>

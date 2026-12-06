@@ -1,12 +1,14 @@
 import type { NitroConfig } from 'nitropack'
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import { teamOrderKey } from './app/utils/compareTeamStems'
+import { readTeamLeagueSources } from './scripts/team-league-sources'
 
 // The Cloudflare build still uses Nitro 2's flat .html output.
 const prerender = {
   crawlLinks: true,
   autoSubfolderIndex: false,
   failOnError: true,
-  ignore: [route => route.startsWith('/mannschaften/') && !route.endsWith('/_payload.json')],
   routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json'],
 } satisfies NonNullable<NitroConfig['prerender']>
 
@@ -33,7 +35,11 @@ const nitro = {
     },
   },
   virtual: {
-    sharp: 'export default function sharp() { return {} }',
+    '#team-league-sources': async () => {
+      const sources = await readTeamLeagueSources(fileURLToPath(new URL('./content/mannschaften', import.meta.url)))
+      return `export default ${JSON.stringify(sources)}`
+    },
+    'sharp': 'export default function sharp() { return {} }',
   },
   replace: {
     'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
@@ -89,6 +95,17 @@ export default defineNuxtConfig({
   nitro,
 
   hooks: {
+    'content:file:afterParse': ({ collection, content, file }) => {
+      if (collection.name === 'team' && typeof content.stem === 'string') {
+        content.teamOrder = teamOrderKey(content.stem)
+      }
+      if (collection.name === 'article') {
+        delete content.markdownSource
+        if (content.published === true && typeof file.body === 'string') {
+          content.markdownSource = file.body.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '').trim()
+        }
+      }
+    },
     'pages:extend': (pages) => {
       if (process.env.NUXT_MEDIA_PREVIEW !== '1') {
         for (let index = pages.length - 1; index >= 0; index -= 1) {

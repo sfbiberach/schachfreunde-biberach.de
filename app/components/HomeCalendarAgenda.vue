@@ -1,0 +1,305 @@
+<script setup lang="ts">
+import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
+import { useResizeObserver } from '@vueuse/core'
+import { HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
+
+const props = defineProps<{ events: HomeCalendarEvent[], today: string }>()
+
+const timeZone = 'Europe/Berlin'
+const dayKey = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone })
+const monthLabel = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone })
+const dayNumber = new Intl.DateTimeFormat('de-DE', { day: 'numeric', timeZone })
+const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone })
+const time = new Intl.DateTimeFormat('de-DE', { timeStyle: 'short', timeZone })
+const fullDate = new Intl.DateTimeFormat('de-DE', { dateStyle: 'full', timeZone })
+const scrollArea = useTemplateRef('scrollArea')
+const scrollport = computed(() => scrollArea.value?.$el as HTMLElement | undefined)
+const content = useTemplateRef('content')
+const scrollHint = useId()
+const scrollable = ref(false)
+const selected = shallowRef<HomeCalendarEvent>()
+const detailsOpen = ref(false)
+const detailsHistoryKey = useId()
+let trigger: HTMLButtonElement | undefined
+let detailsUrl = ''
+let inDetailsHistoryEntry = false
+let pageScroll = 0
+let agendaScroll = 0
+let scrollRestoration: ScrollRestoration | undefined
+
+function restoreScroll() {
+  scrollport.value?.scrollTo({ top: agendaScroll, behavior: 'instant' })
+  window.scrollTo({ top: pageScroll, behavior: 'instant' })
+}
+
+function holdScrollRestoration() {
+  scrollRestoration = window.history.scrollRestoration
+  window.history.scrollRestoration = 'manual'
+}
+
+function releaseScrollRestoration() {
+  if (scrollRestoration) {
+    window.history.scrollRestoration = scrollRestoration
+    scrollRestoration = undefined
+  }
+}
+
+function openDetails(event: HomeCalendarEvent, target: EventTarget | null) {
+  if (detailsOpen.value || !(target instanceof HTMLButtonElement)) {
+    return
+  }
+  selected.value = event
+  trigger = target
+  detailsUrl = window.location.href
+  pageScroll = window.scrollY
+  agendaScroll = scrollport.value?.scrollTop ?? 0
+  holdScrollRestoration()
+  window.history.pushState({ ...window.history.state, agendaDetails: detailsHistoryKey }, '')
+  inDetailsHistoryEntry = true
+  detailsOpen.value = true
+}
+
+function closeDetails(open: boolean) {
+  if (open || !detailsOpen.value) {
+    return
+  }
+  detailsOpen.value = false
+  if (window.history.state?.agendaDetails === detailsHistoryKey) {
+    window.history.back()
+  }
+}
+
+function syncDetails(event: PopStateEvent) {
+  const isDetailsEntry = event.state?.agendaDetails === detailsHistoryKey
+  const samePage = window.location.href === detailsUrl
+  if (samePage && (inDetailsHistoryEntry || isDetailsEntry)) {
+    // These entries change dialog state only. Nuxt would scroll to the page hash.
+    event.stopImmediatePropagation()
+  }
+  if (isDetailsEntry) {
+    holdScrollRestoration()
+  }
+  else if (inDetailsHistoryEntry) {
+    if (samePage) {
+      restoreScroll()
+    }
+    releaseScrollRestoration()
+  }
+  inDetailsHistoryEntry = isDetailsEntry
+  detailsOpen.value = !!selected.value && isDetailsEntry
+}
+
+function restoreFocus(event: Event) {
+  event.preventDefault()
+  trigger?.focus({ preventScroll: true })
+  if (window.location.href === detailsUrl) {
+    restoreScroll()
+  }
+}
+
+onMounted(() => window.addEventListener('popstate', syncDetails, true))
+onUnmounted(() => {
+  window.removeEventListener('popstate', syncDetails, true)
+  releaseScrollRestoration()
+})
+
+const detailDate = computed(() => {
+  const event = selected.value
+  if (!event) {
+    return ''
+  }
+  const start = new Date(event.allDay ? `${event.start}T12:00:00Z` : event.start)
+  const end = new Date(event.allDay ? `${event.end}T12:00:00Z` : event.end)
+  if (event.allDay) {
+    // iCal all-day end dates are exclusive.
+    end.setUTCDate(end.getUTCDate() - 1)
+    return start < end ? fullDate.formatRange(start, end) : fullDate.format(start)
+  }
+  return start < end && dayKey.format(start) !== dayKey.format(end)
+    ? fullDate.formatRange(start, end)
+    : fullDate.format(start)
+})
+
+const detailTime = computed(() => {
+  const event = selected.value
+  if (!event) {
+    return ''
+  }
+  if (event.allDay) {
+    return 'Ganztägig'
+  }
+  const start = new Date(event.start)
+  const end = new Date(event.end)
+  return start < end ? `${time.format(start)}–${time.format(end)} Uhr` : `${time.format(start)} Uhr`
+})
+
+function checkOverflow() {
+  const region = scrollport.value
+  scrollable.value = !!region && region.scrollHeight > region.clientHeight + 1
+}
+
+useResizeObserver(scrollport, checkOverflow)
+useResizeObserver(content, checkOverflow)
+
+const months = computed(() => {
+  const grouped = new Map<string, HomeCalendarEvent[]>()
+  for (const event of props.events) {
+    const key = event.allDay ? event.start : dayKey.format(new Date(event.start))
+    const day = grouped.get(key)
+    if (day) {
+      day.push(event)
+    }
+    else {
+      grouped.set(key, [event])
+    }
+  }
+
+  const byMonth = new Map<string, { key: string, date: Date, events: HomeCalendarEvent[] }[]>()
+  for (const [key, events] of [...grouped].sort(([a], [b]) => a.localeCompare(b))) {
+    const month = key.slice(0, 7)
+    const day = {
+      key,
+      date: new Date(`${key}T12:00:00Z`),
+      events: events.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start)),
+    }
+    const days = byMonth.get(month)
+    if (days) {
+      days.push(day)
+    }
+    else {
+      byMonth.set(month, [day])
+    }
+  }
+  return byMonth
+})
+</script>
+
+<template>
+  <div>
+    <UScrollArea
+      ref="scrollArea"
+      as="section"
+      aria-label="Vereinskalender"
+      :aria-describedby="scrollable ? scrollHint : undefined"
+      :tabindex="scrollable ? 0 : undefined"
+      class="max-h-[min(60svh,32rem)] scroll-pt-12 rounded-xl border border-default bg-default sm:max-h-[min(65svh,36rem)]"
+    >
+      <div ref="content">
+        <p v-if="!months.size" class="px-3 py-6 text-sm text-muted">
+          Keine anstehenden Termine.
+        </p>
+        <div v-for="[key, days] in months" :key="key">
+          <h3 class="sticky top-0 z-10 border-b border-default bg-default px-3 py-2.5 font-sans! text-sm font-semibold text-highlighted sm:px-4">
+            {{ monthLabel.format(days[0]!.date) }}
+          </h3>
+          <ul class="space-y-2 px-2 py-2 sm:px-3">
+            <li
+              v-for="day in days"
+              :key="day.key"
+              class="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-1.5"
+            >
+              <h4 class="border-e border-default pt-1.5 text-center font-sans!">
+                <time :datetime="day.key" :aria-current="day.key === today ? 'date' : undefined">
+                  <span class="sr-only">{{ day.key === today ? 'Heute, ' : '' }}{{ fullDate.format(day.date) }}</span>
+                  <span aria-hidden="true" class="block text-base/5 font-semibold tabular-nums" :class="day.key === today ? 'text-primary' : 'text-highlighted'">
+                    {{ dayNumber.format(day.date) }}.
+                  </span>
+                  <span aria-hidden="true" class="block text-xs/4 font-normal text-muted">{{ weekday.format(day.date) }}</span>
+                </time>
+              </h4>
+              <ul>
+                <li v-for="(event, index) in day.events" :key="index">
+                  <UButton
+                    type="button"
+                    color="neutral"
+                    variant="ghost"
+                    trailing-icon="i-lucide-chevron-right"
+                    aria-haspopup="dialog"
+                    class="min-h-11 w-full justify-between px-2 py-1 text-start whitespace-normal focus-visible:z-1 pointer-coarse:hover:bg-transparent"
+                    :ui="{ trailingIcon: 'size-4 text-muted' }"
+                    @click="openDetails(event, $event.currentTarget)"
+                  >
+                    <span class="min-w-0">
+                      <time :datetime="event.start" class="block text-xs/4 text-muted tabular-nums">
+                        {{ event.allDay ? 'Ganztägig' : time.format(new Date(event.start)) }}
+                      </time>
+                      <span class="block wrap-anywhere text-sm/5 font-normal text-toned">{{ event.title }}</span>
+                    </span>
+                  </UButton>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </UScrollArea>
+    <p v-if="scrollable" :id="scrollHint" class="sr-only">
+      Scrollbarer Kalenderbereich. Weitere Termine sind mit den Pfeiltasten erreichbar.
+    </p>
+    <UModal
+      :open="detailsOpen"
+      :title="selected?.title"
+      :content="{ onCloseAutoFocus: restoreFocus }"
+      :ui="{
+        overlay: 'bg-black/70 backdrop-blur-sm',
+        content: 'max-w-md divide-y-0',
+        header: 'min-h-0 items-start gap-3 px-4 pt-4 pb-2 sm:px-6',
+        wrapper: 'min-w-0 flex-1 pt-1',
+        title: 'font-sans! text-base leading-6 wrap-anywhere',
+        body: 'min-h-0 px-4 py-2 sm:px-6',
+        footer: 'shrink-0 px-4 pt-2 pb-4 sm:px-6',
+      }"
+      @update:open="closeDetails"
+    >
+      <template #close>
+        <UButton
+          icon="i-lucide-x"
+          aria-label="Termindetails schließen"
+          color="neutral"
+          variant="ghost"
+          square
+          class="size-11 shrink-0 justify-center"
+        />
+      </template>
+      <template #body>
+        <div v-if="selected" class="space-y-3 text-sm wrap-anywhere text-toned">
+          <dl class="space-y-3">
+            <div>
+              <dt class="text-xs font-medium text-muted">
+                Datum und Uhrzeit
+              </dt>
+              <dd class="mt-0.5">
+                <time :datetime="selected.start" class="block">{{ detailDate }}</time>
+                <span class="block tabular-nums">{{ detailTime }}</span>
+              </dd>
+            </div>
+            <div v-if="selected.location">
+              <dt class="text-xs font-medium text-muted">
+                Ort
+              </dt>
+              <dd class="mt-0.5">
+                {{ selected.location }}
+              </dd>
+            </div>
+          </dl>
+          <p v-if="selected.description" class="whitespace-pre-line">
+            {{ selected.description }}
+          </p>
+        </div>
+      </template>
+      <template #footer>
+        <UButton
+          :to="selected?.eventUrl ?? HOME_CALENDAR_EMBED"
+          :label="selected?.eventUrl ? 'Termin in Google Kalender öffnen' : 'Vereinskalender in Google öffnen'"
+          color="neutral"
+          variant="link"
+          class="min-h-11 whitespace-normal text-left"
+          external
+          trailing-icon="i-lucide-external-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        />
+      </template>
+    </UModal>
+  </div>
+</template>

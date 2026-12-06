@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  heroBackground: 'opacity-70',
+  heroBackground: 'opacity-30',
 })
 
 const { data: pageData } = await usePageContent({
@@ -8,25 +8,10 @@ const { data: pageData } = await usePageContent({
   path: '/blog',
 })
 
-const route = useRoute()
-const { config } = useVariant('article')
-
-const categoryColor = computed(() => {
-  const categoryQuery = Array.isArray(route.query.category)
-    ? route.query.category[0]
-    : route.query.category
-
-  return typeof categoryQuery === 'string'
-    ? config.value.categories?.[categoryQuery]?.color
-    : undefined
-})
-
-if (import.meta.client) {
-  watch(categoryColor, color => usePrimaryColor(color), { immediate: true })
-}
-
+useHead({ htmlAttrs: { class: 'blog-theme' } })
 usePageSeo(pageData)
 useSiteOgImage(pageData, { kind: 'page', eyebrow: 'Blog' })
+const overviewHero = useAppConfig().app.overviewHero
 const header = computed(() => resolvePageHeader(pageData.value))
 </script>
 
@@ -36,30 +21,12 @@ const header = computed(() => resolvePageHeader(pageData.value))
       v-if="header"
       :title="header.title"
       :description="header.description"
-      headline="Schachfreunde Biberach"
-    >
-      <template #description>
-        {{ header.description }}
+      :ui="overviewHero"
+    />
 
-        <div class="mt-4">
-          <UButton
-            to="/blog/rss.xml"
-            color="neutral"
-            external
-            icon="i-lucide-rss"
-            variant="subtle"
-            size="xs"
-            target="_blank"
-          >
-            RSS
-          </UButton>
-        </div>
-      </template>
-    </UPageHero>
-
-    <UContainer v-if="pageData" class="border-t border-default">
+    <UContainer v-if="pageData">
       <UPageBody>
-        <HArticleList :sort="{ field: 'date', direction: 'DESC' }" />
+        <BlogDiscovery />
       </UPageBody>
     </UContainer>
   </NuxtLayout>

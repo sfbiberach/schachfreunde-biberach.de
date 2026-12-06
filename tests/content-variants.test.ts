@@ -37,10 +37,12 @@ describe('content variant collections', () => {
     expect(contentConfig.match(/indexes: articleCollectionIndexes/g)).toHaveLength(3)
   })
 
-  it('binds the legal catch-all route to the shared content variant and layout', () => {
+  it('uses the shared content variant with a dedicated reading layout for the two legal pages', () => {
     expect(catchAllPage).toContain('usePageContent({ collection: \'content\' })')
     expect(catchAllPage).toContain('validate: isContentPageRoute')
-    expect(catchAllPage).toContain('<HContentPage :page collection="content" />')
+    expect(catchAllPage).toContain('page.path === \'/impressum\' || page.path === \'/datenschutz\'')
+    expect(catchAllPage).toContain('<LegalContentPage v-if=')
+    expect(catchAllPage).toContain('<HContentPage v-else :page collection="content" />')
   })
 
   it('keeps only the runtime aliases required by custom event collections', () => {

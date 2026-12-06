@@ -2,6 +2,7 @@ import type { ButtonProps, CommandPaletteGroup, ContentSearchLink } from '@nuxt/
 
 export default defineAppConfig({
   app: {
+    publicOrigin: 'https://www.schachfreunde-biberach.de',
     meta: {
       copyright: {
         copyrightYear: new Date().getFullYear(),
@@ -35,6 +36,25 @@ export default defineAppConfig({
         branch: 'main',
         dir: 'content',
       },
+    },
+
+    overviewHero: {
+      title: 'max-sm:text-4xl',
+      wrapper: 'text-start',
+      description: 'text-pretty',
+      links: 'justify-start',
+    },
+
+    blogFilters: {
+      size: 'sm' as const,
+      category: {
+        color: 'neutral' as const,
+        ui: { base: 'rounded-full' },
+        active: { variant: 'soft' as const, class: 'text-highlighted' },
+        inactive: { variant: 'ghost' as const, class: 'text-muted' },
+      },
+      field: { base: 'ring-default' },
+      emptyValue: 'text-muted',
     },
 
     icons: {
@@ -305,6 +325,7 @@ export default defineAppConfig({
     },
     team: {
       config: {
+        query: { order: { field: 'teamOrder', direction: 'ASC' } },
         breadcrumbs: [
           {
             label: 'Mannschaften',
