@@ -8,11 +8,12 @@ const props = defineProps<{ events: HomeCalendarEvent[], today: string }>()
 const timeZone = 'Europe/Berlin'
 const dayKey = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone })
 const monthLabel = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone })
-const dayLabel = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone })
-const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone })
+const dayNumber = new Intl.DateTimeFormat('de-DE', { day: 'numeric', timeZone })
+const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone })
 const time = new Intl.DateTimeFormat('de-DE', { timeStyle: 'short', timeZone })
 const fullDate = new Intl.DateTimeFormat('de-DE', { dateStyle: 'full', timeZone })
-const scrollport = useTemplateRef('scrollport')
+const scrollArea = useTemplateRef('scrollArea')
+const scrollport = computed(() => scrollArea.value?.$el as HTMLElement | undefined)
 const content = useTemplateRef('content')
 const scrollHint = useId()
 const scrollable = ref(false)
@@ -23,7 +24,13 @@ let trigger: HTMLButtonElement | undefined
 let detailsUrl = ''
 let inDetailsHistoryEntry = false
 let pageScroll = 0
+let agendaScroll = 0
 let scrollRestoration: ScrollRestoration | undefined
+
+function restoreScroll() {
+  scrollport.value?.scrollTo({ top: agendaScroll, behavior: 'instant' })
+  window.scrollTo({ top: pageScroll, behavior: 'instant' })
+}
 
 function holdScrollRestoration() {
   scrollRestoration = window.history.scrollRestoration
@@ -45,6 +52,7 @@ function openDetails(event: HomeCalendarEvent, target: EventTarget | null) {
   trigger = target
   detailsUrl = window.location.href
   pageScroll = window.scrollY
+  agendaScroll = scrollport.value?.scrollTop ?? 0
   holdScrollRestoration()
   window.history.pushState({ ...window.history.state, agendaDetails: detailsHistoryKey }, '')
   inDetailsHistoryEntry = true
@@ -73,7 +81,7 @@ function syncDetails(event: PopStateEvent) {
   }
   else if (inDetailsHistoryEntry) {
     if (samePage) {
-      window.scrollTo({ top: pageScroll, behavior: 'instant' })
+      restoreScroll()
     }
     releaseScrollRestoration()
   }
@@ -85,7 +93,7 @@ function restoreFocus(event: Event) {
   event.preventDefault()
   trigger?.focus({ preventScroll: true })
   if (window.location.href === detailsUrl) {
-    window.scrollTo({ top: pageScroll, behavior: 'instant' })
+    restoreScroll()
   }
 }
 
@@ -164,70 +172,67 @@ const months = computed(() => {
   }
   return byMonth
 })
-
-const nextDay = computed(() => [...months.value.values()].flat().find(day => day.key >= props.today)?.key)
 </script>
 
 <template>
   <div>
-    <section
-      ref="scrollport"
+    <UScrollArea
+      ref="scrollArea"
+      as="section"
       aria-label="Vereinskalender"
       :aria-describedby="scrollable ? scrollHint : undefined"
       :tabindex="scrollable ? 0 : undefined"
-      class="max-h-[min(60svh,32rem)] overflow-y-auto rounded-xl border border-default bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:max-h-[min(65svh,36rem)]"
+      class="max-h-[min(60svh,32rem)] scroll-pt-12 rounded-xl border border-default bg-default sm:max-h-[min(65svh,36rem)]"
     >
-      <div ref="content" class="divide-y divide-default">
+      <div ref="content">
         <p v-if="!months.size" class="px-3 py-6 text-sm text-muted">
           Keine anstehenden Termine.
         </p>
         <div v-for="[key, days] in months" :key="key">
-          <h3 class="sticky top-0 z-10 border-b border-default bg-elevated px-3 py-2 text-sm font-semibold text-highlighted sm:px-4">
+          <h3 class="sticky top-0 z-10 border-b border-default bg-default px-3 py-2.5 font-sans! text-sm font-semibold text-highlighted sm:px-4">
             {{ monthLabel.format(days[0]!.date) }}
           </h3>
-          <ul class="divide-y divide-default">
+          <ul class="space-y-2 px-2 py-2 sm:px-3">
             <li
               v-for="day in days"
               :key="day.key"
-              class="min-w-0 px-3 py-2.5 sm:px-4"
+              class="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-1.5"
             >
-              <h4 class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans! text-sm font-semibold">
-                <time
-                  :datetime="day.key"
-                  :aria-current="day.key === today ? 'date' : undefined"
-                >
-                  <span v-if="day.key === today" class="sr-only">{{ 'Heute ' }}</span>
-                  <span :class="day.key === today ? 'text-primary' : 'text-highlighted'">{{ dayLabel.format(day.date) }}</span>
-                  <span aria-hidden="true" class="font-normal text-muted">{{ ' · ' }}</span>
-                  <span class="font-normal text-muted">{{ weekday.format(day.date) }}</span>
+              <h4 class="border-e border-default pt-1.5 text-center font-sans!">
+                <time :datetime="day.key" :aria-current="day.key === today ? 'date' : undefined">
+                  <span class="sr-only">{{ day.key === today ? 'Heute, ' : '' }}{{ fullDate.format(day.date) }}</span>
+                  <span aria-hidden="true" class="block text-base/5 font-semibold tabular-nums" :class="day.key === today ? 'text-primary' : 'text-highlighted'">
+                    {{ dayNumber.format(day.date) }}.
+                  </span>
+                  <span aria-hidden="true" class="block text-xs/4 font-normal text-muted">{{ weekday.format(day.date) }}</span>
                 </time>
-                <span v-if="day.key === nextDay && day.key > today" class="text-xs font-normal text-muted">
-                  Nächster Termin
-                </span>
               </h4>
-              <ul class="mt-1.5 space-y-2.5">
-                <li v-for="(event, index) in day.events" :key="index" class="min-w-0">
-                  <button
+              <ul>
+                <li v-for="(event, index) in day.events" :key="index">
+                  <UButton
                     type="button"
+                    color="neutral"
+                    variant="ghost"
+                    trailing-icon="i-lucide-chevron-right"
                     aria-haspopup="dialog"
-                    class="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-1 py-1 text-left hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary pointer-coarse:hover:bg-transparent"
+                    class="min-h-11 w-full justify-between px-2 py-1 text-start whitespace-normal focus-visible:z-1 pointer-coarse:hover:bg-transparent"
+                    :ui="{ trailingIcon: 'size-4 text-muted' }"
                     @click="openDetails(event, $event.currentTarget)"
                   >
                     <span class="min-w-0">
-                      <time :datetime="event.start" class="block text-xs leading-4 text-muted tabular-nums">
+                      <time :datetime="event.start" class="block text-xs/4 text-muted tabular-nums">
                         {{ event.allDay ? 'Ganztägig' : time.format(new Date(event.start)) }}
                       </time>
-                      <span class="block wrap-anywhere text-sm leading-5 text-toned">{{ event.title }}</span>
+                      <span class="block wrap-anywhere text-sm/5 font-normal text-toned">{{ event.title }}</span>
                     </span>
-                    <UIcon name="i-lucide-chevron-right" aria-hidden="true" class="size-4 shrink-0 text-muted" />
-                  </button>
+                  </UButton>
                 </li>
               </ul>
             </li>
           </ul>
         </div>
       </div>
-    </section>
+    </UScrollArea>
     <p v-if="scrollable" :id="scrollHint" class="sr-only">
       Scrollbarer Kalenderbereich. Weitere Termine sind mit den Pfeiltasten erreichbar.
     </p>
