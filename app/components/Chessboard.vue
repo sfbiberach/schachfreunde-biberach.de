@@ -2,9 +2,9 @@
 function getCellPrimaryStrength(rowIndex: number, colIndex: number) {
   const rowProgress = (rowIndex - 1) / 11
   const columnProgress = (colIndex - 1) / 7
-  const diagonalProgress = rowProgress * 0.4 + columnProgress * 0.6
+  const diagonalProgress = rowProgress * 0.55 + (1 - columnProgress) * 0.45
   const isLight = (rowIndex + colIndex) % 2 === 0
-  const strongestMix = isLight ? 19 : 7
+  const strongestMix = isLight ? 25 : 8
   const weakestMix = isLight ? 7 : 2
 
   return `${weakestMix + (strongestMix - weakestMix) * (1 - diagonalProgress)}%`
@@ -13,7 +13,7 @@ function getCellPrimaryStrength(rowIndex: number, colIndex: number) {
 function getCellSaturation(rowIndex: number, colIndex: number) {
   const rowProgress = (rowIndex - 1) / 11
   const columnProgress = (colIndex - 1) / 7
-  const colorProgress = Math.max(0, 1 - columnProgress * 0.82 - rowProgress * 0.18)
+  const colorProgress = Math.max(0, 0.35 + columnProgress * 0.65 - rowProgress * 0.35)
 
   return 0.06 + colorProgress ** 1.45 * 1.04
 }
@@ -53,26 +53,34 @@ function getCellSaturation(rowIndex: number, colIndex: number) {
 <style scoped>
 .chessboard {
   --board-columns: 4;
-  mask-image: linear-gradient(
-    to bottom left,
-    rgb(0 0 0 / 0.9) 0%,
-    rgb(0 0 0 / 0.68) 26%,
-    rgb(0 0 0 / 0.24) 52%,
-    transparent 76%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom left,
-    rgb(0 0 0 / 0.9) 0%,
-    rgb(0 0 0 / 0.68) 26%,
-    rgb(0 0 0 / 0.24) 52%,
-    transparent 76%
-  );
+  --board-veil: linear-gradient(to bottom, #000 0, #000 32px, #0006 110px, #0003 230px, transparent 430px);
+  container-type: inline-size;
+  mask-image:
+    var(--board-veil),
+    linear-gradient(to right, #0002 0%, #0006 38%, #000e 72%, #000 100%);
+  mask-composite: intersect;
+}
+
+/* One softly masked layer continues the tiles beyond the sharp upper corner. */
+.chessboard::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(100%, 620px);
+  --soft-light: color-mix(in oklab, var(--ui-primary) 17%, transparent);
+  --soft-dark: color-mix(in oklab, var(--ui-primary) 5%, transparent);
+  --pattern-size: calc(200cqw / var(--board-columns));
+  background: conic-gradient(var(--soft-dark) 25%, var(--soft-light) 0 50%, var(--soft-dark) 0 75%, var(--soft-light) 0);
+  background-size: var(--pattern-size) var(--pattern-size);
+  filter: blur(6px);
+  mask-image: radial-gradient(ellipse 73% 310px at 42% 225px, #000a 8%, #0006 48%, transparent 100%);
 }
 
 .chessboard-grid {
   display: grid;
   grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
   width: 100%;
+  mask-image: radial-gradient(ellipse 88% 475px at 94% 0, #000 15%, #000b 39%, #0004 63%, transparent 91%);
 }
 
 .chessboard-cell {
@@ -116,6 +124,7 @@ function getCellSaturation(rowIndex: number, colIndex: number) {
 @media (min-width: 48rem) {
   .chessboard {
     --board-columns: 6;
+    --board-veil: linear-gradient(to bottom, #000 0, #000d 230px, #0005 420px, transparent 620px);
   }
 }
 
