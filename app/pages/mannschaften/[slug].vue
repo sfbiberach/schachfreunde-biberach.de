@@ -18,6 +18,7 @@ if (!page.value) {
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'team' })
 const leagueEndpoint = `/api/teams/${page.value.path.split('/').at(-1)}`
+const recentTeam = useState<{ snapshot: LeagueTeamSnapshot, expires: number } | null>(`recent:${leagueEndpoint}`, () => null)
 const {
   data: league,
   error: leagueError,
@@ -27,6 +28,18 @@ const {
   deep: false,
   server: false,
   lazy: true,
+  getCachedData: (_key, _app, { cause }) => {
+    const entry = recentTeam.value
+    if (cause === 'initial' && entry && entry.expires > Date.now() && !isLeagueSnapshotStale(entry.snapshot.fetchedAt)) {
+      return entry.snapshot
+    }
+  },
+  onResponse({ response }) {
+    const snapshot: LeagueTeamSnapshot | undefined = response._data
+    if (response.ok && snapshot && !isLeagueSnapshotStale(snapshot.fetchedAt) && (snapshot.players.length || snapshot.matches.length)) {
+      recentTeam.value = { snapshot, expires: Date.now() + 30_000 }
+    }
+  },
 })
 // This setup is keyed by the team path, so the retained snapshot belongs only to this team.
 const displayedLeague = shallowRef(league.value)

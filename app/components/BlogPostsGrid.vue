@@ -18,7 +18,7 @@ const { config } = useVariant('article')
 </script>
 
 <template>
-  <UBlogPosts orientation="horizontal" :ui="{ base: 'sm:grid sm:grid-cols-2 lg:grid-cols-3' }">
+  <UPageGrid>
     <UBlogPost
       v-for="article in articles"
       :key="article.path"
@@ -36,5 +36,5 @@ const { config } = useVariant('article')
         <HArticleGridDate :article="article" />
       </template>
     </UBlogPost>
-  </UBlogPosts>
+  </UPageGrid>
 </template>

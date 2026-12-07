@@ -2,7 +2,7 @@
 import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
-import { useEventListener, useIntervalFn } from '@vueuse/core'
+import { useEventListener, useIntervalFn, useResizeObserver } from '@vueuse/core'
 import { HOME_CALENDAR_EMBED } from '#shared/constants/homeCalendar'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
@@ -166,6 +166,34 @@ definePageMeta({
   heroBackground: 'opacity-60',
 })
 
+const articleTimeline = useTemplateRef('articleTimeline')
+const timelineDirections = ref({ previous: false, next: false })
+
+function updateTimelineDirections() {
+  const list = articleTimeline.value
+  if (list) {
+    timelineDirections.value = {
+      previous: list.scrollLeft > 2,
+      next: list.scrollLeft + list.clientWidth < list.scrollWidth - 2,
+    }
+  }
+}
+
+function scrollTimeline(direction: number) {
+  const list = articleTimeline.value
+  const card = list?.firstElementChild
+  if (!list || !card) {
+    return
+  }
+  list.scrollBy({
+    left: card.getBoundingClientRect().width * direction,
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  })
+}
+
+useResizeObserver(articleTimeline, updateTimelineDirections)
+watch(recentArticles, () => nextTick(updateTimelineDirections))
+
 function revealArticleLink(event: FocusEvent) {
   const link = event.currentTarget
   if (link instanceof HTMLElement && link.matches(':focus-visible')) {
@@ -223,9 +251,35 @@ function formatContentDate(date?: string | Date) {
             <h2 class="text-2xl font-semibold text-highlighted">
               Aktuelle Beiträge
             </h2>
-            <UButton to="/blog" label="Alle Beiträge" color="neutral" variant="link" class="px-0" />
+            <div class="flex items-center gap-2">
+              <UButton to="/blog" label="Alle Beiträge" color="neutral" variant="link" class="px-0" />
+              <div v-if="timelineDirections.previous || timelineDirections.next" class="hidden gap-1 min-[360px]:flex xl:hidden">
+                <UButton
+                  aria-label="Vorherige Beiträge"
+                  icon="i-lucide-chevron-left"
+                  color="neutral"
+                  variant="ghost"
+                  size="sm"
+                  square
+                  :class="{ invisible: !timelineDirections.previous }"
+                  :disabled="!timelineDirections.previous"
+                  @click="scrollTimeline(-1)"
+                />
+                <UButton
+                  aria-label="Nächste Beiträge"
+                  icon="i-lucide-chevron-right"
+                  color="neutral"
+                  variant="ghost"
+                  size="sm"
+                  square
+                  :class="{ invisible: !timelineDirections.next }"
+                  :disabled="!timelineDirections.next"
+                  @click="scrollTimeline(1)"
+                />
+              </div>
+            </div>
           </div>
-          <ol class="flex overflow-x-auto [scrollbar-width:none] xl:grid xl:grid-cols-4 xl:overflow-visible">
+          <ol ref="articleTimeline" class="flex overflow-x-auto [scrollbar-width:none] xl:grid xl:grid-cols-4 xl:overflow-visible" @scroll.passive="updateTimelineDirections">
             <li v-for="(article, index) in recentArticles" :key="article.path" class="min-w-0 max-xl:w-[min(85%,24rem)] max-xl:shrink-0">
               <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
                 <span class="absolute inset-x-0 border-t border-default" />
@@ -322,7 +376,7 @@ function formatContentDate(date?: string | Date) {
           height="800"
           sizes="100vw lg:45vw"
           loading="lazy"
-          class="w-full rounded-xl object-cover shadow-lg ring-1 ring-default grayscale contrast-108"
+          class="w-full rounded-xl object-cover shadow-lg ring-1 ring-default saturate-[.82] contrast-[1.02]"
         />
       </UPageCTA>
     </UPageSection>

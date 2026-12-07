@@ -22,6 +22,45 @@ const detailsOpen = ref(false)
 const detailsHistoryKey = useId()
 const router = useRouter()
 const scrollBehavior = router.options.scrollBehavior
+const expanded = ref(false)
+const expandedTarget = useTemplateRef('expandedTarget')
+const expandButton = useTemplateRef('expandButton')
+let expansionOffset = 0
+
+function setExpanded(value: boolean) {
+  expansionOffset = scrollport.value?.scrollTop ?? 0
+  expanded.value = value
+}
+
+watch([expanded, expandedTarget], async ([open, target]) => {
+  if (!open || target) {
+    await nextTick()
+    scrollport.value?.scrollTo({ top: expansionOffset, behavior: 'instant' })
+  }
+})
+
+async function restoreExpandFocus(event: Event) {
+  event.preventDefault()
+  await nextTick()
+  expandButton.value?.$el?.focus({ preventScroll: true })
+}
+
+async function saveEvent() {
+  if (!selected.value) {
+    return
+  }
+  const ics = await calendarEventIcs(selected.value)
+  if (!ics) {
+    return
+  }
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'schachfreunde-termin.ics'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 let detailsScrollPath: string | undefined
 let trigger: HTMLButtonElement | undefined
 let detailsUrl = ''
@@ -191,74 +230,102 @@ const months = computed(() => {
 
 <template>
   <div class="flex h-full flex-col">
-    <UScrollArea
-      ref="scrollArea"
-      as="section"
-      aria-label="Vereinskalender"
-      :aria-describedby="scrollable ? scrollHint : undefined"
-      :tabindex="scrollable ? 0 : undefined"
-      class="min-h-0 flex-1 scroll-pt-12 focus-visible:-outline-offset-2"
+    <UModal
+      :open="expanded"
+      title="Vereinskalender"
+      fullscreen
+      :content="{ onCloseAutoFocus: restoreExpandFocus }"
+      :ui="{ body: 'flex min-h-0 flex-1 flex-col overflow-hidden p-0 sm:p-0' }"
+      @update:open="setExpanded"
     >
-      <div ref="content">
-        <p v-if="!months.size" class="px-3 py-6 text-sm text-muted">
-          Keine anstehenden Termine.
-        </p>
-        <div v-for="[key, days] in months" :key="key">
-          <h3 class="sticky top-0 z-10 border-b border-default bg-default px-3 py-2.5 font-sans! text-sm font-semibold text-highlighted sm:px-4">
-            {{ monthLabel.format(days[0]!.date) }}
-          </h3>
-          <ul class="space-y-2 px-2 py-2 sm:px-3">
-            <li
-              v-for="day in days"
-              :key="day.key"
-              class="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-1.5"
-            >
-              <h4 class="border-e border-default pt-1.5 text-center font-sans!">
-                <time :datetime="day.key" :aria-current="day.key === today ? 'date' : undefined">
-                  <span class="sr-only">{{ day.key === today ? 'Heute, ' : '' }}{{ fullDate.format(day.date) }}</span>
-                  <span aria-hidden="true" class="block text-base/5 font-semibold tabular-nums" :class="day.key === today ? 'text-primary' : 'text-highlighted'">
-                    {{ dayNumber.format(day.date) }}.
-                  </span>
-                  <span aria-hidden="true" class="block text-xs/4 font-normal text-muted">{{ weekday.format(day.date) }}</span>
-                </time>
-              </h4>
-              <ul>
-                <li v-for="(event, index) in day.events" :key="index">
-                  <UButton
-                    type="button"
-                    color="neutral"
-                    variant="ghost"
-                    trailing-icon="i-lucide-chevron-right"
-                    aria-haspopup="dialog"
-                    class="min-h-11 w-full justify-between px-2 py-1 text-start whitespace-normal focus-visible:z-1 pointer-coarse:hover:bg-transparent"
-                    :ui="{ trailingIcon: 'size-4 text-muted' }"
-                    @click="openDetails(event, $event.currentTarget)"
-                  >
-                    <span class="min-w-0">
-                      <time :datetime="event.start" class="block text-xs/4 text-muted tabular-nums">
-                        {{ event.allDay ? 'Ganztägig' : time.format(new Date(event.start)) }}
-                      </time>
-                      <span class="block wrap-anywhere text-sm/5 font-normal text-toned">{{ event.title }}</span>
-                    </span>
-                  </UButton>
+      <template #body>
+        <div ref="expandedTarget" class="min-h-0 flex-1" />
+      </template>
+    </UModal>
+    <Teleport :to="expandedTarget || 'body'" :disabled="!(expanded && expandedTarget)">
+      <div class="flex h-full min-h-0 flex-col">
+        <UScrollArea
+          ref="scrollArea"
+          as="section"
+          aria-label="Vereinskalender"
+          :aria-describedby="scrollable ? scrollHint : undefined"
+          :tabindex="scrollable ? 0 : undefined"
+          class="agenda-scrollport min-h-0 flex-1 scroll-pt-12 focus-visible:-outline-offset-2"
+        >
+          <div ref="content">
+            <p v-if="!months.size" class="px-3 py-6 text-sm text-muted">
+              Keine anstehenden Termine.
+            </p>
+            <div v-for="[key, days] in months" :key="key">
+              <h3 class="sticky top-0 z-10 border-b border-default bg-default px-3 py-2.5 font-sans! text-sm font-semibold text-highlighted sm:px-4">
+                {{ monthLabel.format(days[0]!.date) }}
+              </h3>
+              <ul class="space-y-2 px-2 py-2 sm:px-3">
+                <li
+                  v-for="day in days"
+                  :key="day.key"
+                  class="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-1.5"
+                >
+                  <h4 class="border-e border-default pt-1.5 text-center font-sans!">
+                    <time :datetime="day.key" :aria-current="day.key === today ? 'date' : undefined">
+                      <span class="sr-only">{{ day.key === today ? 'Heute, ' : '' }}{{ fullDate.format(day.date) }}</span>
+                      <span aria-hidden="true" class="block text-base/5 font-semibold tabular-nums" :class="day.key === today ? 'text-primary' : 'text-highlighted'">
+                        {{ dayNumber.format(day.date) }}.
+                      </span>
+                      <span aria-hidden="true" class="block text-xs/4 font-normal text-muted">{{ weekday.format(day.date) }}</span>
+                    </time>
+                  </h4>
+                  <ul>
+                    <li v-for="(event, index) in day.events" :key="index">
+                      <UButton
+                        type="button"
+                        color="neutral"
+                        variant="ghost"
+                        trailing-icon="i-lucide-chevron-right"
+                        aria-haspopup="dialog"
+                        class="min-h-11 w-full justify-between px-2 py-1 text-start whitespace-normal focus-visible:z-1 pointer-coarse:hover:bg-transparent"
+                        :ui="{ trailingIcon: 'size-4 text-muted' }"
+                        @click="openDetails(event, $event.currentTarget)"
+                      >
+                        <span class="min-w-0">
+                          <time :datetime="event.start" class="block text-xs/4 text-muted tabular-nums">
+                            {{ event.allDay ? 'Ganztägig' : time.format(new Date(event.start)) }}
+                          </time>
+                          <span class="block wrap-anywhere text-sm/5 font-normal text-toned">{{ event.title }}</span>
+                        </span>
+                      </UButton>
+                    </li>
+                  </ul>
                 </li>
               </ul>
-            </li>
-          </ul>
+            </div>
+          </div>
+        </UScrollArea>
+        <div class="flex shrink-0 items-center justify-between gap-2 border-t border-default px-3 py-1 sm:px-4">
+          <ULink
+            :to="HOME_CALENDAR_EMBED"
+            class="inline-flex min-h-6 items-center rounded-sm text-xs text-muted underline-offset-4 hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            external
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            In Google Kalender öffnen
+          </ULink>
+          <UButton
+            v-if="!expanded"
+            ref="expandButton"
+            aria-label="Vereinskalender vergrößern"
+            icon="i-lucide-maximize-2"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            square
+            class="shrink-0"
+            @click="setExpanded(true)"
+          />
         </div>
       </div>
-    </UScrollArea>
-    <div class="shrink-0 px-3 py-1 sm:px-4">
-      <ULink
-        :to="HOME_CALENDAR_EMBED"
-        class="inline-flex min-h-6 items-center rounded-sm text-xs text-muted underline-offset-4 hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        external
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        In Google Kalender öffnen
-      </ULink>
-    </div>
+    </Teleport>
     <p v-if="scrollable" :id="scrollHint" class="sr-only">
       Scrollbarer Kalenderbereich. Weitere Termine sind mit den Pfeiltasten erreichbar.
     </p>
@@ -300,8 +367,26 @@ const months = computed(() => {
           <p v-if="selected.description" class="whitespace-pre-line">
             {{ selected.description }}
           </p>
+          <UButton
+            v-if="selected.title.trim() && calendarEventTimes(selected)"
+            label="Termin speichern"
+            icon="i-lucide-calendar-plus"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            @click="saveEvent"
+          />
         </div>
       </template>
     </UModal>
   </div>
 </template>
+
+<style scoped>
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .agenda-scrollport {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-border-accented) transparent;
+  }
+}
+</style>

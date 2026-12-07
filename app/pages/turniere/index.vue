@@ -38,7 +38,7 @@ const header = computed(() => resolvePageHeader(page.value))
 
     <UContainer v-if="page">
       <UPageBody>
-        <UPageGrid v-if="directory.length" as="ul" class="lg:gap-y-16" aria-label="Turniere">
+        <UPageGrid v-if="directory.length" as="ul" aria-label="Turniere">
           <li v-for="tournament in directory" :key="tournament.path" class="min-w-0">
             <UPageCard
               class="h-full"
@@ -47,14 +47,13 @@ const header = computed(() => resolvePageHeader(page.value))
               :description="tournament.description"
               :as="{ title: 'h2' }"
               variant="subtle"
-              :highlight="tournament.path === highlighted?.path"
               :ui="{
-                root: tournament.path === highlighted?.path ? 'ring-1 ring-primary/35 has-[>a:focus-visible]:ring-primary' : undefined,
                 container: 'gap-y-1 p-4 sm:p-5',
               }"
             >
               <template v-if="tournament.date || tournament.location?.name" #header>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                  <UBadge v-if="tournament.path === highlighted?.path" label="Als Nächstes" color="neutral" variant="subtle" size="sm" />
                   <HArticleGridDate v-if="tournament.date" :article="tournament" />
                   <span v-if="tournament.location?.name">{{ tournament.location.name }}</span>
                 </div>

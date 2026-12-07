@@ -63,7 +63,7 @@ const search = computed(() => queryText('q'))
 const tournaments = computed(() => [{ label: 'Turnier auswählen', value: 'all' }, ...(catalog.value?.options || [])])
 
 function updateFilter(key: string, value: string) {
-  const query = { ...route.query, [key]: value || undefined, page: undefined }
+  const query = { ...route.query, [key]: value || undefined, page: undefined, limit: undefined }
   if (key === 'q' && search.value && value) {
     return router.replace({ query })
   }
@@ -72,7 +72,7 @@ function updateFilter(key: string, value: string) {
 
 async function resetFilters(event: MouseEvent) {
   const restoreFocus = event.detail === 0 && document.activeElement === event.currentTarget
-  await router.push({ query: { ...route.query, category: undefined, tournament: undefined, q: undefined, page: undefined } })
+  await router.push({ query: { ...route.query, category: undefined, tournament: undefined, q: undefined, page: undefined, limit: undefined } })
   await nextTick()
   if (restoreFocus && document.activeElement === document.body) {
     categoryGroup.value?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus()
@@ -92,8 +92,72 @@ const filtered = computed(() => {
   )
 })
 const perPage = computed(() => config.value.list?.itemsPerPage || 12)
-const page = computed(() => Math.min(Math.max(1, Number.parseInt(queryText('page')) || 1), Math.max(1, Math.ceil(filtered.value.length / perPage.value))))
-const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.value, page.value * perPage.value))
+function positiveInteger(value: string) {
+  const number = Number(value)
+  return /^\d+$/.test(value) && Number.isSafeInteger(number) && number > 0 ? number : undefined
+}
+
+const legacyPage = computed(() => positiveInteger(queryText('page')))
+const page = computed(() => Math.min(legacyPage.value ?? 1, Math.max(1, Math.ceil(filtered.value.length / perPage.value))))
+const expanded = computed(() => !legacyPage.value && positiveInteger(queryText('limit')))
+const start = computed(() => legacyPage.value ? (page.value - 1) * perPage.value : 0)
+const end = computed(() => Math.min(filtered.value.length, legacyPage.value ? page.value * perPage.value : Math.max(perPage.value, expanded.value || 0)))
+const visible = computed(() => filtered.value.slice(start.value, end.value))
+const canLoadMore = computed(() => end.value < filtered.value.length)
+
+function loadMore() {
+  if (canLoadMore.value) {
+    void router.replace({ query: { ...route.query, page: undefined, limit: Math.min(end.value + perPage.value, filtered.value.length) } })
+  }
+}
+
+const results = useTemplateRef('results')
+const scope = getCurrentScope()
+
+function rememberPosition() {
+  if (router.currentRoute.value.path !== '/blog') {
+    return
+  }
+  const cards = Array.from(results.value?.querySelectorAll<HTMLElement>('article') ?? [])
+  const card = cards.find(card => card.getBoundingClientRect().bottom > 80)
+  const href = card?.querySelector('a[href^="/blog/article/"]')?.getAttribute('href')
+  window.history.replaceState({
+    ...window.history.state,
+    blogPosition: {
+      path: route.fullPath,
+      y: window.scrollY,
+      href,
+      top: card?.getBoundingClientRect().top,
+    },
+  }, '')
+}
+
+onBeforeRouteLeave(() => rememberPosition())
+useEventListener('pagehide', rememberPosition)
+const positionToRestore = shallowRef<{ path: string, y: number, href?: string, top?: number }>()
+onNuxtReady(() => {
+  positionToRestore.value = window.history.state?.blogPosition
+})
+
+watch([positionToRestore, () => route.fullPath, results], async ([position, path, container]) => {
+  // A prerendered Blog initially hydrates without its query parameters.
+  if (!position || position.path !== path || !container) {
+    return
+  }
+  positionToRestore.value = undefined
+  await document.fonts.ready
+  await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+  if (!scope?.active || router.currentRoute.value.fullPath !== path) {
+    return
+  }
+  const link = Array.from(container.querySelectorAll('a[href^="/blog/article/"]'))
+    .find(link => link.getAttribute('href') === position.href)
+  const card = link?.closest('article')
+  const top = card && typeof position.top === 'number'
+    ? window.scrollY + card.getBoundingClientRect().top - position.top
+    : position.y
+  window.scrollTo({ top, behavior: 'instant' })
+}, { flush: 'post' })
 </script>
 
 <template>
@@ -178,17 +242,29 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
         </div>
       </div>
     </div>
-    <BlogPostsGrid v-if="visible.length" :articles="visible" :authors="catalog?.authors" />
+    <div v-if="visible.length" ref="results">
+      <BlogPostsGrid :articles="visible" :authors="catalog?.authors" />
+    </div>
     <p v-else role="status" class="py-12 text-center text-muted">
       {{ config.list?.noResultsMessage }}
     </p>
     <UPagination
-      v-if="filtered.length > perPage"
+      v-if="legacyPage && filtered.length > perPage"
       :page="page"
       :total="filtered.length"
       :items-per-page="perPage"
       class="flex justify-center"
-      @update:page="router.push({ query: { ...route.query, page: $event > 1 ? $event : undefined } })"
+      @update:page="router.push({ query: { ...route.query, page: $event > 1 ? $event : undefined, limit: undefined } })"
     />
+    <div v-if="canLoadMore || (expanded && visible.length)" class="flex justify-center">
+      <UButton
+        type="button"
+        color="neutral"
+        variant="outline"
+        :label="canLoadMore ? 'Weitere Beiträge laden' : 'Alle Beiträge geladen'"
+        :aria-disabled="!canLoadMore"
+        @click="loadMore"
+      />
+    </div>
   </div>
 </template>
