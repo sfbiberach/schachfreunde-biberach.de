@@ -191,18 +191,6 @@ const months = computed(() => {
 
 <template>
   <div class="flex h-full flex-col">
-    <div class="flex shrink-0 flex-wrap justify-end border-b border-default px-3 py-2.5 sm:px-4">
-      <ULink
-        :to="HOME_CALENDAR_EMBED"
-        class="inline-flex min-w-0 max-w-full items-baseline gap-1.5 rounded-sm text-sm wrap-anywhere text-toned decoration-muted underline-offset-4 hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        external
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span>Vereinskalender in Google öffnen</span>
-        <UIcon name="i-lucide-external-link" aria-hidden="true" class="size-3.5 shrink-0 self-center" />
-      </ULink>
-    </div>
     <UScrollArea
       ref="scrollArea"
       as="section"
@@ -260,6 +248,17 @@ const months = computed(() => {
         </div>
       </div>
     </UScrollArea>
+    <div class="shrink-0 px-3 py-1 sm:px-4">
+      <ULink
+        :to="HOME_CALENDAR_EMBED"
+        class="inline-flex min-h-6 items-center rounded-sm text-xs text-muted underline-offset-4 hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        external
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        In Google Kalender öffnen
+      </ULink>
+    </div>
     <p v-if="scrollable" :id="scrollHint" class="sr-only">
       Scrollbarer Kalenderbereich. Weitere Termine sind mit den Pfeiltasten erreichbar.
     </p>
