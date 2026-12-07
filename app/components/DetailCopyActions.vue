@@ -8,6 +8,7 @@ const props = defineProps<{
   url: string
   markdown?: string
   article?: boolean
+  compact?: boolean
 }>()
 
 const toast = useToast()
@@ -42,31 +43,42 @@ async function copyPage() {
   }
 }
 
+const copyLink = () => copy(props.url, 'Link in die Zwischenablage kopiert')
 const formats = computed(() => [
   { label: props.article ? 'Artikeltext kopieren' : 'Seitentext kopieren', icon: 'i-lucide-text', onSelect: () => copy(plainText(), props.article ? 'Artikeltext kopiert' : 'Seitentext kopiert') },
   ...(props.markdown ? [{ label: 'Markdown kopieren', icon: 'i-lucide-file-code', onSelect: () => copy(props.markdown!, 'Markdown kopiert') }] : []),
+])
+const actions = computed(() => [
+  { label: 'Seite kopieren', icon: 'i-lucide-clipboard', disabled: !(props.body || props.description), onSelect: copyPage },
+  { label: 'Link kopieren', icon: 'i-lucide-link', onSelect: copyLink },
+  ...formats.value,
 ])
 </script>
 
 <template>
   <div class="flex items-center gap-1.5">
-    <UFieldGroup>
-      <UButton
-        label="Seite kopieren" :icon="pageCopied ? 'i-lucide-clipboard-check' : 'i-lucide-clipboard'" color="neutral" variant="soft" size="sm"
-        :ui="{ leadingIcon: 'size-3.5' }" :disabled="!(body || description)" @click="copyPage"
-      />
-      <UDropdownMenu :items="formats" :content="{ align: 'end' }">
+    <UDropdownMenu v-if="compact" :items="actions" :content="{ align: 'end' }">
+      <UButton aria-label="Kopieraktionen" icon="i-lucide-ellipsis" color="neutral" variant="soft" size="sm" square />
+    </UDropdownMenu>
+    <template v-else>
+      <UFieldGroup>
         <UButton
-          aria-label="Kopierformat auswählen" icon="i-lucide-chevron-down" color="neutral" variant="soft"
-          size="sm" square :ui="{ leadingIcon: 'size-3.5' }" class="border-l border-muted justify-center" :disabled="!(body || description)"
+          label="Seite kopieren" :icon="pageCopied ? 'i-lucide-clipboard-check' : 'i-lucide-clipboard'" color="neutral" variant="soft" size="sm"
+          :ui="{ leadingIcon: 'size-3.5' }" :disabled="!(body || description)" @click="copyPage"
         />
-      </UDropdownMenu>
-    </UFieldGroup>
-    <UTooltip text="Link kopieren">
-      <UButton
-        aria-label="Link kopieren" icon="i-lucide-link" color="neutral" variant="soft" size="sm" square
-        :ui="{ leadingIcon: 'size-3.5' }" class="justify-center" @click="copy(url, 'Link in die Zwischenablage kopiert')"
-      />
-    </UTooltip>
+        <UDropdownMenu :items="formats" :content="{ align: 'end' }">
+          <UButton
+            aria-label="Kopierformat auswählen" icon="i-lucide-chevron-down" color="neutral" variant="soft"
+            size="sm" square :ui="{ leadingIcon: 'size-3.5' }" class="border-l border-muted justify-center" :disabled="!(body || description)"
+          />
+        </UDropdownMenu>
+      </UFieldGroup>
+      <UTooltip text="Link kopieren">
+        <UButton
+          aria-label="Link kopieren" icon="i-lucide-link" color="neutral" variant="soft" size="sm" square
+          :ui="{ leadingIcon: 'size-3.5' }" class="justify-center" @click="copyLink"
+        />
+      </UTooltip>
+    </template>
   </div>
 </template>

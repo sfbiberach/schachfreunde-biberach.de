@@ -64,18 +64,20 @@ const headerBody = computed(() => ({
   links: isBlog.value ? contentLinks.value : undefined,
 }))
 const hasLinks = has('links')
-const showHeaderBody = computed(() => !!(
+const breadcrumbsBase = computed(() => (config.value.breadcrumbs ?? []) as BreadcrumbItem[])
+const parentBreadcrumb = computed(() => breadcrumbsBase.value.at(-1))
+const hasContext = computed(() => !!(
   secondaryLinks.value.length
   || (hasLinks.value && headerBody.value.links?.length)
 ))
-
-const breadcrumbsBase = computed(() => (config.value.breadcrumbs ?? []) as BreadcrumbItem[])
-const parentBreadcrumb = computed(() => breadcrumbsBase.value.at(-1))
-const mobileParentLabels = {
-  article: 'Zum Blog',
-  team: 'Zu den Mannschaften',
-  tournament: 'Zu den Turnieren',
-} satisfies Record<DetailCollection, string>
+const clipboard = computed(() => ({
+  body: props.copyBody,
+  title: props.page.title,
+  description: props.page.description,
+  url: canonicalUrl.value,
+  markdown: markdown.value,
+  article: isBlog.value,
+}))
 
 const currentBreadcrumb = computed<BreadcrumbItem>(() => ({
   label: props.page.title,
@@ -100,34 +102,33 @@ const backLink = computed(() => {
       v-bind="header"
       :ui="{
         headline: ['all:flex flex-col gap-y-8 items-start', isBlog && 'max-sm:mb-4 max-sm:gap-y-4'].filter(Boolean).join(' '),
-        wrapper: 'lg:flex-row',
+        links: 'hidden lg:flex',
       }"
     >
       <template #headline>
         <HBreadcrumbs
           :items="breadcrumbsBase"
           :current="currentBreadcrumb"
-          class="hidden sm:block"
+          class="hidden lg:block"
         />
-        <nav v-if="parentBreadcrumb?.to" aria-label="Zur Übersicht" class="sm:hidden">
-          <ULink
-            :to="parentBreadcrumb.to"
-            class="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-muted hover:text-highlighted hover:underline"
-          >
-            <UIcon name="i-lucide-chevron-left" class="size-4" aria-hidden="true" />
-            {{ mobileParentLabels[collection] }}
+        <nav v-if="parentBreadcrumb?.to" aria-label="Brotkrümelnavigation" class="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-muted lg:hidden">
+          <ULink :to="parentBreadcrumb.to" class="shrink-0 hover:text-highlighted hover:underline">
+            {{ parentBreadcrumb.label }}
           </ULink>
+          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0" aria-hidden="true" />
+          <span class="min-w-0 truncate" aria-current="page">{{ currentBreadcrumb.label }}</span>
         </nav>
         <slot name="metadata">
           <HArticleHeadlineMeta :page="page" :collection="collection" />
         </slot>
       </template>
       <template #links>
-        <DetailCopyActions :body="copyBody" :title="page.title" :description="page.description" :url="canonicalUrl" :markdown="markdown" :article="isBlog" />
+        <DetailCopyActions v-bind="clipboard" />
       </template>
-      <HArticleHeaderBody v-if="showHeaderBody || $slots.authors" :page="headerBody" :collection="collection">
+      <HArticleHeaderBody :page="headerBody" :collection="collection" class="max-sm:gap-x-1" :class="{ 'lg:hidden': !hasContext && !$slots.authors }">
         <slot name="authors" />
-        <UButton v-for="(link, index) in secondaryLinks" :key="index" color="neutral" variant="outline" v-bind="link" />
+        <UButton v-for="(link, index) in secondaryLinks" :key="index" color="neutral" variant="outline" v-bind="link" class="max-sm:px-2" />
+        <DetailCopyActions v-bind="clipboard" compact class="ms-auto lg:hidden" />
       </HArticleHeaderBody>
     </UPageHeader>
 

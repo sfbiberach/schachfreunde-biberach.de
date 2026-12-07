@@ -46,7 +46,8 @@ const {
 } = await useFetch<ClubPulseResponse>('/api/club-pulse', {
   key: 'club-pulse',
   deep: false,
-  immediate: import.meta.server,
+  server: false,
+  immediate: false,
   watch: false,
   retry: 0,
   cache: 'no-store',
@@ -198,6 +199,7 @@ function formatContentDate(date?: string | Date) {
         :tournament="tournamentHighlight"
         :training="nextTraining"
         :refreshing="pulseRefreshing"
+        :pending="pulseStatus === 'pending'"
         :confirmed-empty="pulseConfirmedEmpty"
       />
       <Chessboard class="-z-10" />

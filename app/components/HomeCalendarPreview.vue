@@ -9,6 +9,7 @@ const calendar = useTemplateRef('calendar')
 const previewHost = ref<boolean>()
 const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
 const agenda = shallowRef<HomeCalendarPreview>()
+const showSkeleton = useDelayedPending(() => status.value === 'pending' && !agenda.value)
 const controller = new AbortController()
 
 async function loadAgenda() {
@@ -63,7 +64,7 @@ onUnmounted(() => controller.abort())
         Vereinskalender in Google öffnen
       </ULink>
     </div>
-    <div v-else aria-hidden="true">
+    <div v-else-if="showSkeleton" aria-hidden="true">
       <div class="border-b border-default px-3 py-2.5 sm:px-4">
         <USkeleton class="h-4 w-24 motion-reduce:animate-none" />
       </div>

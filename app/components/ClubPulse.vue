@@ -16,6 +16,7 @@ const props = defineProps<{
   training?: NextTraining | null
   today: string
   refreshing?: boolean
+  pending?: boolean
   confirmedEmpty?: boolean
 }>()
 
@@ -33,6 +34,7 @@ const trainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
 })
 
 const recentMatch = computed(() => props.pulse?.recentMatches[0])
+const showResultSkeleton = useDelayedPending(() => !!props.pending && !recentMatch.value)
 const recentScore = computed(() => splitLeagueScore(recentMatch.value?.match.result))
 const upcomingMatch = computed(() => props.pulse?.upcomingMatches[0])
 const cardUi = { container: 'block sm:p-4 lg:block' }
@@ -299,8 +301,9 @@ function formatTrainingDate(date: string) {
           <UIcon name="i-ph-chart-line-up-duotone" class="size-4 shrink-0 text-primary" aria-hidden="true" />
           Letztes Ergebnis
         </div>
-        <p role="status" class="mt-3 text-sm text-muted">
-          {{ refreshing ? 'Ergebnisse werden geladen …' : 'Ergebnisse derzeit nicht verfügbar.' }}
+        <USkeleton v-if="showResultSkeleton" class="mt-3 h-5 w-36 max-w-full motion-reduce:animate-none" aria-hidden="true" />
+        <p v-else-if="!refreshing" role="status" class="mt-3 text-sm text-muted">
+          Ergebnisse derzeit nicht verfügbar.
         </p>
       </UPageCard>
     </div>
