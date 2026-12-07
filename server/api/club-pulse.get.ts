@@ -1,6 +1,7 @@
 import type { LeagueSource } from '~~/shared/types/league'
 import type { ClubPulseTeamInput } from '../utils/clubPulse'
 import { queryCollection } from '@nuxt/content/server'
+import { buildClubPulseResponse } from '../utils/clubPulse'
 
 function getBerlinDateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -15,6 +16,7 @@ function getBerlinDateKey(date = new Date()) {
 }
 
 export default defineEventHandler(async (event) => {
+  setResponseHeader(event, 'Cache-Control', 'no-store')
   const pages = await queryCollection(event, 'team')
     .where('published', '=', true)
     .select('path', 'title', 'league', 'published')
@@ -37,7 +39,12 @@ export default defineEventHandler(async (event) => {
     return result
   }, [])
 
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=300, stale-while-revalidate=21600')
+  if (!teams.length) {
+    setResponseStatus(event, 503)
+  }
+  else if (teams.length === configuredPages.length) {
+    setResponseHeader(event, 'Cache-Control', 'public, max-age=300, stale-while-revalidate=21600')
+  }
 
   return buildClubPulseResponse({
     teams,

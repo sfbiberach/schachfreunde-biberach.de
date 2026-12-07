@@ -16,6 +16,7 @@ const props = defineProps<{
   training?: NextTraining | null
   today: string
   refreshing?: boolean
+  confirmedEmpty?: boolean
 }>()
 
 const calendarDateFormatter = new Intl.DateTimeFormat('de-DE', {
@@ -217,7 +218,7 @@ function formatTrainingDate(date: string) {
         variant="subtle"
         aria-label="Letztes Ergebnis"
         :ui="cardUi"
-        class="min-w-0 border-x border-transparent wrap-anywhere"
+        class="min-h-32 min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
@@ -269,22 +270,37 @@ function formatTrainingDate(date: string) {
       </UPageCard>
 
       <UPageCard
-        v-else
+        v-else-if="confirmedEmpty && !refreshing"
         to="/mannschaften"
         variant="subtle"
         aria-label="Mannschaften"
         :ui="cardUi"
-        class="min-w-0 border-x border-transparent wrap-anywhere"
+        class="min-h-32 min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-users-three-duotone" class="size-4 text-primary" aria-hidden="true" />
           Mannschaften
         </div>
         <p class="mt-3 font-semibold text-highlighted">
-          {{ pulse?.configuredTeams || 6 }} Teams im Spielbetrieb
+          {{ pulse?.configuredTeams }} Teams im Spielbetrieb
         </p>
         <p class="mt-1 text-sm text-muted">
           Erwachsene und Jugend
+        </p>
+      </UPageCard>
+
+      <UPageCard
+        v-else
+        variant="subtle"
+        :ui="cardUi"
+        class="min-h-32 min-w-0 border-x border-transparent"
+      >
+        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+          <UIcon name="i-ph-chart-line-up-duotone" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+          Letztes Ergebnis
+        </div>
+        <p role="status" class="mt-3 text-sm text-muted">
+          {{ refreshing ? 'Ergebnisse werden geladen …' : 'Ergebnisse derzeit nicht verfügbar.' }}
         </p>
       </UPageCard>
     </div>

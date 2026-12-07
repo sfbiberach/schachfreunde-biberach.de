@@ -40,13 +40,35 @@ const { data: currentContent } = await useAsyncData('landing-current-content', a
 })
 
 const {
-  data: pulse,
+  data: pulseResponse,
   status: pulseStatus,
   refresh: refreshPulse,
 } = await useFetch<ClubPulseResponse>('/api/club-pulse', {
   key: 'club-pulse',
   deep: false,
+  immediate: import.meta.server,
+  watch: false,
+  retry: 0,
+  cache: 'no-store',
 })
+
+const pulse = useState<ClubPulseResponse | null>('club-pulse-last-result', () => null)
+watch(pulseResponse, (response) => {
+  if (!response?.availableTeams) {
+    return
+  }
+
+  const previousResults = pulse.value?.recentMatches ?? []
+  const previousResult = previousResults[0]
+  const latestResult = response.recentMatches[0]
+  const isPartial = response.availableTeams < response.configuredTeams
+  pulse.value = {
+    ...response,
+    recentMatches: isPartial && previousResult && (!latestResult || latestResult.match.date < previousResult.match.date)
+      ? previousResults
+      : response.recentMatches,
+  }
+}, { immediate: true })
 
 const nextTournament = computed(() => currentContent.value?.tournaments
   .filter(tournament =>
@@ -87,7 +109,13 @@ const recentArticles = computed(() => {
     .slice(0, 4)
 })
 
-const pulseRefreshing = computed(() => pulseStatus.value === 'pending')
+const pulseRefreshStarted = ref(false)
+const pulseRefreshing = computed(() => !pulseRefreshStarted.value || pulseStatus.value === 'pending')
+const pulseConfirmedEmpty = computed(() => pulseStatus.value === 'success'
+  && !!pulseResponse.value?.availableTeams
+  && pulseResponse.value.availableTeams === pulseResponse.value.configuredTeams
+  && !pulseResponse.value.recentMatches.length)
+const pageScope = getCurrentScope()
 
 const calendarBuster = ref('')
 const calendarSrc = computed(() => calendarBuster.value
@@ -116,7 +144,13 @@ useEventListener(() => import.meta.client ? document : undefined, 'visibilitycha
 onMounted(() => {
   updateTrainingClockVisibility()
   calendarBuster.value = new Date().toISOString()
-  void refreshPulse()
+  onNuxtReady(() => {
+    if (pageScope?.active) {
+      const request = refreshPulse()
+      pulseRefreshStarted.value = true
+      void request
+    }
+  })
 })
 
 useSeoMeta({
@@ -164,6 +198,7 @@ function formatContentDate(date?: string | Date) {
         :tournament="tournamentHighlight"
         :training="nextTraining"
         :refreshing="pulseRefreshing"
+        :confirmed-empty="pulseConfirmedEmpty"
       />
       <Chessboard class="-z-10" />
       <template #bottom>
