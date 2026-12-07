@@ -16,7 +16,8 @@ main :is(h1, h2, h3, h4, h5, h6) {
   font-synthesis: none;
 }
 main :is(h1, h2)[data-slot="title"]:not(article *, li *) {
-  font-weight: 400;
+  font-weight: 600;
+  font-synthesis: weight;
   letter-spacing: -0.016em;
 }
 @media (width < 40rem) {
