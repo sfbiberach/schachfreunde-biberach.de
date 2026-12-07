@@ -1,6 +1,10 @@
 <script setup lang="ts">
 const route = useRoute()
-const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacity-30')
+const heroWashClasses = { overview: 'opacity-35', detail: 'opacity-25' } as const
+const heroBackgroundClass = computed(() => {
+  const wash = route.meta.heroWash
+  return wash === 'overview' || wash === 'detail' ? heroWashClasses[wash] : route.meta.heroBackground || 'opacity-30'
+})
 </script>
 
 <template>

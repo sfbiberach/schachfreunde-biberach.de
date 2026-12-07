@@ -4,8 +4,10 @@ import { useTimeoutFn } from '@vueuse/core'
 const props = defineProps<{
   body: HTMLElement | null
   title: string
+  description?: string
   url: string
   markdown?: string
+  article?: boolean
 }>()
 
 const toast = useToast()
@@ -26,8 +28,14 @@ async function copy(value: string, title: string) {
   }
 }
 
+function plainText() {
+  const body = props.body?.innerText.trim()
+  // Team profiles can consist entirely of their published title and introduction.
+  return body || props.description?.trim() || ''
+}
+
 async function copyPage() {
-  const text = props.body?.innerText.trim()
+  const text = plainText()
   if (text) {
     pageCopied.value = await copy([props.title, text, props.url].join('\n\n'), 'Seite kopiert')
     resetCopied()
@@ -35,7 +43,7 @@ async function copyPage() {
 }
 
 const formats = computed(() => [
-  { label: 'Artikeltext kopieren', icon: 'i-lucide-text', onSelect: () => copy(props.body?.innerText.trim() || '', 'Artikeltext kopiert') },
+  { label: props.article ? 'Artikeltext kopieren' : 'Seitentext kopieren', icon: 'i-lucide-text', onSelect: () => copy(plainText(), props.article ? 'Artikeltext kopiert' : 'Seitentext kopiert') },
   ...(props.markdown ? [{ label: 'Markdown kopieren', icon: 'i-lucide-file-code', onSelect: () => copy(props.markdown!, 'Markdown kopiert') }] : []),
 ])
 </script>
@@ -45,12 +53,12 @@ const formats = computed(() => [
     <UFieldGroup>
       <UButton
         label="Seite kopieren" :icon="pageCopied ? 'i-lucide-clipboard-check' : 'i-lucide-clipboard'" color="neutral" variant="soft" size="sm"
-        :ui="{ leadingIcon: 'size-3.5' }" :disabled="!body" @click="copyPage"
+        :ui="{ leadingIcon: 'size-3.5' }" :disabled="!(body || description)" @click="copyPage"
       />
       <UDropdownMenu :items="formats" :content="{ align: 'end' }">
         <UButton
           aria-label="Kopierformat auswählen" icon="i-lucide-chevron-down" color="neutral" variant="soft"
-          size="sm" square :ui="{ leadingIcon: 'size-3.5' }" class="border-l border-muted justify-center" :disabled="!body"
+          size="sm" square :ui="{ leadingIcon: 'size-3.5' }" class="border-l border-muted justify-center" :disabled="!(body || description)"
         />
       </UDropdownMenu>
     </UFieldGroup>

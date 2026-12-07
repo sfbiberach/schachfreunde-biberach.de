@@ -39,7 +39,7 @@ const { data: catalog } = await useAsyncData('blog-discovery', async () => {
     value: tournament.path.split('/').at(-1)!,
   })).filter(option => used.has(option.value))
   const authorMap = await resolveUserMap(articles.flatMap(article => article.authors || []), {}, appConfig.app.content.userCollection)
-  return { articles, options, authors: Object.fromEntries([...authorMap].map(([username, author]) => [username, withBlogAuthorAvatar(author)])) }
+  return { articles, options, authors: Object.fromEntries(authorMap) }
 })
 
 // Contextual article links may not connect every published report to the first Blog page.
@@ -98,11 +98,26 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
 
 <template>
   <div class="space-y-8">
-    <div class="flex items-baseline gap-2">
-      <h2 class="text-2xl font-semibold text-highlighted">
-        Beiträge
-      </h2>
-      <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-baseline gap-2">
+        <h2 class="text-2xl font-semibold text-highlighted">
+          Beiträge
+        </h2>
+        <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
+      </div>
+      <UTooltip text="RSS-Feed">
+        <UButton
+          to="/blog/rss.xml"
+          target="_blank"
+          external
+          color="neutral"
+          variant="ghost"
+          :size="filterStyle.size"
+          icon="i-lucide-rss"
+          aria-label="RSS-Feed"
+          square
+        />
+      </UTooltip>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
@@ -149,20 +164,7 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
             <UKbd aria-hidden="true" value="/" />
           </template>
         </UInput>
-        <div class="flex items-center gap-2">
-          <UTooltip text="RSS-Feed">
-            <UButton
-              to="/blog/rss.xml"
-              target="_blank"
-              external
-              color="neutral"
-              variant="ghost"
-              :size="filterStyle.size"
-              icon="i-lucide-rss"
-              aria-label="RSS-Feed"
-              square
-            />
-          </UTooltip>
+        <div class="flex size-7 shrink-0 items-center justify-center">
           <UTooltip v-if="category || tournament || search" text="Filter zurücksetzen">
             <UButton
               :size="filterStyle.size"
@@ -177,25 +179,7 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
         </div>
       </div>
     </div>
-    <UBlogPosts v-if="visible.length" orientation="horizontal" :ui="{ base: 'sm:grid sm:grid-cols-2 lg:grid-cols-3' }">
-      <UBlogPost
-        v-for="article in visible"
-        :key="article.path"
-        :to="article.path"
-        :title="article.title"
-        :description="article.description"
-        :authors="article.authors?.flatMap(username => catalog?.authors[username] ?? [])"
-        variant="subtle"
-        :ui="{ title: 'line-clamp-2', description: 'line-clamp-3' }"
-      >
-        <template v-if="article.category" #badge>
-          <span class="text-sm text-muted">{{ config.categories?.[article.category]?.label || article.category }}</span>
-        </template>
-        <template #date>
-          <HArticleGridDate :article="article" />
-        </template>
-      </UBlogPost>
-    </UBlogPosts>
+    <BlogPostsGrid v-if="visible.length" :articles="visible" :authors="catalog?.authors" />
     <p v-else role="status" class="py-12 text-center text-muted">
       {{ config.list?.noResultsMessage }}
     </p>

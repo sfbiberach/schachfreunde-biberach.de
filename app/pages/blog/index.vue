@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  heroBackground: 'opacity-30',
+  heroWash: 'overview',
 })
 
 const { data: pageData } = await usePageContent({

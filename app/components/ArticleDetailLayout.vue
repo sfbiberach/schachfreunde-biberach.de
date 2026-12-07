@@ -3,7 +3,7 @@ import type { Collections } from '@nuxt/content'
 import type { BreadcrumbItem, ButtonProps, DropdownMenuItem } from '@nuxt/ui'
 
 type DetailCollection = 'article' | 'team' | 'tournament'
-const props = defineProps<{ page: Collections[DetailCollection], collection: DetailCollection }>()
+const props = defineProps<{ page: Collections[DetailCollection], collection: DetailCollection, copyBody: HTMLElement | null }>()
 const slots = useSlots()
 const { config, has } = useVariant(toRef(props, 'collection'))
 const hasHeader = has('header')
@@ -11,10 +11,11 @@ const hasBackButton = has('backButton')
 const hasSeparator = has('separator')
 const hasSurround = has('surround')
 const hasToc = has('toc')
-const hasCopyButton = has('copyButton')
 const isBlog = computed(() => props.collection === 'article')
 const showToc = computed(() => hasToc.value && props.page.toc !== false && !!props.page.body?.toc?.links?.length)
 const appConfig = useAppConfig()
+const canonicalUrl = computed(() => new URL(props.page.path, appConfig.app.publicOrigin).href)
+const markdown = computed(() => 'markdownSource' in props.page && typeof props.page.markdownSource === 'string' ? props.page.markdownSource : undefined)
 const reportLink = computed(() => {
   const url = new URL(`https://github.com/${appConfig.app.meta.github.repo}/issues/new`)
   url.searchParams.set('title', `Fehler im Beitrag: ${props.page.title}`)
@@ -105,7 +106,9 @@ const backLink = computed(() => {
       </template>
       <HArticleHeaderBody :page="headerBody" :collection="collection">
         <slot name="authors" />
-        <slot name="header" />
+        <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+          <DetailCopyActions :body="copyBody" :title="page.title" :description="page.description" :url="canonicalUrl" :markdown="markdown" :article="isBlog" />
+        </div>
       </HArticleHeaderBody>
     </UPageHeader>
 
@@ -113,25 +116,17 @@ const backLink = computed(() => {
       <UPageBody class="space-y-0 pb-20">
         <slot />
 
-        <footer v-if="hasBackButton || hasSeparator || (!isBlog && hasCopyButton)" class="mt-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-6 max-sm:flex-col max-sm:items-start">
+        <footer v-if="hasBackButton || hasSeparator" class="mt-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-6 max-sm:flex-col max-sm:items-start">
           <HBackButton v-if="hasBackButton && backLink" v-bind="backLink" />
-          <div v-if="hasSeparator || (!isBlog && hasCopyButton)" class="hidden flex-wrap items-center gap-1 text-sm text-muted sm:flex">
-            <HCopyButton v-if="!isBlog && hasCopyButton" v-bind="config.copyButton" />
+          <div v-if="hasSeparator" class="hidden flex-wrap items-center gap-1 text-sm text-muted sm:flex">
             <HSeparatorButtons
               :stem="page.stem" :extension="page.extension"
               :buttons="config.separator?.buttons?.filter(button => hasSeparator && (!isBlog || button.action === 'github-edit')).map(button => ({ ...button, size: 'sm', class: 'px-1.5' }))"
             />
             <UButton v-if="isBlog && hasSeparator" :to="reportLink" target="_blank" label="Fehler melden" icon="i-ph-warning-circle" color="neutral" variant="link" size="sm" class="px-1.5" />
           </div>
-          <div v-if="mobileActions.length || (!isBlog && hasCopyButton)" class="flex flex-wrap items-center gap-2 sm:hidden">
-            <HCopyButton
-              v-if="!isBlog && hasCopyButton"
-              v-bind="config.copyButton"
-              label="Link kopieren"
-              size="sm"
-              class="min-h-9"
-            />
-            <UDropdownMenu v-if="mobileActions.length" :items="mobileActions" :content="{ align: 'start' }">
+          <div v-if="mobileActions.length" class="flex flex-wrap items-center gap-2 sm:hidden">
+            <UDropdownMenu :items="mobileActions" :content="{ align: 'start' }">
               <UButton
                 type="button"
                 label="Weitere Aktionen"

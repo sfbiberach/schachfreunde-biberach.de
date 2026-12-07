@@ -2,6 +2,8 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { articleReadingProgressKey, estimateArticleReadingMinutes } from '~/utils/articleReadingTime'
 
+definePageMeta({ heroWash: 'detail' })
+
 const route = useRoute()
 const { data: page } = await useAsyncData(
   () => `published-article:${route.path}`,
@@ -55,8 +57,6 @@ const { data: articleSeries } = await useAsyncData(
   { deep: false },
 )
 
-const publicOrigin = useAppConfig().app.publicOrigin
-const canonicalUrl = computed(() => new URL(route.path, publicOrigin).href)
 const tournamentLink = computed(() => tournament.value?.path)
 const tournamentTitle = computed(() => tournament.value?.title)
 const seriesItems = computed<DropdownMenuItem[]>(() => (articleSeries.value ?? []).map(entry => ({
@@ -82,7 +82,7 @@ provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinute
 </script>
 
 <template>
-  <ArticleDetailLayout v-if="page" :page="page" collection="article">
+  <ArticleDetailLayout v-if="page" :page="page" collection="article" :copy-body="articleBody">
     <div ref="articleBody" class="blog-reading-body">
       <ContentRenderer :value="page" />
     </div>
@@ -94,17 +94,6 @@ provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinute
         v-bind="author"
       />
     </template>
-    <template #header>
-      <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-        <BlogArticleActions
-          :body="articleBody"
-          :title="page.title ?? ''"
-          :url="canonicalUrl"
-          :markdown="page.markdownSource"
-        />
-      </div>
-    </template>
-
     <template #metadata>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted max-sm:flex-col max-sm:items-start">
         <div v-if="page.category || tournamentLink" class="flex min-w-0 max-w-full items-center gap-2 sm:contents">

@@ -5,7 +5,7 @@ import { isLeagueSnapshotStale } from '#shared/constants/league'
 const LEAGUE_REFRESH_DELAYS_MS = [1_000, 2_000, 4_000] as const
 
 definePageMeta({
-  heroBackground: 'opacity-50',
+  heroWash: 'detail',
 })
 
 const route = useRoute()
@@ -102,11 +102,14 @@ onScopeDispose(() => {
   stopLeagueWatcher?.()
   refreshController?.abort()
 })
+const copyBody = useTemplateRef<HTMLElement>('copyBody')
 </script>
 
 <template>
-  <ArticleDetailLayout v-if="page" :page="page" collection="team">
-    <ContentRenderer v-if="page" :value="page" />
+  <ArticleDetailLayout v-if="page" :page="page" collection="team" :copy-body="copyBody">
+    <div ref="copyBody">
+      <ContentRenderer :value="page" />
+    </div>
 
     <div v-if="(leagueStatus === 'idle' || leagueStatus === 'pending') && !league && page?.league" class="not-prose mt-12 space-y-4" aria-label="Mannschaftsdaten werden geladen">
       <USkeleton class="h-8 w-48" />
