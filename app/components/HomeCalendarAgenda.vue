@@ -243,41 +243,28 @@ const months = computed(() => {
       :ui="{
         overlay: 'bg-black/70 backdrop-blur-sm',
         content: 'max-w-md divide-y-0',
-        header: 'min-h-0 items-start gap-3 px-4 pt-4 pb-2 sm:px-6',
-        wrapper: 'min-w-0 flex-1 pt-1',
+        header: 'min-h-0 px-4 pe-16 pt-4 pb-2 sm:px-6 sm:pe-16',
+        wrapper: 'min-w-0 flex-1',
         title: 'font-sans! text-base leading-6 wrap-anywhere',
         body: 'min-h-0 px-4 py-2 sm:px-6',
         footer: 'shrink-0 px-4 pt-2 pb-4 sm:px-6',
       }"
       @update:open="closeDetails"
     >
-      <template #close>
-        <UButton
-          aria-label="Termindetails schließen"
-          color="neutral"
-          variant="ghost"
-          square
-          class="size-11 shrink-0 items-start justify-center p-0"
-        >
-          <span class="mt-1 flex h-6 items-center" aria-hidden="true">
-            <UIcon name="i-lucide-x" class="size-5" />
-          </span>
-        </UButton>
-      </template>
       <template #body>
         <div v-if="selected" class="space-y-3 text-sm wrap-anywhere text-toned">
           <dl class="space-y-3">
             <div>
-              <dt class="text-xs font-medium text-muted">
+              <dt class="sr-only">
                 Datum und Uhrzeit
               </dt>
-              <dd class="mt-0.5">
-                <time :datetime="selected.start" class="block">{{ detailDate }}</time>
+              <dd>
+                <time :datetime="selected.start" class="block font-semibold text-highlighted">{{ detailDate }}</time>
                 <span class="block tabular-nums">{{ detailTime }}</span>
               </dd>
             </div>
             <div v-if="selected.location">
-              <dt class="text-xs font-medium text-muted">
+              <dt class="text-xs font-semibold text-muted">
                 Ort
               </dt>
               <dd class="mt-0.5">
@@ -291,17 +278,16 @@ const months = computed(() => {
         </div>
       </template>
       <template #footer>
-        <UButton
+        <ULink
           :to="selected?.eventUrl ?? HOME_CALENDAR_EMBED"
-          :label="selected?.eventUrl ? 'Termin in Google Kalender öffnen' : 'Vereinskalender in Google öffnen'"
-          color="neutral"
-          variant="link"
-          class="min-h-11 whitespace-normal text-left"
+          class="rounded-sm text-sm text-toned underline decoration-muted underline-offset-4 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
           external
-          trailing-icon="i-lucide-external-link"
           target="_blank"
           rel="noopener noreferrer"
-        />
+        >
+          {{ selected?.eventUrl ? 'Termin in Google Kalender öffnen' : 'Vereinskalender in Google öffnen' }}
+          <UIcon name="i-lucide-external-link" aria-hidden="true" class="ms-0.5 inline-block size-3.5 align-text-bottom" />
+        </ULink>
       </template>
     </UModal>
   </div>
