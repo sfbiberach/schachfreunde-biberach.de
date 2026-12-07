@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ClubPulseResponse, ClubPulseTeamMatch } from '~~/shared/types/clubPulse'
 import type { NextTraining } from '~~/shared/types/training'
-import { NuxtLink } from '#components'
 
 interface TournamentHighlight {
   title: string
@@ -34,10 +33,7 @@ const trainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
 
 const recentMatch = computed(() => props.pulse?.recentMatches[0])
 const upcomingMatch = computed(() => props.pulse?.upcomingMatches[0])
-const smallCardUi = computed(() => ({
-  // The training-only highlight already uses p-5 at every width.
-  container: props.tournament || upcomingMatch.value ? 'block p-4 sm:p-5 lg:block' : 'block p-5 sm:p-5 lg:block',
-}))
+const cardUi = { container: 'block sm:p-4 lg:block' }
 
 const outcome = computed(() => {
   if (!recentMatch.value) {
@@ -120,10 +116,13 @@ function formatTrainingDate(date: string) {
       </p>
     </header>
 
-    <NuxtLink
+    <UPageCard
       v-if="tournament"
       :to="tournament.path"
-      class="group mt-6 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 p-4 transition hover:border-primary/40 hover:bg-primary/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:mt-8 sm:p-5"
+      :aria-label="tournament.title"
+      variant="ghost"
+      :ui="cardUi"
+      class="group mt-6 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary sm:mt-8"
     >
       <div class="flex items-center justify-between gap-2">
         <span class="min-w-0 text-xs font-semibold uppercase tracking-wide text-primary sm:tracking-widest">Nächstes Highlight</span>
@@ -144,12 +143,15 @@ function formatTrainingDate(date: string) {
         Mehr erfahren
         <UIcon name="i-ph-arrow-right" class="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
       </span>
-    </NuxtLink>
+    </UPageCard>
 
-    <NuxtLink
+    <UPageCard
       v-else-if="upcomingMatch"
       :to="upcomingMatch.team.path"
-      class="group mt-6 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 p-4 transition hover:border-primary/40 hover:bg-primary/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:mt-8 sm:p-5"
+      :aria-label="upcomingMatch.team.title"
+      variant="ghost"
+      :ui="cardUi"
+      class="group mt-6 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary sm:mt-8"
     >
       <div class="flex items-center justify-between gap-2">
         <span class="min-w-0 text-xs font-semibold uppercase tracking-wide text-primary sm:tracking-widest">Nächster Mannschaftskampf</span>
@@ -167,9 +169,9 @@ function formatTrainingDate(date: string) {
         Zur Mannschaft
         <UIcon name="i-ph-arrow-right" class="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
       </span>
-    </NuxtLink>
+    </UPageCard>
 
-    <div v-else class="mt-8 rounded-xl border border-primary/20 bg-primary/8 p-5">
+    <UPageCard v-else variant="ghost" :ui="cardUi" class="mt-8 rounded-xl border border-primary/20 bg-primary/8">
       <span class="text-xs font-semibold uppercase tracking-widest text-primary">Nächster Trainingsabend</span>
       <h2 class="mt-5 text-2xl font-bold text-highlighted sm:text-3xl">
         {{ training ? formatTrainingDate(training.date) : 'Freitag ist Schachabend.' }}
@@ -183,21 +185,21 @@ function formatTrainingDate(date: string) {
       <UButton to="/#training" color="neutral" variant="link" trailing-icon="i-ph-arrow-right" class="mt-4 px-0">
         Termine & Trainingszeiten
       </UButton>
-    </div>
+    </UPageCard>
 
     <div class="mt-4 grid min-w-0 gap-4 @[32rem]/club-pulse:grid-cols-2 @[32rem]/club-pulse:gap-3">
       <UPageCard
         to="/#training"
         variant="subtle"
         aria-label="Nächstes Training"
-        :ui="smallCardUi"
+        :ui="cardUi"
         class="min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-clock-duotone" class="size-4 text-primary" aria-hidden="true" />
           Nächstes Training
         </div>
-        <p class="mt-1 font-semibold text-highlighted">
+        <p class="mt-3 font-semibold text-highlighted">
           {{ training ? formatTrainingDate(training.date) : 'Freitag' }}
         </p>
         <p class="mt-1 text-sm text-muted">
@@ -213,7 +215,7 @@ function formatTrainingDate(date: string) {
         :to="recentMatch.team.path"
         variant="subtle"
         aria-label="Letztes Ergebnis"
-        :ui="smallCardUi"
+        :ui="cardUi"
         class="min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center justify-between gap-2">
@@ -225,7 +227,7 @@ function formatTrainingDate(date: string) {
             {{ outcomeLabel }}
           </UBadge>
         </div>
-        <div class="mt-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm font-semibold text-highlighted">
+        <div class="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm font-semibold text-highlighted">
           <p>{{ recentMatch.team.title }}</p>
           <strong class="tabular-nums whitespace-nowrap">{{ recentMatch.match.result }}</strong>
         </div>
@@ -239,14 +241,14 @@ function formatTrainingDate(date: string) {
         to="/mannschaften"
         variant="subtle"
         aria-label="Mannschaften"
-        :ui="smallCardUi"
+        :ui="cardUi"
         class="min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-users-three-duotone" class="size-4 text-primary" aria-hidden="true" />
           Mannschaften
         </div>
-        <p class="mt-1 font-semibold text-highlighted">
+        <p class="mt-3 font-semibold text-highlighted">
           {{ pulse?.configuredTeams || 6 }} Teams im Spielbetrieb
         </p>
         <p class="mt-1 text-sm text-muted">

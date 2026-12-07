@@ -27,7 +27,11 @@ const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacit
     </template>
   </HSiteHeader>
 
-  <div aria-hidden="true" class="h-px bg-linear-to-r from-transparent via-primary/40 to-transparent" />
+  <div
+    aria-hidden="true"
+    class="bg-linear-to-r from-transparent to-transparent"
+    :class="route.path === '/' ? 'h-0.5 via-primary/50' : 'h-px via-primary/40'"
+  />
 
   <HeroBackground
     class="absolute w-full top-0 transition-all text-primary shrink-0 duration-400"

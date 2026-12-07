@@ -72,7 +72,7 @@ function getCellSaturation(rowIndex: number, colIndex: number) {
   --pattern-size: calc(200cqw / var(--board-columns));
   background: conic-gradient(var(--soft-dark) 25%, var(--soft-light) 0 50%, var(--soft-dark) 0 75%, var(--soft-light) 0);
   background-size: var(--pattern-size) var(--pattern-size);
-  filter: blur(6px);
+  filter: blur(5px);
   mask-image: radial-gradient(ellipse 73% 310px at 42% 225px, #000a 8%, #0006 48%, transparent 100%);
 }
 
