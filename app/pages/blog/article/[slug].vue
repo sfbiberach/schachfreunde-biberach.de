@@ -87,7 +87,7 @@ provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinute
       <ContentRenderer :value="page" />
     </div>
 
-    <template #authors>
+    <template v-if="authors?.length" #authors>
       <UUser
         v-for="(author, index) in authors"
         :key="index"

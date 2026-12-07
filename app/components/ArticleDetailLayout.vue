@@ -4,7 +4,6 @@ import type { BreadcrumbItem, ButtonProps, DropdownMenuItem } from '@nuxt/ui'
 
 type DetailCollection = 'article' | 'team' | 'tournament'
 const props = defineProps<{ page: Collections[DetailCollection], collection: DetailCollection, copyBody: HTMLElement | null }>()
-const slots = useSlots()
 const { config, has } = useVariant(toRef(props, 'collection'))
 const hasHeader = has('header')
 const hasBackButton = has('backButton')
@@ -45,28 +44,30 @@ const mobileActions = computed<DropdownMenuItem[]>(() => {
 })
 // The content schema widens the Nuxt UI button enums in generated collection types.
 const contentLinks = computed(() => 'links' in props.page ? props.page.links as ButtonProps[] | undefined : undefined)
-const header = computed(() => {
-  const resolved = resolvePageHeader(props.page)
-  if (!resolved || isBlog.value) {
-    return resolved
+const header = computed(() => resolvePageHeader(props.page))
+const secondaryLinks = computed(() => {
+  if (isBlog.value) {
+    return header.value?.links ?? []
   }
 
-  return {
-    ...resolved,
-    links: [...resolved.links ?? [], ...contentLinks.value ?? []].map(link => ({
-      ...link,
-      size: link.size ?? 'sm',
-      ...(link.color === 'primary'
-        ? {}
-        : { color: 'neutral' as const, variant: 'soft' as const }),
-    })),
-  }
+  return [...header.value?.links ?? [], ...contentLinks.value ?? []].map(link => ({
+    ...link,
+    size: link.size ?? 'sm',
+    ...(link.color === 'primary'
+      ? {}
+      : { color: 'neutral' as const, variant: 'soft' as const }),
+  }))
 })
 const headerBody = computed(() => ({
   ...props.page,
-  ...(slots.authors ? { authors: undefined } : {}),
+  ...(isBlog.value ? { authors: undefined } : {}),
   links: isBlog.value ? contentLinks.value : undefined,
 }))
+const hasLinks = has('links')
+const showHeaderBody = computed(() => !!(
+  secondaryLinks.value.length
+  || (hasLinks.value && headerBody.value.links?.length)
+))
 
 const breadcrumbsBase = computed(() => (config.value.breadcrumbs ?? []) as BreadcrumbItem[])
 const parentBreadcrumb = computed(() => breadcrumbsBase.value.at(-1))
@@ -121,11 +122,12 @@ const backLink = computed(() => {
           <HArticleHeadlineMeta :page="page" :collection="collection" />
         </slot>
       </template>
-      <HArticleHeaderBody :page="headerBody" :collection="collection">
+      <template #links>
+        <DetailCopyActions :body="copyBody" :title="page.title" :description="page.description" :url="canonicalUrl" :markdown="markdown" :article="isBlog" />
+      </template>
+      <HArticleHeaderBody v-if="showHeaderBody || $slots.authors" :page="headerBody" :collection="collection">
         <slot name="authors" />
-        <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-          <DetailCopyActions :body="copyBody" :title="page.title" :description="page.description" :url="canonicalUrl" :markdown="markdown" :article="isBlog" />
-        </div>
+        <UButton v-for="(link, index) in secondaryLinks" :key="index" color="neutral" variant="outline" v-bind="link" />
       </HArticleHeaderBody>
     </UPageHeader>
 
