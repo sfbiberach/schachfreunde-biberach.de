@@ -181,7 +181,7 @@ function formatTrainingDate(date: string) {
       </UButton>
     </div>
 
-    <div class="mt-4 grid min-w-0 gap-1 sm:grid-cols-2 sm:gap-3">
+    <div class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-3">
       <UCard
         to="/#training"
         variant="subtle"
