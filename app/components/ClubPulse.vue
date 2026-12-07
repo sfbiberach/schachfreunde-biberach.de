@@ -100,7 +100,7 @@ function formatTrainingDate(date: string) {
 
 <template>
   <section
-    class="club-pulse relative isolate min-h-116 overflow-hidden rounded-2xl border border-default p-4 shadow-2xl shadow-primary-950/10 sm:p-7"
+    class="club-pulse @container/club-pulse relative isolate min-h-116 overflow-hidden rounded-2xl border border-default p-4 shadow-2xl shadow-primary-950/10 sm:p-7"
     aria-labelledby="club-pulse-title"
     :aria-busy="refreshing"
   >
@@ -185,7 +185,7 @@ function formatTrainingDate(date: string) {
       </UButton>
     </div>
 
-    <div class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-3">
+    <div class="mt-4 grid min-w-0 gap-4 @[32rem]/club-pulse:grid-cols-2 @[32rem]/club-pulse:gap-3">
       <UPageCard
         to="/#training"
         variant="subtle"
@@ -225,13 +225,13 @@ function formatTrainingDate(date: string) {
             {{ outcomeLabel }}
           </UBadge>
         </div>
-        <p class="mt-1 text-sm font-semibold text-highlighted">
-          {{ recentMatch.team.title }}
-        </p>
-        <div class="mt-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm text-muted">
-          <span class="min-w-0">{{ formatFixture(recentMatch) }}</span>
-          <strong class="shrink-0 text-highlighted">{{ recentMatch.match.result }}</strong>
+        <div class="mt-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm font-semibold text-highlighted">
+          <p>{{ recentMatch.team.title }}</p>
+          <strong class="tabular-nums whitespace-nowrap">{{ recentMatch.match.result }}</strong>
         </div>
+        <p class="mt-1 text-sm text-muted">
+          {{ formatFixture(recentMatch) }}
+        </p>
       </UPageCard>
 
       <UPageCard
