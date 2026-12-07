@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui'
 import { useTimeoutFn } from '@vueuse/core'
 
 const props = defineProps<{
@@ -44,15 +45,26 @@ async function copyPage() {
 }
 
 const copyLink = () => copy(props.url, 'Link in die Zwischenablage kopiert')
-const formats = computed(() => [
-  { label: props.article ? 'Artikeltext kopieren' : 'Seitentext kopieren', icon: 'i-lucide-text', onSelect: () => copy(plainText(), props.article ? 'Artikeltext kopiert' : 'Seitentext kopiert') },
-  ...(props.markdown ? [{ label: 'Markdown kopieren', icon: 'i-lucide-file-code', onSelect: () => copy(props.markdown!, 'Markdown kopiert') }] : []),
-])
-const actions = computed(() => [
-  { label: 'Seite kopieren', icon: 'i-lucide-clipboard', disabled: !(props.body || props.description), onSelect: copyPage },
-  { label: 'Link kopieren', icon: 'i-lucide-link', onSelect: copyLink },
-  ...formats.value,
-])
+const textFormat = computed(() => ({
+  label: props.article ? 'Artikeltext kopieren' : 'Seitentext kopieren',
+  icon: 'i-lucide-text',
+  onSelect: () => copy(plainText(), props.article ? 'Artikeltext kopiert' : 'Seitentext kopiert'),
+}))
+const markdownFormats = computed(() => props.markdown
+  ? [{ label: 'Markdown kopieren', icon: 'i-lucide-file-code', onSelect: () => copy(props.markdown!, 'Markdown kopiert') }]
+  : [])
+const formats = computed(() => [textFormat.value, ...markdownFormats.value])
+const actions = computed(() => {
+  const content: DropdownMenuItem[] = [...markdownFormats.value]
+  if (plainText()) {
+    content.unshift(
+      { label: 'Titel, Text und Link kopieren', icon: 'i-lucide-clipboard', onSelect: copyPage },
+      textFormat.value,
+    )
+  }
+  const link = [{ label: 'Link kopieren', icon: 'i-lucide-link', onSelect: copyLink }]
+  return content.length ? [link, content] : [link]
+})
 </script>
 
 <template>

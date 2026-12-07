@@ -9,16 +9,16 @@ const { data: page } = await usePageContent({
 })
 
 const { data: tournaments } = await useAsyncData('tournament-directory', () =>
-  queryCollection('tournament').where('published', '=', true).select('path', 'title', 'description', 'date', 'dateEnd', 'location').order('date', 'DESC').order('path', 'ASC').all())
+  queryCollection('tournament').where('published', '=', true).select('path', 'title', 'description', 'date', 'dateEnd').order('date', 'DESC').order('path', 'ASC').all())
 
 const today = useState('tournament-directory-date', getBerlinDateKey)
 onMounted(() => {
   today.value = getBerlinDateKey()
 })
-const highlighted = computed(() => findNextTournament(tournaments.value ?? [], today.value))
+const nextTournament = computed(() => findNextTournament(tournaments.value ?? [], today.value))
 const directory = computed(() => {
   const entries = tournaments.value ?? []
-  const next = highlighted.value
+  const next = nextTournament.value
   return next ? [next, ...entries.filter(tournament => tournament.path !== next.path)] : entries
 })
 
@@ -51,11 +51,10 @@ const header = computed(() => resolvePageHeader(page.value))
                 container: 'gap-y-1 p-4 sm:p-5',
               }"
             >
-              <template v-if="tournament.date || tournament.location?.name" #header>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                  <UBadge v-if="tournament.path === highlighted?.path" label="Als Nächstes" color="neutral" variant="subtle" size="sm" />
-                  <HArticleGridDate v-if="tournament.date" :article="tournament" />
-                  <span v-if="tournament.location?.name">{{ tournament.location.name }}</span>
+              <template v-if="tournament.date" #header>
+                <div class="flex items-start gap-2 text-sm text-muted wrap-anywhere">
+                  <UIcon name="i-lucide-calendar" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <HArticleGridDate :article="tournament" />
                 </div>
               </template>
             </UPageCard>
