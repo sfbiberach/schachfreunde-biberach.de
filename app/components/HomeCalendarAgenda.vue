@@ -253,13 +253,16 @@ const months = computed(() => {
     >
       <template #close>
         <UButton
-          icon="i-lucide-x"
           aria-label="Termindetails schließen"
           color="neutral"
           variant="ghost"
           square
-          class="size-11 shrink-0 justify-center"
-        />
+          class="size-11 shrink-0 items-start justify-center p-0"
+        >
+          <span class="mt-1 flex h-6 items-center" aria-hidden="true">
+            <UIcon name="i-lucide-x" class="size-5" />
+          </span>
+        </UButton>
       </template>
       <template #body>
         <div v-if="selected" class="space-y-3 text-sm wrap-anywhere text-toned">
