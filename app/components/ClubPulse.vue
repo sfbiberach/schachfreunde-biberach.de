@@ -34,6 +34,10 @@ const trainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
 
 const recentMatch = computed(() => props.pulse?.recentMatches[0])
 const upcomingMatch = computed(() => props.pulse?.upcomingMatches[0])
+const smallCardUi = computed(() => ({
+  // The training-only highlight already uses p-5 at every width.
+  container: `block lg:block ${props.tournament || upcomingMatch.value ? 'px-4' : 'px-5'} sm:px-5`,
+}))
 
 const outcome = computed(() => {
   if (!recentMatch.value) {
@@ -182,11 +186,12 @@ function formatTrainingDate(date: string) {
     </div>
 
     <div class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-3">
-      <UCard
+      <UPageCard
         to="/#training"
         variant="subtle"
-        :as="NuxtLink"
-        class="min-w-0"
+        aria-label="Nächstes Training"
+        :ui="smallCardUi"
+        class="min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-clock-duotone" class="size-4 text-primary" aria-hidden="true" />
@@ -201,14 +206,15 @@ function formatTrainingDate(date: string) {
         <p v-if="training?.notice" class="mt-2 text-xs font-medium text-primary">
           {{ training.notice }}
         </p>
-      </UCard>
+      </UPageCard>
 
-      <UCard
+      <UPageCard
         v-if="recentMatch"
         :to="recentMatch.team.path"
         variant="subtle"
-        :as="NuxtLink"
-        class="min-w-0"
+        aria-label="Letztes Ergebnis"
+        :ui="smallCardUi"
+        class="min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
@@ -226,14 +232,15 @@ function formatTrainingDate(date: string) {
           <span class="min-w-0">{{ formatFixture(recentMatch) }}</span>
           <strong class="shrink-0 text-highlighted">{{ recentMatch.match.result }}</strong>
         </div>
-      </UCard>
+      </UPageCard>
 
-      <UCard
+      <UPageCard
         v-else
         to="/mannschaften"
         variant="subtle"
-        :as="NuxtLink"
-        class="min-w-0"
+        aria-label="Mannschaften"
+        :ui="smallCardUi"
+        class="min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-users-three-duotone" class="size-4 text-primary" aria-hidden="true" />
@@ -245,7 +252,7 @@ function formatTrainingDate(date: string) {
         <p class="mt-1 text-sm text-muted">
           Erwachsene und Jugend
         </p>
-      </UCard>
+      </UPageCard>
     </div>
   </section>
 </template>
