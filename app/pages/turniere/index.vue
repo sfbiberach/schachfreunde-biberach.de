@@ -38,7 +38,7 @@ const header = computed(() => resolvePageHeader(page.value))
 
     <UContainer v-if="page">
       <UPageBody>
-        <UPageGrid v-if="directory.length" as="ul" class="gap-3" aria-label="Turniere">
+        <UPageGrid v-if="directory.length" as="ul" class="lg:gap-y-16" aria-label="Turniere">
           <li v-for="tournament in directory" :key="tournament.path" class="min-w-0">
             <UPageCard
               class="h-full"

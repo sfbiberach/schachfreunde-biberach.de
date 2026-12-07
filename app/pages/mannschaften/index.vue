@@ -40,7 +40,7 @@ const header = computed(() => resolvePageHeader(page.value))
           <h2 class="mb-4 text-2xl font-semibold text-highlighted">
             {{ group.label }}
           </h2>
-          <ul class="grid gap-3 sm:grid-cols-2">
+          <UPageGrid as="ul" class="lg:gap-y-16">
             <li v-for="team in group.entries" :key="team.path" class="min-w-0">
               <UPageCard
                 :to="team.path"
@@ -57,7 +57,7 @@ const header = computed(() => resolvePageHeader(page.value))
                 </template>
               </UPageCard>
             </li>
-          </ul>
+          </UPageGrid>
         </section>
       </UPageBody>
     </UContainer>
