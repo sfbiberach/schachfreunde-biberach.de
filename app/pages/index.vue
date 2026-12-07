@@ -89,9 +89,7 @@ const recentArticles = computed(() => {
 
 const pulseRefreshing = computed(() => pulseStatus.value === 'pending')
 
-const route = useRoute()
 const calendarPreviewHost = ref(false)
-const calendarPreviewEnabled = computed(() => calendarPreviewHost.value && route.query.vereinskalender === 'vorschau')
 const calendarBuster = ref('')
 const calendarSrc = computed(() => calendarBuster.value
   ? `${HOME_CALENDAR_EMBED}&cachebust=${encodeURIComponent(calendarBuster.value)}`
@@ -234,15 +232,22 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <HomeCalendarPreview :enabled="calendarPreviewEnabled" :today="today">
+      <ClientOnly>
+        <HomeCalendarPreview v-if="calendarPreviewHost" :today="today" />
         <iframe
+          v-else
           title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
           class="min-h-112 w-full rounded-xl border-0 bg-transparent"
           scrolling="yes"
           loading="lazy"
           :src="calendarSrc"
         />
-      </HomeCalendarPreview>
+        <template #fallback>
+          <noscript>
+            <a :href="HOME_CALENDAR_EMBED" class="text-sm text-primary underline">Vereinskalender in Google öffnen</a>
+          </noscript>
+        </template>
+      </ClientOnly>
     </UPageSection>
 
     <USeparator />

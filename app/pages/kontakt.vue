@@ -200,17 +200,19 @@ function copyEmail(email: string) {
           tabindex="-1"
           class="min-w-0 scroll-mt-24 rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
         >
+          <USeparator class="mb-6 sm:mb-8" />
           <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
             Training & Anfahrt
           </h2>
-          <div class="grid gap-5 text-sm leading-6 text-muted md:grid-cols-2 md:gap-8">
+          <div class="grid gap-5 text-sm leading-6 text-muted md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-4">
             <section aria-labelledby="kontakt-training">
               <h3 id="kontakt-training" class="mb-2 text-base font-semibold text-highlighted">
                 Training
               </h3>
               <ContactTrainingTimes />
             </section>
-            <section aria-labelledby="kontakt-spiellokal" class="border-t border-default pt-4 md:border-s md:border-t-0 md:ps-6 md:pt-0">
+            <USeparator orientation="vertical" aria-hidden="true" class="hidden md:flex" />
+            <section aria-labelledby="kontakt-spiellokal" class="border-t border-default pt-4 md:border-t-0 md:pt-0">
               <h3 id="kontakt-spiellokal" class="mb-2 text-base font-semibold text-highlighted">
                 Spiellokal
               </h3>

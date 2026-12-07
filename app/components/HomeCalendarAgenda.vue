@@ -280,7 +280,7 @@ const months = computed(() => {
       <template #footer>
         <ULink
           :to="selected?.eventUrl ?? HOME_CALENDAR_EMBED"
-          class="rounded-sm text-sm text-toned underline decoration-muted underline-offset-4 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
+          class="rounded-sm text-sm text-toned decoration-muted underline-offset-4 hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
           external
           target="_blank"
           rel="noopener noreferrer"

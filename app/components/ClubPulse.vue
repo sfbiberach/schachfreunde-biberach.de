@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ClubPulseResponse, ClubPulseTeamMatch } from '~~/shared/types/clubPulse'
 import type { NextTraining } from '~~/shared/types/training'
+import { NuxtLink } from '#components'
 
 interface TournamentHighlight {
   title: string
@@ -181,9 +182,11 @@ function formatTrainingDate(date: string) {
     </div>
 
     <div class="mt-4 grid min-w-0 gap-1 sm:grid-cols-2 sm:gap-3">
-      <NuxtLink
+      <UCard
         to="/#training"
-        class="block min-w-0 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
+        variant="subtle"
+        :as="NuxtLink"
+        class="min-w-0"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-clock-duotone" class="size-4 text-primary" aria-hidden="true" />
@@ -198,12 +201,14 @@ function formatTrainingDate(date: string) {
         <p v-if="training?.notice" class="mt-2 text-xs font-medium text-primary">
           {{ training.notice }}
         </p>
-      </NuxtLink>
+      </UCard>
 
-      <NuxtLink
+      <UCard
         v-if="recentMatch"
         :to="recentMatch.team.path"
-        class="block min-w-0 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
+        variant="subtle"
+        :as="NuxtLink"
+        class="min-w-0"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
@@ -221,12 +226,14 @@ function formatTrainingDate(date: string) {
           <span class="min-w-0">{{ formatFixture(recentMatch) }}</span>
           <strong class="shrink-0 text-highlighted">{{ recentMatch.match.result }}</strong>
         </div>
-      </NuxtLink>
+      </UCard>
 
-      <NuxtLink
+      <UCard
         v-else
         to="/mannschaften"
-        class="block min-w-0 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
+        variant="subtle"
+        :as="NuxtLink"
+        class="min-w-0"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-users-three-duotone" class="size-4 text-primary" aria-hidden="true" />
@@ -238,7 +245,7 @@ function formatTrainingDate(date: string) {
         <p class="mt-1 text-sm text-muted">
           Erwachsene und Jugend
         </p>
-      </NuxtLink>
+      </UCard>
     </div>
   </section>
 </template>

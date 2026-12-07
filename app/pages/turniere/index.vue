@@ -38,9 +38,10 @@ const header = computed(() => resolvePageHeader(page.value))
 
     <UContainer v-if="page">
       <UPageBody>
-        <ul v-if="directory.length" class="grid gap-3" aria-label="Turniere">
+        <UPageGrid v-if="directory.length" as="ul" class="gap-3" aria-label="Turniere">
           <li v-for="tournament in directory" :key="tournament.path" class="min-w-0">
             <UPageCard
+              class="h-full"
               :to="tournament.path"
               :title="tournament.title"
               :description="tournament.description"
@@ -60,7 +61,7 @@ const header = computed(() => resolvePageHeader(page.value))
               </template>
             </UPageCard>
           </li>
-        </ul>
+        </UPageGrid>
       </UPageBody>
     </UContainer>
   </NuxtLayout>

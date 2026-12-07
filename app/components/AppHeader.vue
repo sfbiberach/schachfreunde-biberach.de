@@ -5,14 +5,22 @@ const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacit
 
 <template>
   <HSiteHeader
-    title="Schachfreunde Biberach"
-    :ui="{ title: 'whitespace-nowrap text-base sm:text-xl' }"
     class="page-header"
     :navigation="{
       variant: 'link',
       ui: { linkLeadingIcon: 'hidden' },
     }"
   >
+    <template #left>
+      <ULink
+        to="/"
+        aria-label="Schachfreunde Heilbronn-Biberach 1978 e. V."
+        class="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold text-highlighted sm:text-xl"
+      >
+        <UIcon name="i-ph-horse-duotone" aria-hidden="true" class="size-7 shrink-0 sm:size-8" />
+        SF HN-Biberach
+      </ULink>
+    </template>
     <template #right>
       <UColorModeButton />
       <UContentSearchButton :tooltip="{ text: 'Suche', kbds: ['meta', 'K'], content: { align: 'center', side: 'bottom' } }" />

@@ -5,6 +5,7 @@ import { fetchHomeCalendar } from '../utils/homeCalendar'
 const interval = 15 * 60_000
 let nextAttemptAt = 0
 let lastResult: HomeCalendarPreview | undefined
+let inFlight: Promise<HomeCalendarPreview> | undefined
 
 export default defineEventHandler(async (event): Promise<HomeCalendarPreview> => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
@@ -16,7 +17,7 @@ export default defineEventHandler(async (event): Promise<HomeCalendarPreview> =>
   }
 
   const now = Date.now()
-  if (now < nextAttemptAt) {
+  if (!inFlight && now < nextAttemptAt) {
     if (lastResult) {
       return { ...lastResult, source: 'memory' }
     }
@@ -24,14 +25,22 @@ export default defineEventHandler(async (event): Promise<HomeCalendarPreview> =>
     throw createError({ statusCode: 429 })
   }
 
-  // Claim the interval before awaiting so parallel visits never fan out within
-  // an isolate. Only parsed results live in memory, with no storage bindings.
-  nextAttemptAt = now + interval
-  lastResult = undefined
+  // Keep the per-isolate cooldown and let simultaneous visits share the request.
+  if (!inFlight) {
+    nextAttemptAt = now + interval
+    lastResult = undefined
+    inFlight = fetchHomeCalendar()
+      .then((events) => {
+        lastResult = { events, fetchedAt: new Date().toISOString(), source: 'feed' }
+        return lastResult
+      })
+      .finally(() => {
+        inFlight = undefined
+      })
+    event.context.cloudflare.context.waitUntil(inFlight.catch(() => {}))
+  }
   try {
-    const events = await fetchHomeCalendar()
-    lastResult = { events, fetchedAt: new Date().toISOString(), source: 'feed' }
-    return lastResult
+    return await inFlight
   }
   catch {
     throw createError({ statusCode: 502, statusMessage: 'Calendar temporarily unavailable' })
