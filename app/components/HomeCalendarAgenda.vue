@@ -23,13 +23,24 @@ const detailsHistoryKey = useId()
 const router = useRouter()
 const scrollBehavior = router.options.scrollBehavior
 const expanded = ref(false)
+const expandedHistoryKey = useId()
+let inExpandedHistoryEntry = false
 const expandedTarget = useTemplateRef('expandedTarget')
 const expandButton = useTemplateRef('expandButton')
 let expansionOffset = 0
+let modalUrl = ''
 
 function setExpanded(value: boolean) {
   expansionOffset = scrollport.value?.scrollTop ?? 0
   expanded.value = value
+  if (value) {
+    modalUrl = window.location.href
+    router.options.history.push(router.currentRoute.value.fullPath, { agendaExpanded: expandedHistoryKey })
+    inExpandedHistoryEntry = true
+  }
+  else if (window.history.state?.agendaExpanded === expandedHistoryKey) {
+    window.history.back()
+  }
 }
 
 watch([expanded, expandedTarget], async ([open, target]) => {
@@ -63,7 +74,6 @@ async function saveEvent() {
 
 let detailsScrollPath: string | undefined
 let trigger: HTMLButtonElement | undefined
-let detailsUrl = ''
 let inDetailsHistoryEntry = false
 let pageScroll = 0
 let agendaScroll = 0
@@ -92,11 +102,11 @@ function openDetails(event: HomeCalendarEvent, target: EventTarget | null) {
   }
   selected.value = event
   trigger = target
-  detailsUrl = window.location.href
+  modalUrl = window.location.href
   pageScroll = window.scrollY
   agendaScroll = scrollport.value?.scrollTop ?? 0
   holdScrollRestoration()
-  router.options.history.push(router.currentRoute.value.fullPath, { agendaDetails: detailsHistoryKey })
+  router.options.history.push(router.currentRoute.value.fullPath, { agendaDetails: detailsHistoryKey, agendaExpanded: expanded.value ? expandedHistoryKey : undefined })
   inDetailsHistoryEntry = true
   detailsOpen.value = true
 }
@@ -113,11 +123,17 @@ function closeDetails(open: boolean) {
 
 function syncDetails(event: PopStateEvent) {
   const isDetailsEntry = event.state?.agendaDetails === detailsHistoryKey
-  const samePage = window.location.href === detailsUrl
-  if (samePage && (inDetailsHistoryEntry || isDetailsEntry)) {
+  const samePage = window.location.href === modalUrl
+  const isExpandedEntry = event.state?.agendaExpanded === expandedHistoryKey
+  if (samePage && (inDetailsHistoryEntry || isDetailsEntry || inExpandedHistoryEntry || isExpandedEntry)) {
     detailsScrollPath = router.currentRoute.value.fullPath
   }
-  if (isDetailsEntry) {
+  if (expanded.value !== isExpandedEntry) {
+    expansionOffset = scrollport.value?.scrollTop ?? 0
+    expanded.value = isExpandedEntry
+  }
+  inExpandedHistoryEntry = isExpandedEntry
+  if (isDetailsEntry && !inDetailsHistoryEntry) {
     holdScrollRestoration()
   }
   else if (inDetailsHistoryEntry) {
@@ -132,8 +148,9 @@ function syncDetails(event: PopStateEvent) {
 
 function restoreFocus(event: Event) {
   event.preventDefault()
-  trigger?.focus({ preventScroll: true })
-  if (window.location.href === detailsUrl) {
+  const target = trigger?.isConnected ? trigger : scrollport.value
+  target?.focus({ preventScroll: true })
+  if (window.location.href === modalUrl) {
     restoreScroll()
   }
 }
@@ -195,6 +212,10 @@ function checkOverflow() {
 useResizeObserver(scrollport, checkOverflow)
 useResizeObserver(content, checkOverflow)
 
+function eventIdentity(event: HomeCalendarEvent) {
+  return JSON.stringify([event.start, event.title, event.location])
+}
+
 const months = computed(() => {
   const grouped = new Map<string, HomeCalendarEvent[]>()
   for (const event of props.events) {
@@ -208,13 +229,19 @@ const months = computed(() => {
     }
   }
 
-  const byMonth = new Map<string, { key: string, date: Date, events: HomeCalendarEvent[] }[]>()
+  const byMonth = new Map<string, { key: string, date: Date, events: { event: HomeCalendarEvent, occurrenceKey: string }[] }[]>()
   for (const [key, events] of [...grouped].sort(([a], [b]) => a.localeCompare(b))) {
     const month = key.slice(0, 7)
+    const occurrences = new Map<string, number>()
     const day = {
       key,
       date: new Date(`${key}T12:00:00Z`),
-      events: events.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start)),
+      events: events.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start)).map((event) => {
+        const identity = eventIdentity(event)
+        const count = occurrences.get(identity) ?? 0
+        occurrences.set(identity, count + 1)
+        return { event, occurrenceKey: JSON.stringify([identity, count]) }
+      }),
     }
     const days = byMonth.get(month)
     if (days) {
@@ -249,7 +276,7 @@ const months = computed(() => {
           as="section"
           aria-label="Vereinskalender"
           :aria-describedby="scrollable ? scrollHint : undefined"
-          :tabindex="scrollable ? 0 : undefined"
+          :tabindex="scrollable ? 0 : -1"
           class="agenda-scrollport min-h-0 flex-1 scroll-pt-12 focus-visible:-outline-offset-2"
         >
           <div ref="content">
@@ -276,7 +303,7 @@ const months = computed(() => {
                     </time>
                   </h4>
                   <ul>
-                    <li v-for="(event, index) in day.events" :key="index">
+                    <li v-for="{ event, occurrenceKey } in day.events" :key="occurrenceKey">
                       <UButton
                         type="button"
                         color="neutral"
