@@ -54,7 +54,7 @@ const tocUi = {
         </div>
       </template>
 
-      <UPageBody class="max-w-prose [overflow-wrap:anywhere] [&_[id]]:scroll-mt-24">
+      <UPageBody class="[overflow-wrap:anywhere] [&_[id]]:scroll-mt-24">
         <ContentRenderer :value="page" class="h-content" />
       </UPageBody>
 
