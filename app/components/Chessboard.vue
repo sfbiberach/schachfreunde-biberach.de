@@ -73,7 +73,8 @@ function getCellSaturation(rowIndex: number, colIndex: number) {
   background: conic-gradient(var(--soft-dark) 25%, var(--soft-light) 0 50%, var(--soft-dark) 0 75%, var(--soft-light) 0);
   background-size: var(--pattern-size) var(--pattern-size);
   filter: blur(5px);
-  mask-image: radial-gradient(ellipse 73% 310px at 42% 225px, #000a 8%, #0006 48%, transparent 100%);
+  --soft-mask: radial-gradient(ellipse 73% 310px at 42% 225px, #000a 8%, #0006 48%, transparent 100%);
+  mask-image: var(--soft-mask);
 }
 
 .chessboard-grid {
@@ -131,6 +132,13 @@ function getCellSaturation(rowIndex: number, colIndex: number) {
 @media (min-width: 64rem) {
   .chessboard {
     --board-columns: 8;
+  }
+
+  .chessboard::before {
+    mask-image:
+      var(--soft-mask),
+      radial-gradient(ellipse 22% 13cqw at 48% 17cqw, #0002 0%, #0006 38%, #000 100%);
+    mask-composite: intersect;
   }
 }
 
