@@ -5,12 +5,28 @@ const reviewSerif = `
 @font-face {
   font-family: 'Geist Serif Review';
   src: url('/fonts/geist-serif-review/GeistSerif-Regular.woff2') format('woff2');
-  font-weight: 100 900;
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 :root {
   --font-serif: 'Geist Serif Review', 'Lora', ui-serif, Georgia, serif;
+}
+main :is(h1, h2, h3, h4, h5, h6) {
+  font-synthesis: none;
+}
+main :is(h1, h2)[data-slot="title"]:not(article *, li *) {
+  font-weight: 400;
+  letter-spacing: -0.016em;
+}
+@media (width < 40rem) {
+  main :is(h1, h2)[data-slot="title"]:not(article *, li *) {
+    line-height: 1.14;
+  }
+}
+main article h2[data-slot="title"],
+main ol a[href^="/blog/article/"] > h3 {
+  font-family: var(--font-sans);
 }
 `
 
