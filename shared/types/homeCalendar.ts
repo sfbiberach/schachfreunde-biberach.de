@@ -1,4 +1,5 @@
 export interface HomeCalendarEvent {
+  occurrenceId?: string
   title: string
   start: string
   end: string

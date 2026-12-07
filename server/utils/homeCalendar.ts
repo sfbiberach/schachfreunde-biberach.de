@@ -1,4 +1,5 @@
 import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
+import { createHash } from 'node:crypto'
 import ICAL from 'ical.js'
 import { HOME_CALENDAR_ID } from '../../shared/constants/homeCalendar'
 
@@ -75,7 +76,7 @@ export function parseHomeCalendar(source: string, now: number) {
   const startDay = berlin.format(now)
   const endDay = berlin.format(now + horizon)
   const result: HomeCalendarEvent[] = []
-  function add(item: ICAL.Event, start: ICAL.Time, end?: ICAL.Time, eventUrl?: string) {
+  function add(item: ICAL.Event, start: ICAL.Time, end?: ICAL.Time, eventUrl?: string, original?: ICAL.Time) {
     if (cancelled(item.component) || isPrivate(item.component) || !item.summary || !start) {
       return
     }
@@ -87,7 +88,9 @@ export function parseHomeCalendar(source: string, now: number) {
     if (active) {
       const location = publicText(item.component.getFirstPropertyValue('location'), 180)
       const description = publicText(item.component.getFirstPropertyValue('description'), 1200)
-      result.push({ title: item.summary.trim().slice(0, 180), start: first, end: last, allDay: start.isDate, location, description, eventUrl })
+      const slot = original && (original.isDate ? original.toString() : original.toUnixTime())
+      const occurrenceId = `v1-${createHash('sha256').update(JSON.stringify([item.uid, slot ?? null])).digest('hex')}`
+      result.push({ occurrenceId, title: item.summary.trim().slice(0, 180), start: first, end: last, allDay: start.isDate, location, description, eventUrl })
     }
   }
   let budget = 30_000
@@ -112,7 +115,7 @@ export function parseHomeCalendar(source: string, now: number) {
       throw new Error('Unresolved event timezone')
     }
     for (const exception of activeExceptions) {
-      add(exception, exception.startDate, exception.endDate)
+      add(exception, exception.startDate, exception.endDate, undefined, exception.recurrenceId)
     }
     if (!event.isRecurring()) {
       const eventUrl = exceptions.length ? undefined : googleEventUrl(master.getFirstPropertyValue('url'))
@@ -132,7 +135,7 @@ export function parseHomeCalendar(source: string, now: number) {
         continue
       }
       const detail = event.getOccurrenceDetails(occurrence)
-      add(detail.item, detail.startDate, detail.endDate)
+      add(detail.item, detail.startDate, detail.endDate, undefined, occurrence)
     }
   }
   return result.filter(e => e.title).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 100)

@@ -22,6 +22,7 @@ describe('public calendar event details', () => {
   it('returns only the intended public fields, with authoritative end time', () => {
     const url = 'https://calendar.google.com/calendar/event?eid=Valid_1'
     expect(parseDetails('LOCATION:Vereinsheim', 'DESCRIPTION:Einlass ab 19 Uhr.\\nEintritt frei.', 'ORGANIZER:mailto:private@example.test', 'ATTENDEE:mailto:private@example.test', `URL:${url}`)).toEqual({
+      occurrenceId: expect.stringMatching(/^v1-[a-f0-9]{64}$/u),
       start: '2026-12-18T19:15:00.000Z',
       end: '2026-12-18T21:15:00.000Z',
       allDay: false,
@@ -37,6 +38,16 @@ describe('public calendar event details', () => {
     expect(event).not.toHaveProperty('location')
     expect(event).not.toHaveProperty('description')
     expect(event).not.toHaveProperty('eventUrl')
+  })
+
+  it('separates equal visible entries from different UIDs', () => {
+    const event = (uid: string) => ['BEGIN:VEVENT', `UID:${uid}`, 'DTSTART:20261218T191500Z', 'SUMMARY:Same', 'END:VEVENT']
+    const data = ['BEGIN:VCALENDAR', ...event('private-first'), ...event('private-second'), 'END:VCALENDAR'].join('\r\n')
+    const events = parseHomeCalendar(data, Date.parse('2026-12-05T09:00:00Z'))
+    expect(events).toHaveLength(2)
+    expect(events[0]?.occurrenceId).not.toBe(events[1]?.occurrenceId)
+    expect(JSON.stringify(events)).not.toContain('private-')
+    expect(parseHomeCalendar(data.replaceAll('SUMMARY:Same', 'SUMMARY:Corrected'), Date.parse('2026-12-05T09:00:00Z')).map(e => e.occurrenceId)).toEqual(events.map(e => e.occurrenceId))
   })
 
   it('bounds long feed text', () => {
@@ -63,6 +74,10 @@ describe('public calendar event details', () => {
       'END:VCALENDAR',
     ].join('\r\n')
     const events = parseHomeCalendar(calendar, Date.parse('2026-12-05T09:00:00Z'))
+    const withoutException = calendar.replace(`${event('RECURRENCE-ID:20261218T190000Z', 'DTSTART:20261219T190000Z', 'DTEND:20261219T210000Z', 'SUMMARY:Verlegter Vereinsabend', `URL:${seriesUrl}`).join('\r\n')}\r\n`, '')
+    const normal = parseHomeCalendar(withoutException, Date.parse('2026-12-05T09:00:00Z'))
+    expect(events[1]?.occurrenceId).toBe(normal[1]?.occurrenceId)
+    expect(new Set(events.map(e => e.occurrenceId)).size).toBe(3)
     expect(events.map(({ start, title, eventUrl }) => [start, title, eventUrl])).toEqual([
       ['2026-12-11T19:00:00.000Z', 'Vereinsabend', undefined],
       ['2026-12-19T19:00:00.000Z', 'Verlegter Vereinsabend', undefined],

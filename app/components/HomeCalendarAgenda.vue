@@ -148,10 +148,17 @@ function syncDetails(event: PopStateEvent) {
 
 function restoreFocus(event: Event) {
   event.preventDefault()
-  const target = trigger?.isConnected ? trigger : scrollport.value
-  target?.focus({ preventScroll: true })
   if (window.location.href === modalUrl) {
     restoreScroll()
+  }
+  const id = selected.value?.occurrenceId
+  const target = id
+    ? Array.from(scrollport.value?.querySelectorAll<HTMLButtonElement>('[data-occurrence]') ?? []).find(button => button.dataset.occurrence === id)
+    : trigger?.isConnected ? trigger : undefined
+  const focusTarget = target ?? scrollport.value
+  focusTarget?.focus({ preventScroll: true })
+  if (target && target !== trigger) {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
   }
 }
 
@@ -213,7 +220,7 @@ useResizeObserver(scrollport, checkOverflow)
 useResizeObserver(content, checkOverflow)
 
 function eventIdentity(event: HomeCalendarEvent) {
-  return JSON.stringify([event.start, event.title, event.location])
+  return event.occurrenceId ?? JSON.stringify([event.start, event.title, event.location])
 }
 
 const months = computed(() => {
@@ -309,6 +316,7 @@ const months = computed(() => {
                         color="neutral"
                         variant="ghost"
                         trailing-icon="i-lucide-chevron-right"
+                        :data-occurrence="event.occurrenceId"
                         aria-haspopup="dialog"
                         class="min-h-11 w-full justify-between px-2 py-1 text-start whitespace-normal focus-visible:z-1 pointer-coarse:hover:bg-transparent"
                         :ui="{ trailingIcon: 'size-4 text-muted' }"
