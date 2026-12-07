@@ -43,12 +43,29 @@ const mobileActions = computed<DropdownMenuItem[]>(() => {
   }
   return items
 })
-const header = computed(() => resolvePageHeader(props.page))
 // The content schema widens the Nuxt UI button enums in generated collection types.
+const contentLinks = computed(() => 'links' in props.page ? props.page.links as ButtonProps[] | undefined : undefined)
+const header = computed(() => {
+  const resolved = resolvePageHeader(props.page)
+  if (!resolved || isBlog.value) {
+    return resolved
+  }
+
+  return {
+    ...resolved,
+    links: [...resolved.links ?? [], ...contentLinks.value ?? []].map(link => ({
+      ...link,
+      size: link.size ?? 'sm',
+      ...(link.color === 'primary'
+        ? {}
+        : { color: 'neutral' as const, variant: 'soft' as const }),
+    })),
+  }
+})
 const headerBody = computed(() => ({
   ...props.page,
   ...(slots.authors ? { authors: undefined } : {}),
-  links: 'links' in props.page ? props.page.links as ButtonProps[] : undefined,
+  links: isBlog.value ? contentLinks.value : undefined,
 }))
 
 const breadcrumbsBase = computed(() => (config.value.breadcrumbs ?? []) as BreadcrumbItem[])

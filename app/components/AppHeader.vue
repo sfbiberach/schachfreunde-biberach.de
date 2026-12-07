@@ -1,10 +1,14 @@
 <script setup lang="ts">
 const route = useRoute()
-const heroWashClasses = { overview: 'opacity-35', detail: 'opacity-25' } as const
-const heroBackgroundClass = computed(() => {
-  const wash = route.meta.heroWash
-  return wash === 'overview' || wash === 'detail' ? heroWashClasses[wash] : route.meta.heroBackground || 'opacity-30'
+const heroTiers = {
+  overview: { wash: 'opacity-35', accent: 'via-primary/50' },
+  detail: { wash: 'opacity-25', accent: 'via-primary/40' },
+} as const
+const heroTier = computed(() => {
+  const tier = route.meta.heroWash
+  return tier === 'overview' || tier === 'detail' ? heroTiers[tier] : undefined
 })
+const heroBackgroundClass = computed(() => heroTier.value?.wash ?? (route.meta.heroBackground || 'opacity-30'))
 </script>
 
 <template>
@@ -33,8 +37,8 @@ const heroBackgroundClass = computed(() => {
 
   <div
     aria-hidden="true"
-    class="pointer-events-none relative h-0.5 bg-linear-to-r from-transparent via-primary/50 to-transparent"
-    :class="route.path !== '/' && '-mb-px'"
+    class="pointer-events-none relative h-0.5 bg-linear-to-r from-transparent to-transparent"
+    :class="[heroTier?.accent ?? 'via-primary/50', route.path !== '/' && '-mb-px']"
   />
 
   <HeroBackground

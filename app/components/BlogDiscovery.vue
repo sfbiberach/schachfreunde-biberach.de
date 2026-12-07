@@ -98,26 +98,11 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
 
 <template>
   <div class="space-y-8">
-    <div class="flex items-center justify-between gap-2">
-      <div class="flex items-baseline gap-2">
-        <h2 class="text-2xl font-semibold text-highlighted">
-          Beiträge
-        </h2>
-        <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
-      </div>
-      <UTooltip text="RSS-Feed">
-        <UButton
-          to="/blog/rss.xml"
-          target="_blank"
-          external
-          color="neutral"
-          variant="ghost"
-          :size="filterStyle.size"
-          icon="i-lucide-rss"
-          aria-label="RSS-Feed"
-          square
-        />
-      </UTooltip>
+    <div class="flex items-baseline gap-2">
+      <h2 class="text-2xl font-semibold text-highlighted">
+        Beiträge
+      </h2>
+      <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
@@ -133,50 +118,66 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * perPage.v
           @click="updateFilter('category', item.value)"
         />
       </div>
-      <div class="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto">
-        <USelect
-          :size="filterStyle.size"
-          :ui="{ ...filterStyle.field, value: tournament ? undefined : filterStyle.emptyValue }"
-          :model-value="tournament || 'all'"
-          :items="tournaments"
-          aria-label="Turnier filtern"
-          class="col-span-2 min-w-0 sm:w-52"
-          @update:model-value="updateFilter('tournament', $event === 'all' ? '' : $event)"
-        >
-          <template #item-label="{ item }">
-            {{ item.value === 'all' ? 'Ohne Einschränkung' : item.label }}
-          </template>
-        </USelect>
-        <UInput
-          ref="searchInput"
-          :size="filterStyle.size"
-          :ui="filterStyle.field"
-          :model-value="search"
-          type="search"
-          icon="i-lucide-search"
-          placeholder="Beiträge suchen …"
-          aria-label="Beiträge nach Titel oder Beschreibung durchsuchen"
-          class="min-w-0 sm:w-52"
-          aria-keyshortcuts="/"
-          @update:model-value="updateFilter('q', String($event))"
-        >
-          <template #trailing>
-            <UKbd aria-hidden="true" value="/" />
-          </template>
-        </UInput>
-        <div class="flex size-7 shrink-0 items-center justify-center">
-          <UTooltip v-if="category || tournament || search" text="Filter zurücksetzen">
-            <UButton
-              :size="filterStyle.size"
-              color="neutral"
-              variant="ghost"
-              square
-              aria-label="Filter zurücksetzen"
-              icon="i-lucide-x"
-              @click="resetFilters"
-            />
-          </UTooltip>
+      <div class="flex w-full items-end gap-4 sm:w-auto">
+        <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:flex-none">
+          <USelect
+            :size="filterStyle.size"
+            :ui="{ ...filterStyle.field, value: tournament ? undefined : filterStyle.emptyValue }"
+            :model-value="tournament || 'all'"
+            :items="tournaments"
+            aria-label="Turnier filtern"
+            class="col-span-2 min-w-0 sm:w-52"
+            @update:model-value="updateFilter('tournament', $event === 'all' ? '' : $event)"
+          >
+            <template #item-label="{ item }">
+              {{ item.value === 'all' ? 'Ohne Einschränkung' : item.label }}
+            </template>
+          </USelect>
+          <UInput
+            ref="searchInput"
+            :size="filterStyle.size"
+            :ui="filterStyle.field"
+            :model-value="search"
+            type="search"
+            icon="i-lucide-search"
+            placeholder="Beiträge suchen …"
+            aria-label="Beiträge nach Titel oder Beschreibung durchsuchen"
+            class="min-w-0 sm:w-52"
+            aria-keyshortcuts="/"
+            @update:model-value="updateFilter('q', String($event))"
+          >
+            <template #trailing>
+              <UKbd aria-hidden="true" value="/" />
+            </template>
+          </UInput>
+          <div class="flex size-7 shrink-0 items-center justify-center">
+            <UTooltip v-if="category || tournament || search" text="Filter zurücksetzen">
+              <UButton
+                :size="filterStyle.size"
+                color="neutral"
+                variant="ghost"
+                square
+                aria-label="Filter zurücksetzen"
+                icon="i-lucide-x"
+                @click="resetFilters"
+              />
+            </UTooltip>
+          </div>
         </div>
+        <UTooltip text="RSS-Feed">
+          <UButton
+            to="/blog/rss.xml"
+            target="_blank"
+            external
+            color="neutral"
+            variant="ghost"
+            :size="filterStyle.size"
+            icon="i-lucide-rss"
+            aria-label="RSS-Feed"
+            square
+            class="shrink-0"
+          />
+        </UTooltip>
       </div>
     </div>
     <BlogPostsGrid v-if="visible.length" :articles="visible" :authors="catalog?.authors" />
