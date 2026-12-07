@@ -20,6 +20,9 @@ const scrollable = ref(false)
 const selected = shallowRef<HomeCalendarEvent>()
 const detailsOpen = ref(false)
 const detailsHistoryKey = useId()
+const router = useRouter()
+const scrollBehavior = router.options.scrollBehavior
+let detailsScrollPath: string | undefined
 let trigger: HTMLButtonElement | undefined
 let detailsUrl = ''
 let inDetailsHistoryEntry = false
@@ -54,7 +57,7 @@ function openDetails(event: HomeCalendarEvent, target: EventTarget | null) {
   pageScroll = window.scrollY
   agendaScroll = scrollport.value?.scrollTop ?? 0
   holdScrollRestoration()
-  window.history.pushState({ ...window.history.state, agendaDetails: detailsHistoryKey }, '')
+  router.options.history.push(router.currentRoute.value.fullPath, { agendaDetails: detailsHistoryKey })
   inDetailsHistoryEntry = true
   detailsOpen.value = true
 }
@@ -73,8 +76,7 @@ function syncDetails(event: PopStateEvent) {
   const isDetailsEntry = event.state?.agendaDetails === detailsHistoryKey
   const samePage = window.location.href === detailsUrl
   if (samePage && (inDetailsHistoryEntry || isDetailsEntry)) {
-    // These entries change dialog state only. Nuxt would scroll to the page hash.
-    event.stopImmediatePropagation()
+    detailsScrollPath = router.currentRoute.value.fullPath
   }
   if (isDetailsEntry) {
     holdScrollRestoration()
@@ -97,9 +99,22 @@ function restoreFocus(event: Event) {
   }
 }
 
-onMounted(() => window.addEventListener('popstate', syncDetails, true))
+const scrollAfterNavigation: typeof scrollBehavior = (to, from, savedPosition) => {
+  const dialogOnly = to.fullPath === from.fullPath && to.fullPath === detailsScrollPath
+  detailsScrollPath = undefined
+  // Vue Router still tracks the entry, but Nuxt must not revisit the page anchor.
+  return dialogOnly ? false : scrollBehavior?.(to, from, savedPosition)
+}
+
+onMounted(() => {
+  router.options.scrollBehavior = scrollAfterNavigation
+  window.addEventListener('popstate', syncDetails, true)
+})
 onUnmounted(() => {
   window.removeEventListener('popstate', syncDetails, true)
+  if (router.options.scrollBehavior === scrollAfterNavigation) {
+    router.options.scrollBehavior = scrollBehavior
+  }
   releaseScrollRestoration()
 })
 
