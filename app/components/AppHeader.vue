@@ -29,8 +29,8 @@ const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacit
 
   <div
     aria-hidden="true"
-    class="bg-linear-to-r from-transparent to-transparent"
-    :class="route.path === '/' ? 'h-0.5 via-primary/50' : 'h-px via-primary/40'"
+    class="pointer-events-none relative h-0.5 bg-linear-to-r from-transparent via-primary/50 to-transparent"
+    :class="route.path !== '/' && '-mb-px'"
   />
 
   <HeroBackground
