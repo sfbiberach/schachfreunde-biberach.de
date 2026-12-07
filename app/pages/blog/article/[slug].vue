@@ -12,6 +12,10 @@ if (!page.value) {
 }
 const { has } = useVariant('article')
 const hasSurround = has('surround')
+const { data: authors } = await useAsyncData(
+  () => `blog-byline:${route.path}`,
+  () => resolveUsers(page.value?.authors ?? [], {}, useAppConfig().app.content.userCollection),
+)
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'article' })
 
@@ -84,6 +88,14 @@ provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinute
       <ContentRenderer :value="page" />
     </div>
 
+    <template #authors>
+      <UUser
+        v-for="(author, index) in authors"
+        :key="index"
+        v-bind="author"
+        :avatar="author.avatar?.src ? author.avatar : { 'text': contactInitials(author.name ?? ''), 'aria-hidden': true }"
+      />
+    </template>
     <template #header>
       <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
         <BlogArticleActions

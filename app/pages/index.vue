@@ -3,7 +3,7 @@ import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
 import { useEventListener, useIntervalFn } from '@vueuse/core'
-import { CALENDAR_PREVIEW_ORIGIN, HOME_CALENDAR_EMBED } from '#shared/constants/homeCalendar'
+import { HOME_CALENDAR_EMBED } from '#shared/constants/homeCalendar'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
@@ -89,7 +89,6 @@ const recentArticles = computed(() => {
 
 const pulseRefreshing = computed(() => pulseStatus.value === 'pending')
 
-const calendarPreviewHost = ref(false)
 const calendarBuster = ref('')
 const calendarSrc = computed(() => calendarBuster.value
   ? `${HOME_CALENDAR_EMBED}&cachebust=${encodeURIComponent(calendarBuster.value)}`
@@ -116,7 +115,6 @@ useEventListener(() => import.meta.client ? document : undefined, 'visibilitycha
 
 onMounted(() => {
   updateTrainingClockVisibility()
-  calendarPreviewHost.value = window.location.origin === CALENDAR_PREVIEW_ORIGIN
   calendarBuster.value = new Date().toISOString()
   void refreshPulse()
 })
@@ -232,22 +230,15 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <ClientOnly>
-        <HomeCalendarPreview v-if="calendarPreviewHost" :today="today" />
+      <HomeCalendarPreview :today="today">
         <iframe
-          v-else
           title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
           class="min-h-112 w-full rounded-xl border-0 bg-transparent"
           scrolling="yes"
           loading="lazy"
           :src="calendarSrc"
         />
-        <template #fallback>
-          <noscript>
-            <a :href="HOME_CALENDAR_EMBED" class="text-sm text-primary underline">Vereinskalender in Google öffnen</a>
-          </noscript>
-        </template>
-      </ClientOnly>
+      </HomeCalendarPreview>
     </UPageSection>
 
     <USeparator />

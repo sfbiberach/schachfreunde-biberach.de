@@ -4,6 +4,7 @@ import type { BreadcrumbItem, ButtonProps, DropdownMenuItem } from '@nuxt/ui'
 
 type DetailCollection = 'article' | 'team' | 'tournament'
 const props = defineProps<{ page: Collections[DetailCollection], collection: DetailCollection }>()
+const slots = useSlots()
 const { config, has } = useVariant(toRef(props, 'collection'))
 const hasHeader = has('header')
 const hasBackButton = has('backButton')
@@ -43,7 +44,11 @@ const mobileActions = computed<DropdownMenuItem[]>(() => {
 })
 const header = computed(() => resolvePageHeader(props.page))
 // The content schema widens the Nuxt UI button enums in generated collection types.
-const headerBody = computed(() => ({ ...props.page, links: 'links' in props.page ? props.page.links as ButtonProps[] : undefined }))
+const headerBody = computed(() => ({
+  ...props.page,
+  ...(slots.authors ? { authors: undefined } : {}),
+  links: 'links' in props.page ? props.page.links as ButtonProps[] : undefined,
+}))
 
 const breadcrumbsBase = computed(() => (config.value.breadcrumbs ?? []) as BreadcrumbItem[])
 const parentBreadcrumb = computed(() => breadcrumbsBase.value.at(-1))
@@ -99,6 +104,7 @@ const backLink = computed(() => {
         </slot>
       </template>
       <HArticleHeaderBody :page="headerBody" :collection="collection">
+        <slot name="authors" />
         <slot name="header" />
       </HArticleHeaderBody>
     </UPageHeader>

@@ -6,30 +6,28 @@ const { data: related } = await useAsyncData(
   () => `related-articles:${props.page.path}`,
   async () => {
     const current = props.page
-    for (const field of ['tournament', 'category'] as const) {
-      const value = current[field]
-      if (!value) {
-        continue
-      }
-      const candidates = await queryCollection('article')
-        .where('published', '=', true)
-        .where(field, '=', value)
-        .where('path', '<>', current.path)
-        .select('path', 'title', 'description', 'date')
-        .order('date', 'DESC')
-        .order('path', 'ASC')
-        .all()
-      if (candidates.length) {
-        const distance = (date?: string) => Math.abs(Date.parse(date || '') - Date.parse(current.date || '')) || 0
-        const articles = candidates.sort((a, b) => distance(a.date) - distance(b.date)).slice(0, 2)
-        return {
-          title: field === 'tournament' ? 'Weitere Turnierberichte' : `Weitere Beiträge aus ${value}`,
-          query: { [field]: value },
-          articles,
-        }
+    const candidates = queryCollection('article')
+      .where('published', '=', true)
+      .where('path', '<>', current.path)
+      .select('path', 'title', 'description', 'date')
+      .order('date', 'DESC')
+      .order('path', 'ASC')
+
+    if (!current.category) {
+      return {
+        title: 'Weitere Beiträge',
+        query: {},
+        articles: await candidates.limit(2).all(),
       }
     }
-    return { title: '', query: {}, articles: [] }
+
+    const articles = await candidates.where('category', '=', current.category).all()
+    const distance = (date?: string) => Math.abs(Date.parse(date || '') - Date.parse(current.date || '')) || 0
+    return {
+      title: `Weitere Beiträge aus der Kategorie ${current.category}`,
+      query: { category: current.category },
+      articles: articles.sort((a, b) => distance(a.date) - distance(b.date)).slice(0, 2),
+    }
   },
 )
 </script>

@@ -175,14 +175,14 @@ const months = computed(() => {
 </script>
 
 <template>
-  <div>
+  <div class="h-full">
     <UScrollArea
       ref="scrollArea"
       as="section"
       aria-label="Vereinskalender"
       :aria-describedby="scrollable ? scrollHint : undefined"
       :tabindex="scrollable ? 0 : undefined"
-      class="max-h-[min(60svh,32rem)] scroll-pt-12 rounded-xl border border-default bg-default sm:max-h-[min(65svh,36rem)]"
+      class="h-full scroll-pt-12 focus-visible:-outline-offset-2"
     >
       <div ref="content">
         <p v-if="!months.size" class="px-3 py-6 text-sm text-muted">
