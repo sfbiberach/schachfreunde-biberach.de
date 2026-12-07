@@ -25,7 +25,7 @@ const emit = defineEmits<{ copy: [email: string] }>()
     >
       <template #description>
         <span class="block">{{ role }}</span>
-        <span class="mt-0.5 block max-w-prose text-muted">{{ responsibilities.join(' · ') }}</span>
+        <span class="mt-0.5 block text-muted">{{ responsibilities.join(' · ') }}</span>
       </template>
     </UUser>
 

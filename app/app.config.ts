@@ -386,14 +386,20 @@ export default defineAppConfig({
         indicatorActive: 'motion-reduce:transition-none',
       },
     },
+    pageHeader: {
+      slots: {
+        title: 'font-serif',
+      },
+    },
     pageHero: {
       slots: {
         container: 'py-10 sm:py-20 lg:py-20',
-        title: 'sm:text-5xl',
+        title: 'font-serif sm:text-5xl',
       },
     },
     footer: {
       slots: {
+        root: '[&_h3]:font-sans',
         top: 'border-b border-default',
       },
     },
