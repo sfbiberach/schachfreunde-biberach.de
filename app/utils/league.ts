@@ -36,6 +36,11 @@ export function getBerlinDateKey(now = new Date()) {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
+export function splitLeagueScore(result?: string) {
+  const match = result?.match(/^\s*(\d+(?:[.,]\d+)?)\s*:\s*(\d+(?:[.,]\d+)?)\s*$/u)
+  return match ? { home: match[1]!, away: match[2]! } : null
+}
+
 export function getMatchOutcome(match: LeagueMatch, teamName: string) {
   if (!match.result) {
     return null

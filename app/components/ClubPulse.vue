@@ -32,11 +32,12 @@ const trainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
 })
 
 const recentMatch = computed(() => props.pulse?.recentMatches[0])
+const recentScore = computed(() => splitLeagueScore(recentMatch.value?.match.result))
 const upcomingMatch = computed(() => props.pulse?.upcomingMatches[0])
 const cardUi = { container: 'block sm:p-4 lg:block' }
 
 const outcome = computed(() => {
-  if (!recentMatch.value) {
+  if (!recentMatch.value || !recentScore.value) {
     return
   }
   return getMatchOutcome(recentMatch.value.match, recentMatch.value.team.name)
@@ -227,13 +228,44 @@ function formatTrainingDate(date: string) {
             {{ outcomeLabel }}
           </UBadge>
         </div>
-        <div class="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm font-semibold text-highlighted">
-          <p>{{ recentMatch.team.title }}</p>
-          <strong class="tabular-nums whitespace-nowrap">{{ recentMatch.match.result }}</strong>
+        <table v-if="recentScore" class="mt-3 w-full text-sm">
+          <thead class="sr-only">
+            <tr>
+              <th scope="col">
+                Mannschaft
+              </th>
+              <th scope="col">
+                Punkte
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="side in (['home', 'away'] as const)" :key="side">
+              <th
+                scope="row"
+                class="py-0.5 pe-3 text-start"
+                :class="recentMatch.match[side] === recentMatch.team.name ? 'font-semibold text-highlighted' : 'font-normal text-muted'"
+              >
+                {{ recentMatch.match[side] }}
+                <span v-if="recentMatch.match[side] === recentMatch.team.name" class="sr-only"> (Vereinsmannschaft)</span>
+              </th>
+              <td class="w-px py-0.5 text-end font-semibold whitespace-nowrap text-highlighted tabular-nums">
+                {{ recentScore[side] }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="mt-3 space-y-1 text-sm">
+          <p class="font-semibold text-highlighted">
+            {{ recentMatch.team.title }}
+          </p>
+          <p class="text-muted">
+            {{ formatFixture(recentMatch) }}
+          </p>
+          <p v-if="recentMatch.match.result" class="font-semibold text-highlighted">
+            {{ recentMatch.match.result }}
+          </p>
         </div>
-        <p class="mt-1 text-sm text-muted">
-          {{ formatFixture(recentMatch) }}
-        </p>
       </UPageCard>
 
       <UPageCard
