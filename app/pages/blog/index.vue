@@ -8,7 +8,6 @@ const { data: pageData } = await usePageContent({
   path: '/blog',
 })
 
-useHead({ htmlAttrs: { class: 'blog-theme' } })
 usePageSeo(pageData)
 useSiteOgImage(pageData, { kind: 'page', eyebrow: 'Blog' })
 const overviewHero = useAppConfig().app.overviewHero

@@ -39,7 +39,7 @@ const { data: catalog } = await useAsyncData('blog-discovery', async () => {
     value: tournament.path.split('/').at(-1)!,
   })).filter(option => used.has(option.value))
   const authorMap = await resolveUserMap(articles.flatMap(article => article.authors || []), {}, appConfig.app.content.userCollection)
-  return { articles, options, authors: Object.fromEntries(authorMap) }
+  return { articles, options, authors: Object.fromEntries([...authorMap].map(([username, author]) => [username, withBlogAuthorAvatar(author)])) }
 })
 
 // Contextual article links may not connect every published report to the first Blog page.

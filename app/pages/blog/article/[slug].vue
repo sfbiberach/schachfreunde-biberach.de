@@ -14,7 +14,7 @@ const { has } = useVariant('article')
 const hasSurround = has('surround')
 const { data: authors } = await useAsyncData(
   () => `blog-byline:${route.path}`,
-  () => resolveUsers(page.value?.authors ?? [], {}, useAppConfig().app.content.userCollection),
+  async () => (await resolveUsers(page.value?.authors ?? [], {}, useAppConfig().app.content.userCollection)).map(withBlogAuthorAvatar),
 )
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'article' })
@@ -76,7 +76,6 @@ const seriesDates = computed(() => (articleSeries.value ?? []).map(({ date }) =>
   full: fullSeriesDate.format(new Date(date)),
 })))
 
-useHead({ htmlAttrs: { class: 'blog-theme' } })
 const articleBody = useTemplateRef<HTMLElement>('articleBody')
 const readingMinutes = computed(() => estimateArticleReadingMinutes(page.value?.body))
 provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinutes })
@@ -93,7 +92,6 @@ provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinute
         v-for="(author, index) in authors"
         :key="index"
         v-bind="author"
-        :avatar="author.avatar?.src ? author.avatar : { 'text': contactInitials(author.name ?? ''), 'aria-hidden': true }"
       />
     </template>
     <template #header>
