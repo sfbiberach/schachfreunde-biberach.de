@@ -190,14 +190,26 @@ const months = computed(() => {
 </script>
 
 <template>
-  <div class="h-full">
+  <div class="flex h-full flex-col">
+    <div class="flex shrink-0 flex-wrap justify-end border-b border-default px-3 py-2.5 sm:px-4">
+      <ULink
+        :to="HOME_CALENDAR_EMBED"
+        class="inline-flex min-w-0 max-w-full items-baseline gap-1.5 rounded-sm text-sm wrap-anywhere text-toned decoration-muted underline-offset-4 hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        external
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span>Vereinskalender in Google öffnen</span>
+        <UIcon name="i-lucide-external-link" aria-hidden="true" class="size-3.5 shrink-0 self-center" />
+      </ULink>
+    </div>
     <UScrollArea
       ref="scrollArea"
       as="section"
       aria-label="Vereinskalender"
       :aria-describedby="scrollable ? scrollHint : undefined"
       :tabindex="scrollable ? 0 : undefined"
-      class="h-full scroll-pt-12 focus-visible:-outline-offset-2"
+      class="min-h-0 flex-1 scroll-pt-12 focus-visible:-outline-offset-2"
     >
       <div ref="content">
         <p v-if="!months.size" class="px-3 py-6 text-sm text-muted">
@@ -261,8 +273,7 @@ const months = computed(() => {
         header: 'min-h-0 px-4 pe-16 pt-4 pb-2 sm:px-6 sm:pe-16',
         wrapper: 'min-w-0 flex-1',
         title: 'font-sans! text-base leading-6 wrap-anywhere',
-        body: 'min-h-0 px-4 py-2 sm:px-6',
-        footer: 'shrink-0 px-4 pt-2 pb-4 sm:px-6',
+        body: 'min-h-0 px-4 pt-2 pb-4 sm:px-6',
       }"
       @update:open="closeDetails"
     >
@@ -291,18 +302,6 @@ const months = computed(() => {
             {{ selected.description }}
           </p>
         </div>
-      </template>
-      <template #footer>
-        <ULink
-          :to="selected?.eventUrl ?? HOME_CALENDAR_EMBED"
-          class="rounded-sm text-sm text-toned decoration-muted underline-offset-4 hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
-          external
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {{ selected?.eventUrl ? 'Termin in Google Kalender öffnen' : 'Vereinskalender in Google öffnen' }}
-          <UIcon name="i-lucide-external-link" aria-hidden="true" class="ms-0.5 inline-block size-3.5 align-text-bottom" />
-        </ULink>
       </template>
     </UModal>
   </div>
