@@ -36,7 +36,7 @@ const recentMatch = computed(() => props.pulse?.recentMatches[0])
 const upcomingMatch = computed(() => props.pulse?.upcomingMatches[0])
 const smallCardUi = computed(() => ({
   // The training-only highlight already uses p-5 at every width.
-  container: `block lg:block ${props.tournament || upcomingMatch.value ? 'px-4' : 'px-5'} sm:px-5`,
+  container: props.tournament || upcomingMatch.value ? 'block p-4 sm:p-5 lg:block' : 'block p-5 sm:p-5 lg:block',
 }))
 
 const outcome = computed(() => {
@@ -217,11 +217,11 @@ function formatTrainingDate(date: string) {
         class="min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center justify-between gap-2">
-          <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
-            <UIcon name="i-ph-chart-line-up-duotone" class="size-4 text-primary" aria-hidden="true" />
-            Letztes Ergebnis
+          <span class="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+            <UIcon name="i-ph-chart-line-up-duotone" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span class="min-w-0">Letztes Ergebnis</span>
           </span>
-          <UBadge color="neutral" variant="subtle" size="sm">
+          <UBadge color="neutral" variant="subtle" size="sm" class="shrink-0 whitespace-nowrap">
             {{ outcomeLabel }}
           </UBadge>
         </div>
