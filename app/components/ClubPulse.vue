@@ -104,7 +104,6 @@ function formatTrainingDate(date: string) {
     aria-labelledby="club-pulse-title"
     :aria-busy="refreshing"
   >
-    <div class="pulse-glow absolute -top-64 -left-56 -z-10 size-[38rem] rounded-full" aria-hidden="true" />
     <div class="pulse-sheen absolute inset-x-0 top-0 -z-10 h-px" aria-hidden="true" />
     <div class="pulse-corner-light" aria-hidden="true" />
 
@@ -312,27 +311,18 @@ function formatTrainingDate(date: string) {
 
 <style scoped>
 .club-pulse {
-  background-image:
-    linear-gradient(
-      145deg,
-      color-mix(in oklab, var(--ui-bg) 91%, var(--ui-primary) 9%) 0%,
-      color-mix(in oklab, var(--ui-bg) 97%, var(--ui-primary) 3%) 38%,
-      var(--ui-bg) 76%
-    );
+  --pulse-wash: color-mix(in oklab, var(--ui-bg), var(--ui-primary) 14%);
+  background-image: radial-gradient(
+    ellipse 112% 82% at 64% -12%,
+    var(--pulse-wash),
+    color-mix(in oklab, var(--ui-bg), var(--pulse-wash) 60%) 32%,
+    color-mix(in oklab, var(--ui-bg), var(--pulse-wash) 22%) 60%,
+    var(--ui-bg) 100%
+  );
 }
 
-.pulse-glow {
-  background: radial-gradient(
-    circle,
-    color-mix(in oklab, var(--ui-primary) 18%, transparent) 0%,
-    color-mix(in oklab, var(--ui-primary) 11%, transparent) 28%,
-    color-mix(in oklab, var(--ui-primary) 5%, transparent) 52%,
-    color-mix(in oklab, var(--ui-primary) 1.5%, transparent) 74%,
-    transparent 100%
-  );
-  filter: blur(18px);
-  opacity: 0.16;
-  animation: pulse-drift 12s ease-in-out infinite alternate;
+:global(.dark) .club-pulse {
+  --pulse-wash: color-mix(in oklab, var(--ui-bg), var(--ui-primary) 23%);
 }
 
 .pulse-sheen {
@@ -354,12 +344,6 @@ function formatTrainingDate(date: string) {
   height: 44%;
   overflow: hidden;
   border-top-right-radius: inherit;
-  background: radial-gradient(
-    ellipse at 100% 0%,
-    color-mix(in oklab, var(--ui-primary) 13%, transparent) 0%,
-    color-mix(in oklab, var(--ui-primary) 6%, transparent) 34%,
-    transparent 72%
-  );
   pointer-events: none;
 }
 
@@ -394,16 +378,11 @@ function formatTrainingDate(date: string) {
   animation: pulse-ring 2.4s ease-out infinite;
 }
 
-@keyframes pulse-drift {
-  to { transform: translate(-1.25rem, 1.5rem) scale(1.04); }
-}
-
 @keyframes pulse-ring {
   70%, 100% { opacity: 0; transform: scale(2.4); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pulse-glow,
   .pulse-dot::after {
     animation: none;
   }
