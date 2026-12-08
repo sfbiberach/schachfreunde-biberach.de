@@ -5,6 +5,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { load } from 'cheerio'
 
 const require = createRequire(import.meta.url)
 const requireWrangler = createRequire(require.resolve('wrangler/package.json'))
@@ -91,7 +92,10 @@ for (const injected of [false, true]) {
       const response = await request(path)
       assert.equal(response.status, 200, path)
       if (path === '/') {
-        assert.match(await response.text(), /Technische Vorschau/)
+        const html = await response.text()
+        assert.doesNotMatch(html, /Technische Vorschau|Inhalte aus dem Build|Studio deaktiviert/)
+        const robots = load(html)('meta[name="robots"]').attr('content')
+        assert.match(robots ?? '', /\bnoindex\b/i)
       }
       else {
         await response.arrayBuffer()

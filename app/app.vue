@@ -37,10 +37,6 @@ useSeoMeta({
     <NuxtLoadingIndicator color="var(--ui-primary)" />
     <AppHeader />
 
-    <div v-if="appConfig.isolatedReview" class="border-b border-default bg-elevated px-4 py-2 text-center text-sm text-muted">
-      Technische Vorschau · Inhalte aus dem Build · Studio deaktiviert
-    </div>
-
     <UMain>
       <NuxtPage />
     </UMain>
