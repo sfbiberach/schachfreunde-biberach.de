@@ -169,6 +169,7 @@ const backLink = computed(() => {
           :links="page?.body?.toc?.links"
           :title="page?.body?.toc?.title"
         />
+        <slot v-else name="reading-aside" />
       </template>
     </UPage>
 
