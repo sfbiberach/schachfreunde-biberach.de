@@ -13,6 +13,7 @@ const prerender = {
 } satisfies NonNullable<NitroConfig['prerender']>
 
 const nitro = {
+  minify: true,
   storage: {
     cache: {
       driver: 'cloudflare-kv-binding',

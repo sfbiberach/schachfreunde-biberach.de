@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/server'
 import type { LeagueSource } from '../../../shared/types/league'
 import { LEAGUE_CACHE_MAX_AGE_SECONDS } from '../../../shared/constants/league'
 import { leagueSourceSchema, leagueTeamSnapshotSchema } from './schemas'
@@ -52,11 +52,11 @@ function sourceCacheKey(source: LeagueSource) {
 }
 
 export const getCachedLeagueTeam = defineCachedFunction(
-  async (_event: H3Event, source: LeagueSource) => fetchNuLigaTeam(source),
+  async (_event: RequestEvent, source: LeagueSource) => fetchNuLigaTeam(source),
   {
     name: 'nuliga-team',
     maxAge: LEAGUE_CACHE_MAX_AGE_SECONDS,
     swr: true,
-    getKey: (_event: H3Event, source: LeagueSource) => sourceCacheKey(source),
+    getKey: (_event: RequestEvent, source: LeagueSource) => sourceCacheKey(source),
   },
 )
