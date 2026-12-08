@@ -21,7 +21,10 @@ hero:
   links:
     - label: Training und Termine
       to: /#training
-      trailingIcon: i-lucide-arrow-down
+    - label: Kontakt
+      to: /kontakt
+      color: neutral
+      variant: outline
 sitemap:
   loc: /
 training:

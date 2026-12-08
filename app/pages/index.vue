@@ -311,50 +311,34 @@ function formatContentDate(date?: string | Date) {
     <UPageSection
       id="training"
       title="Training und Termine"
+      orientation="horizontal"
       aria-labelledby="home-training-title"
       tabindex="-1"
       class="training-section scroll-mt-24"
       :ui="{
-        container: 'py-16 sm:py-20 lg:py-24 gap-8 sm:gap-10',
-        title: 'type-display text-left',
+        container: 'py-16 sm:py-20 lg:py-24 gap-10 sm:gap-12',
+        title: 'type-display max-[335px]:text-[1.75rem]/9',
       }"
     >
       <template #title>
         <span id="home-training-title">Training und Termine</span>
       </template>
 
-      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-12">
-        <section aria-labelledby="home-weekly-training" class="min-w-0 text-sm leading-6 text-muted">
-          <h3 id="home-weekly-training" class="type-functional mb-3 text-base font-semibold text-highlighted">
-            Wöchentliches Training
-          </h3>
-          <TrainingTimes layout="rows" />
-          <UButton
-            to="/kontakt#training-und-anfahrt"
-            label="Training und Anfahrt"
-            trailing-icon="i-lucide-arrow-right"
-            color="neutral"
-            variant="link"
-            size="sm"
-            class="mt-3 px-0"
-          />
-        </section>
+      <template #description>
+        <div class="type-functional prose prose-primary dark:prose-invert text-lg">
+          <HSnippet path="/snippets/training" />
+        </div>
+      </template>
 
-        <section aria-labelledby="home-calendar-title" class="min-w-0">
-          <p id="home-calendar-title" class="type-functional mb-3 text-base font-semibold text-highlighted">
-            Vereinskalender
-          </p>
-          <HomeCalendarPreview :today="today">
-            <iframe
-              title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
-              class="min-h-112 w-full rounded-xl border-0 bg-transparent"
-              scrolling="yes"
-              loading="lazy"
-              :src="calendarSrc"
-            />
-          </HomeCalendarPreview>
-        </section>
-      </div>
+      <HomeCalendarPreview :today="today">
+        <iframe
+          title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
+          class="min-h-112 w-full rounded-xl border-0 bg-transparent"
+          scrolling="yes"
+          loading="lazy"
+          :src="calendarSrc"
+        />
+      </HomeCalendarPreview>
     </UPageSection>
 
     <USeparator />
