@@ -1,6 +1,21 @@
 import type { NitroConfig } from 'nitropack'
 import process from 'node:process'
 
+const workersBuild = process.env.WORKERS_CI === '1'
+const workersBranch = process.env.WORKERS_CI_BRANCH
+if (workersBuild && !workersBranch) {
+  throw new Error('Cloudflare Workers Builds must set WORKERS_CI_BRANCH.')
+}
+const productionBuild = workersBuild && workersBranch === 'main'
+
+function requireBindingId(variable: string, format: RegExp) {
+  const id = process.env[variable]?.trim()
+  if (!id || !format.test(id)) {
+    throw new Error(`Set ${variable} to the ID of the existing production binding before building main.`)
+  }
+  return id
+}
+
 // The Cloudflare build still uses Nitro 2's flat .html output.
 const prerender = {
   crawlLinks: true,
@@ -28,8 +43,19 @@ const nitro = {
     deployConfig: true,
     nodeCompat: true,
     wrangler: {
-      d1_databases: [{ binding: 'DB' }],
-      kv_namespaces: [{ binding: 'NULIGA_CACHE' }],
+      ...(productionBuild && { name: 'schachfreunde-biberach-de' }),
+      d1_databases: [{
+        binding: 'DB',
+        ...(productionBuild && {
+          database_id: requireBindingId('SFB_PRODUCTION_D1_DATABASE_ID', /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i),
+        }),
+      }],
+      kv_namespaces: [{
+        binding: 'NULIGA_CACHE',
+        ...(productionBuild && {
+          id: requireBindingId('SFB_PRODUCTION_KV_NAMESPACE_ID', /^[\da-f]{32}$/i),
+        }),
+      }],
     },
   },
   virtual: {
