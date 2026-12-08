@@ -65,7 +65,9 @@ function getCellSaturation(rowIndex: number, colIndex: number) {
   display: grid;
   grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
   width: 100%;
-  mask-image: radial-gradient(ellipse 88% 475px at 94% 0, #000 15%, #000b 39%, #0004 63%, transparent 91%);
+  mask-image:
+    radial-gradient(ellipse 88% 475px at 94% 0, #000 15%, #000b 39%, #0004 63%, transparent 91%),
+    radial-gradient(ellipse 36% clamp(90px, 15vw, 205px) at 16% 0, #000c 12%, #0006 50%, transparent 100%);
 }
 
 .chessboard-cell {
