@@ -23,7 +23,6 @@ hero:
       to: /blog
     - label: Training und Termine
       to: '#training'
-      trailingIcon: i-ph-arrow-bend-right-down-duotone
       color: neutral
       variant: ghost
 sitemap:
