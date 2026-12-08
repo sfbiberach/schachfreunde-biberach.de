@@ -219,7 +219,7 @@ function formatTrainingDate(date: string) {
         variant="subtle"
         aria-label="Letztes Ergebnis"
         :ui="cardUi"
-        class="min-h-32 min-w-0 border-x border-transparent wrap-anywhere"
+        class="min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
@@ -276,7 +276,7 @@ function formatTrainingDate(date: string) {
         variant="subtle"
         aria-label="Mannschaften"
         :ui="cardUi"
-        class="min-h-32 min-w-0 border-x border-transparent wrap-anywhere"
+        class="min-w-0 border-x border-transparent wrap-anywhere"
       >
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-users-three-duotone" class="size-4 text-primary" aria-hidden="true" />
@@ -294,14 +294,22 @@ function formatTrainingDate(date: string) {
         v-else
         variant="subtle"
         :ui="cardUi"
-        class="min-h-32 min-w-0 border-x border-transparent"
+        class="min-w-0 border-x border-transparent"
       >
-        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted" :class="{ 'min-h-5': refreshing }">
           <UIcon name="i-ph-chart-line-up-duotone" class="size-4 shrink-0 text-primary" aria-hidden="true" />
           Letztes Ergebnis
         </div>
-        <USkeleton v-if="showResultSkeleton" class="mt-3 h-5 w-36 max-w-full motion-reduce:animate-none" aria-hidden="true" />
-        <p v-else-if="!refreshing" role="status" class="mt-3 text-sm text-muted">
+        <div v-if="refreshing" class="mt-3" aria-hidden="true">
+          <!-- Reserve two text-sm score rows, including their vertical cell padding. -->
+          <div v-for="row in 2" :key="row" class="flex h-6 items-center justify-between gap-3">
+            <template v-if="showResultSkeleton">
+              <USkeleton class="h-3 w-36 min-w-0 motion-reduce:animate-none" />
+              <USkeleton class="h-3 w-5 shrink-0 motion-reduce:animate-none" />
+            </template>
+          </div>
+        </div>
+        <p v-else role="status" class="mt-3 text-sm text-muted">
           Ergebnisse derzeit nicht verfügbar.
         </p>
       </UPageCard>
