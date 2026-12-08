@@ -111,7 +111,7 @@ function copyEmail(email: string) {
           />
           <UButton
             href="#training-und-anfahrt"
-            aria-label="Training &amp; Anfahrt"
+            aria-label="Training und Anfahrt"
             trailing-icon="i-lucide-arrow-down"
             color="neutral"
             variant="ghost"
@@ -202,7 +202,7 @@ function copyEmail(email: string) {
         >
           <USeparator class="mb-6 sm:mb-8" />
           <h2 id="training-titel" class="type-functional mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
-            Training & Anfahrt
+            Training und Anfahrt
           </h2>
           <div class="grid gap-5 text-sm leading-6 text-muted md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-4">
             <section aria-labelledby="kontakt-training">

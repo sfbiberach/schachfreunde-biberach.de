@@ -19,14 +19,9 @@ hero:
       description: Seit 2012 veranstalten wir jährlich den Biber-Jugend-Cup mit durchschnittlich 200 Teilnehmern.
       icon: i-ph-trophy-duotone
   links:
-    - label: Aktuelles
-      to: /blog
-      icon: i-ph-newspaper-duotone
-    - label: Lerne uns kennen
+    - label: Training und Termine
       to: /#training
-      icon: i-ph-arrow-bend-right-down-duotone
-      color: neutral
-      variant: ghost
+      trailingIcon: i-lucide-arrow-down
 sitemap:
   loc: /
 training:
