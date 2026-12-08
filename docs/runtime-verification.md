@@ -48,3 +48,99 @@ durations nor visitor TTFB. Compare uploads with Wrangler's dry-run; the
 current Workers bundle limit is 64 MiB uncompressed on Free and Paid, and
 gzip figures are diagnostic only. Public assets and sourcemaps are not
 equivalent to executable upload bytes.
+
+## Current-main rerun (2026-12-08)
+
+Baseline `469b58b1f1af0df3e1fccd77c22a0759e330b251` is the observed remote
+`main`. The review applies only `a25e4ea917e714aef92c30e223f5fb570b8e604c`
+to that base. It excludes the downstream SEO 6, OG Image 7 and archive
+redirect commits. Nitro `3.0.261103-rc` was still the npm latest tag and matches
+the peer range of Nuxt's v3 adapter. Selecting that dependency is Nuxt 4.7.1's
+documented opt-in. Keep the default Nitro v2 compatibility layer for modules in
+this review.
+
+| Layer | Baseline | Review |
+| --- | --- | --- |
+| Nuxt and selected server adapter | Nuxt 4.7.1, `@nuxt/nitro-server` 4.7.1 | Nuxt 4.7.1, `@nuxt/nitro-v3-server` 4.7.1 |
+| Runtime | `nitropack` 2.14.0, H3 1.15.11 | Nitro 3.0.261103-rc, H3 2.0.8, srvx 1.0.8 |
+| Content and editor | Content 3.17.0, Studio 1.8.2 | Same, with a Content patch for nested Cloudflare D1 initialization |
+| SEO and images | SEO 5.3.16, Link Checker 5.3.0, OG Image 6.10.4, Takumi 2.22.1 | Same |
+| Worker and build tools | Wrangler 4.170.0, local Node 24.22.3 | Same, with the v3 builder's Rolldown |
+| CI runtime | Workflow Node 22 | Same. Use a patch at or above 22.22.3, the stricter Nuxt 4.7.1 floor |
+
+The candidate still resolves `nitropack` and H3 v1 through legacy consumers.
+The runtime uses H3 v2 alongside a targeted Nuxt compatibility layer for
+Scripts, Icon, SEO, Site Config, MDC and Studio. The D1 patch uses the Worker's
+ASSETS binding when the nested event has none. The RSS handler uses the public
+Content server import, and the cached league lookup uses Nuxt's portable
+request-event type. The `cache` mount is preserved with the existing
+`NULIGA_CACHE` binding. Keep `unstorage` for this mount and old consumers.
+Review the unused direct H3 v1 declaration and explicit declaration of the
+transitively resolved RSS `ufo` import separately. None of the upstream SEO,
+OG, or editor upgrades is included. Link Checker 6 needs Site Config 5 and
+ships with SEO 6, so it is not an isolated drop-in in this graph.
+
+### Evidence from both frozen lockfiles
+
+The unmodified production command stopped on both branches at Google's font
+metadata request because the workspace proxy returned HTTP 403. In a
+second matched local run, the Nuxt Fonts provider used the same local Inter
+and Lora WOFF2 files by filename on both sides. OG remained enabled. The
+clean source and lockfiles were unchanged by this fixture. Both Cloudflare
+outputs passed the generated-output validator. Dry-run upload sizes were
+**8,942.78/2,944.72 KiB** and **7,927.74/2,872.83 KiB** respectively
+(raw/gzip), about 11.35% and 2.44% smaller for the review. The candidate's
+effective config explicitly enables Nitro minification. These are bundled
+Worker sizes for the matched build, not hosted latency or startup CPU.
+
+Fresh local Miniflare instances used synthetic D1 and KV identities,
+nonproduction test settings, and outbound handlers that returned fixtures or
+a 503. The Worker config retained ASSETS, DB and NULIGA_CACHE without
+publishing or using any account bindings. Both Workers returned the same
+statuses for the sampled home, contact, blog/article, teams/team detail,
+tournaments/detail and legal routes, a canonical 307 trailing-slash redirect,
+a genuine 404 for missing content and an anonymous Studio session. The sitemap
+and RSS had matching canonical URL sets (81 sitemap URLs and 36 RSS items).
+Robots, navigation/search JSON, a generated CSS asset and current sample OG
+images returned 200. Main has a Google Calendar iframe and no separate
+`/api/calendar-preview` endpoint in both Workers.
+
+For the known team, a synthetic upstream failure gave 500 in both existing API
+handlers, while the team SSR page still returned 200 and Club Pulse reported
+zero of six teams. A healthy league fixture gave 200 on cold and warm requests
+in both Workers, with two outbound reads on the first call, none on the second
+and a written KV entry. A missing team returned 404 with both empty and warm
+local D1. This is evidence for the D1 workaround in this probe, not a verification
+of hosted IDs, credentials, or a real Studio publish run.
+
+All 48 archived static OG paths exist in both outputs and match each other
+byte-for-byte in the paired runs. Their bytes differ from the historical
+manifest with the original fonts. Six archived signed team URLs returned 403
+under synthetic settings in both Workers. Current generated team OG worked in
+both. Published signature continuity is therefore still open, without a
+demonstrated Nitro-only regression in that test.
+
+### Release decision
+
+Keep Nitro 2 on production. Link Checker 5.3.0 still reports
+`globalThis.$fetch.raw` errors in the v3 prerender hook even though the Worker
+build exits successfully. Keep link checking active. Transfer this to a
+separate compatibility review with an intentional broken-link fixture. Keep
+SEO/OG URL and signature changes separate, including the prior experimental
+redirects. Securely verify the published signed paths on a genuinely isolated
+Cloudflare preview before planning a rollout. The generated configuration has
+no separate Preview resource declarations, so a version URL alone does not
+establish D1/KV isolation. No hosted TTFB, startup CPU or production binding
+parity was measured.
+
+Rollback is the baseline commit and its frozen lockfile. Revert the Nitro
+opt-in and its companion Content/type changes together. This review makes no
+remote DB migration or routing change. If deployed later, keep the preceding
+known-good Worker version available for the owner to restore.
+
+References: [Nuxt 4 Nitro opt-in](https://nuxt.com/docs/4.x/getting-started/upgrade#testing-nitro-v3),
+[Nitro migration](https://nitro.build/docs/migration),
+[Nitro release candidate](https://nitro.build/blog/v3-rc),
+[Workers size limits](https://developers.cloudflare.com/workers/platform/limits/#worker-size),
+[Workers Preview resource isolation](https://developers.cloudflare.com/workers/previews/resources/),
+[Nuxt SEO release notes](https://nuxtseo.com/releases).
