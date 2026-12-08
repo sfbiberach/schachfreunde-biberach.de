@@ -52,7 +52,7 @@ const nitro = {
   virtual: {
     '#team-league-sources': async () => {
       const sources = await readTeamLeagueSources(fileURLToPath(new URL('./content/mannschaften', import.meta.url)))
-      return `export default ${JSON.stringify(sources)}`
+      return `export const useBuildTeamRoster = ${isolatedReview}; export default ${JSON.stringify(sources)}`
     },
     'sharp': 'export default function sharp() { return {} }',
   },

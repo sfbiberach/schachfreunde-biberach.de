@@ -5,6 +5,9 @@ import { CALENDAR_PREVIEW_ORIGIN, HOME_CALENDAR_EMBED } from '../../shared/const
 
 defineProps<{ today: string }>()
 
+// With scripting enabled the HTML parser keeps noscript contents as raw text.
+const fallbackLink = `<a href="${HOME_CALENDAR_EMBED.replaceAll('&', '&amp;')}" class="text-sm text-primary underline">Vereinskalender in Google öffnen</a>`
+
 const calendar = useTemplateRef('calendar')
 const previewHost = ref<boolean>()
 const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
@@ -79,7 +82,5 @@ onUnmounted(() => controller.abort())
       </div>
     </div>
   </div>
-  <noscript>
-    <a :href="HOME_CALENDAR_EMBED" class="text-sm text-primary underline">Vereinskalender in Google öffnen</a>
-  </noscript>
+  <noscript v-html="fallbackLink" />
 </template>

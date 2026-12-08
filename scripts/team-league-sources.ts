@@ -5,7 +5,7 @@ import { parse } from 'yaml'
 import { leagueSourceSchema } from '../server/utils/league/schemas'
 
 export async function readTeamLeagueSources(directory: string) {
-  const sources: Record<string, LeagueSource> = Object.create(null)
+  const sources: Record<string, LeagueSource & { title: string }> = Object.create(null)
 
   for (const file of await readdir(directory, { recursive: true })) {
     const extension = extname(file)
@@ -28,7 +28,8 @@ export async function readTeamLeagueSources(directory: string) {
     if (typeof path !== 'string' || !/^\/mannschaften\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) || sources[path]) {
       throw new Error(`Invalid or duplicate league team route for ${file}`)
     }
-    sources[path] = leagueSourceSchema.parse(team.league)
+    const league = leagueSourceSchema.parse(team.league)
+    sources[path] = { ...league, title: typeof team.title === 'string' && team.title.trim() ? team.title : league.teamName }
   }
   return sources
 }

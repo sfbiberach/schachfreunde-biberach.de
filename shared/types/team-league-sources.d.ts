@@ -1,4 +1,5 @@
 declare module '#team-league-sources' {
-  const sources: Record<string, import('./league').LeagueSource>
+  export const useBuildTeamRoster: boolean
+  const sources: Record<string, import('./league').LeagueSource & { title: string }>
   export default sources
 }

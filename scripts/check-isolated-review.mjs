@@ -30,13 +30,18 @@ const calendar = [
   'END:VEVENT',
   'END:VCALENDAR',
 ].join('\r\n')
-const group = await readFile('tests/fixtures/nuliga-group.html')
-const team = await readFile('tests/fixtures/nuliga-team.html')
+const group = await readFile('tests/fixtures/nuliga-group.html', 'utf8')
+const team = await readFile('tests/fixtures/nuliga-team.html', 'utf8')
+const groupWithClubTeams = group.replace(
+  /^.+SF HN-Biberach 1.+$/m,
+  row => [1, 2, 3, 4].map(number => row.replace('teamtable=101', `teamtable=${100 + number}`).replace('SF HN-Biberach 1', `SF HN-Biberach ${number}`)).join('\n'),
+)
 const archive = await readJson('docs/legacy-team-og-assets.json')
 
 for (const injected of [false, true]) {
   let calendarReads = 0
   let leagueReads = 0
+  let leagueUnavailable = true
   const worker = new Miniflare(convertV4MiniflareOptions({
     name: config.name,
     cf: false,
@@ -70,7 +75,14 @@ for (const injected of [false, true]) {
       }
       if (url.hostname === 'svw-schach.liga.nu') {
         leagueReads++
-        const body = url.pathname.endsWith('/groupPage') ? group : team
+        if (leagueUnavailable) {
+          return new Response(null, { status: 503 })
+        }
+        const groupId = url.searchParams.get('group')
+        const fixture = url.pathname.endsWith('/groupPage')
+          ? groupWithClubTeams
+          : team.replaceAll('SF HN-Biberach 1', `SF HN-Biberach ${Number(url.searchParams.get('teamtable')) - 100}`)
+        const body = fixture.replaceAll('group=4211', `group=${groupId}`)
         return new Response(body, { headers: { 'Content-Type': 'text/html' } })
       }
       throw new Error(`Unexpected outbound request: ${url.origin}`)
@@ -115,11 +127,34 @@ for (const injected of [false, true]) {
     })
     assert.equal(query.status, 503)
 
+    const outage = await request('/api/club-pulse')
+    assert.equal(outage.status, 503)
+    assert.equal(outage.headers.get('cache-control'), 'no-store')
+    const unavailable = await outage.json()
+    assert.equal(unavailable.configuredTeams, 6)
+    assert.equal(unavailable.availableTeams, 0)
+    assert.equal(leagueReads, 6)
+
+    leagueUnavailable = false
+    leagueReads = 0
     const league = await request('/api/teams/mannschaft-1')
     assert.equal(league.status, 200)
     assert.match(await league.text(), /SF HN-Biberach 1/)
     assert.equal((await request('/api/teams/mannschaft-1')).status, 200)
     assert.equal(leagueReads, 2)
+
+    const pulse = await request('/api/club-pulse')
+    assert.equal(pulse.status, 200)
+    const results = await pulse.json()
+    assert.equal(results.configuredTeams, 6)
+    assert.equal(results.availableTeams, 6)
+    assert(results.recentMatches.some(({ team, match }) =>
+      team.path === '/mannschaften/mannschaft-1' && team.title === '1. Mannschaft' && match.result === '3,5 : 4,5'))
+    assert.equal(leagueReads, 12)
+    const warmPulse = await request('/api/club-pulse')
+    assert.equal(warmPulse.status, 200)
+    assert.deepEqual((await warmPulse.json()).recentMatches, results.recentMatches)
+    assert.equal(leagueReads, 12)
 
     const calendarRequest = { method: 'POST', headers: { 'origin': review, 'sec-fetch-site': 'same-origin' } }
     assert.equal((await request('/api/calendar-preview', calendarRequest, production)).status, 404)

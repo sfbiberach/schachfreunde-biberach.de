@@ -7,6 +7,7 @@ import { readTeamLeagueSources } from '../scripts/team-league-sources'
 it('derives league sources for published team routes from current Git content', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'team-league-sources-'))
   const team = (published: boolean, name: string, group: number) => `published: ${published}
+title: Team – ${name}
 league:
   provider: nuliga
   season: 2026/27
@@ -27,6 +28,7 @@ league:
       season: '2026/27',
       groupUrl: 'https://svw-schach.liga.nu/groupPage?group=100',
       teamName: 'Mannschaft 10',
+      title: 'Team – Mannschaft 10',
     })
 
     await writeFile(adultPath, `---\n${team(true, 'Mannschaft 10', 101)}---\n`)
