@@ -26,6 +26,7 @@ const mounted = useMounted()
         v-if="mounted && isDesktop"
         :target="reading.target.value"
         :reading-minutes="reading.minutes.value"
+        class="border-t border-default"
       />
     </template>
   </UContentToc>
