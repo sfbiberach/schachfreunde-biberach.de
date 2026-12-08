@@ -27,7 +27,7 @@ const reviewSerif = `
   font-synthesis-weight: auto;
 }
 .type-display {
-  letter-spacing: -0.016em;
+  letter-spacing: 0.02em;
 }
 @media (width < 40rem) {
   .type-display {
