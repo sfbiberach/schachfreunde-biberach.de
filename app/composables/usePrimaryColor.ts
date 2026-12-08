@@ -1,10 +1,11 @@
-export function usePrimaryColor(color?: string) {
-  const appConfig = useAppConfig()
+export function usePrimaryColor() {
+  const { ui } = useAppConfig()
 
-  if (color) {
-    appConfig.ui.colors.primary = color
-    window.localStorage.setItem('nuxt-ui-primary', color)
-  }
-
-  return appConfig.ui.colors.primary
+  return computed({
+    get: () => ui.colors.primary,
+    set(color) {
+      ui.colors.primary = color
+      window.localStorage.setItem('nuxt-ui-primary', color)
+    },
+  })
 }

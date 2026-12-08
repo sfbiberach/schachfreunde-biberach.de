@@ -22,7 +22,7 @@ const teamGroups = computed(() => [
 
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Spielbetrieb' })
-const overviewHero = useAppConfig().app.overviewHero
+const { overviewHero, overviewCardTitle } = useAppConfig().app
 const header = computed(() => resolvePageHeader(page.value))
 </script>
 
@@ -46,9 +46,10 @@ const header = computed(() => resolvePageHeader(page.value))
                 :to="team.path"
                 :title="team.title"
                 :description="team.description"
+                :as="{ title: 'h3' }"
                 variant="subtle"
                 class="h-full"
-                :ui="{ container: 'gap-y-1 p-4 sm:p-5', description: 'line-clamp-3' }"
+                :ui="{ container: 'gap-y-1 p-4 sm:p-5', title: overviewCardTitle, description: 'line-clamp-3' }"
               >
                 <template v-if="team.league?.competition" #header>
                   <p class="text-sm text-muted">

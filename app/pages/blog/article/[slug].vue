@@ -170,5 +170,13 @@ provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinute
     <template v-if="hasSurround" #related>
       <BlogRelatedArticles :page="page" />
     </template>
+    <template #reading-tools="{ showToc }">
+      <BlogReadingProgress
+        :target="articleBody"
+        :reading-minutes="readingMinutes"
+        :class="{ 'xl:hidden': showToc }"
+        standalone
+      />
+    </template>
   </ArticleDetailLayout>
 </template>

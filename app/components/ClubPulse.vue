@@ -104,7 +104,7 @@ function formatTrainingDate(date: string) {
     aria-labelledby="club-pulse-title"
     :aria-busy="refreshing"
   >
-    <div class="pulse-glow absolute -right-56 -top-64 -z-10 size-[38rem] rounded-full" aria-hidden="true" />
+    <div class="pulse-glow absolute -top-64 -left-56 -z-10 size-[38rem] rounded-full" aria-hidden="true" />
     <div class="pulse-sheen absolute inset-x-0 top-0 -z-10 h-px" aria-hidden="true" />
     <div class="pulse-corner-light" aria-hidden="true" />
 
@@ -331,7 +331,7 @@ function formatTrainingDate(date: string) {
     transparent 100%
   );
   filter: blur(18px);
-  opacity: 0.82;
+  opacity: 0.16;
   animation: pulse-drift 12s ease-in-out infinite alternate;
 }
 

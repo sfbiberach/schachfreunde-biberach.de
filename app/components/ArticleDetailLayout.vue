@@ -100,6 +100,8 @@ const backLink = computed(() => {
     <UPageHeader
       v-if="hasHeader && header"
       v-bind="header"
+      :id="isBlog ? 'blog-article-header' : undefined"
+      :tabindex="isBlog ? -1 : undefined"
       :ui="{
         headline: ['all:flex flex-col gap-y-8 items-start', isBlog && 'max-sm:mb-4 max-sm:gap-y-4'].filter(Boolean).join(' '),
         links: 'hidden lg:flex',
@@ -136,8 +138,8 @@ const backLink = computed(() => {
       <UPageBody class="space-y-0 pb-20">
         <slot />
 
-        <footer v-if="hasBackButton || hasSeparator" class="mt-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-6 max-sm:flex-col max-sm:items-start">
-          <HBackButton v-if="hasBackButton && backLink" v-bind="backLink" />
+        <footer v-if="hasBackButton || hasSeparator" class="mt-16 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-default pt-6 sm:gap-x-4">
+          <HBackButton v-if="hasBackButton && backLink" v-bind="backLink" class="max-sm:gap-1 max-sm:px-1.5" />
           <div v-if="hasSeparator" class="hidden flex-wrap items-center gap-1 text-sm text-muted sm:flex">
             <HSeparatorButtons
               :stem="page.stem" :extension="page.extension"
@@ -145,8 +147,8 @@ const backLink = computed(() => {
             />
             <UButton v-if="isBlog && hasSeparator" :to="reportLink" target="_blank" label="Fehler melden" icon="i-ph-warning-circle" color="neutral" variant="link" size="sm" class="px-1.5" />
           </div>
-          <div v-if="mobileActions.length" class="flex flex-wrap items-center gap-2 sm:hidden">
-            <UDropdownMenu :items="mobileActions" :content="{ align: 'start' }">
+          <div v-if="mobileActions.length" class="ms-auto flex max-w-full sm:hidden">
+            <UDropdownMenu :items="mobileActions" :content="{ align: 'end' }">
               <UButton
                 type="button"
                 label="Weitere Aktionen"
@@ -154,7 +156,7 @@ const backLink = computed(() => {
                 variant="ghost"
                 size="sm"
                 trailing-icon="i-lucide-chevron-down"
-                class="min-h-9"
+                class="min-h-9 px-1.5 whitespace-normal"
               />
             </UDropdownMenu>
           </div>
@@ -169,6 +171,8 @@ const backLink = computed(() => {
         />
       </template>
     </UPage>
+
+    <slot name="reading-tools" :show-toc="showToc" />
 
     <slot name="related" />
 

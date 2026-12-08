@@ -24,7 +24,7 @@ const directory = computed(() => {
 
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Veranstaltungen' })
-const overviewHero = useAppConfig().app.overviewHero
+const { overviewHero, overviewCardTitle } = useAppConfig().app
 const header = computed(() => resolvePageHeader(page.value))
 </script>
 
@@ -49,11 +49,11 @@ const header = computed(() => resolvePageHeader(page.value))
               variant="subtle"
               :ui="{
                 container: 'gap-y-1 p-4 sm:p-5',
+                title: overviewCardTitle,
               }"
             >
               <template v-if="tournament.date" #header>
-                <div class="flex items-start gap-2 text-sm text-muted wrap-anywhere">
-                  <UIcon name="i-lucide-calendar" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <div class="flex items-start text-sm text-muted wrap-anywhere">
                   <HArticleGridDate :article="tournament" />
                 </div>
               </template>

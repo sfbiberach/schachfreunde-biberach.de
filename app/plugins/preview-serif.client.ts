@@ -1,4 +1,4 @@
-const reviewOrigin = 'https://codex-schach-ui-integration-schachfreunde-biberach-de.sf-hnbiberach.workers.dev'
+import { REVIEW_PREVIEW_ORIGIN } from '#shared/constants/reviewPreview'
 
 // Geist Serif Regular from vercel/geist-font at ef2597cfc42f4797676df105517ccc0a1cfa6569.
 const reviewSerif = `
@@ -34,7 +34,7 @@ const reviewSerif = `
 `
 
 export default defineNuxtPlugin(() => {
-  if (window.location.origin !== reviewOrigin) {
+  if (window.location.origin !== REVIEW_PREVIEW_ORIGIN) {
     return
   }
 
