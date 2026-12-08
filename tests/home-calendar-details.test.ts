@@ -57,6 +57,25 @@ describe('public calendar event details', () => {
     expect(event.description.endsWith('…')).toBe(true)
   })
 
+  it('includes summer fixtures beyond 90 days but skips events beyond a year', () => {
+    const event = (id: string, start: string, title: string) => [
+      'BEGIN:VEVENT',
+      `UID:${id}`,
+      start,
+      `SUMMARY:${title}`,
+      'END:VEVENT',
+    ]
+    const columns = [
+      'BEGIN:VCALENDAR',
+      ...event('summer-open', 'DTSTART;VALUE=DATE:20270729', 'Summer open'),
+      ...event('summer-round', 'DTSTART:20270801T140000Z', 'Summer round'),
+      ...event('next-year', 'DTSTART;VALUE=DATE:20271209', 'Beyond horizon'),
+      'END:VCALENDAR',
+    ]
+    const events = parseHomeCalendar(columns.join('\r\n'), Date.parse('2026-12-08T09:00:00Z'))
+    expect(events.map(event => event.title)).toEqual(['Summer open', 'Summer round'])
+  })
+
   it('accepts the documented Google event URL on a single event', () => {
     const url = 'https://www.google.com/calendar/event?eid=Documented_1'
     expect(parseDetails(`URL:${url}`).eventUrl).toBe(url)

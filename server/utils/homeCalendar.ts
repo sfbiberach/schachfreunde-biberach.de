@@ -5,7 +5,8 @@ import { HOME_CALENDAR_ID } from '../../shared/constants/homeCalendar'
 
 const feed = `https://calendar.google.com/calendar/ical/${HOME_CALENDAR_ID}/public/basic.ics`
 const byteLimit = 256 * 1024
-const horizon = 90 * 86_400_000
+const horizon = 365 * 86_400_000
+const maxEvents = 200
 const berlin = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Berlin',
   year: 'numeric',
@@ -138,7 +139,7 @@ export function parseHomeCalendar(source: string, now: number) {
       add(detail.item, detail.startDate, detail.endDate, undefined, occurrence)
     }
   }
-  return result.filter(e => e.title).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 100)
+  return result.filter(e => e.title).sort((a, b) => a.start.localeCompare(b.start)).slice(0, maxEvents)
 }
 
 export async function fetchHomeCalendar(fetcher: typeof fetch = fetch) {
