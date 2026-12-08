@@ -252,7 +252,7 @@ function formatContentDate(date?: string | Date) {
               Aktuelle Beiträge
             </h2>
             <div class="ms-auto flex shrink-0 items-center gap-3">
-              <UButton to="/blog" label="Zum Blog" color="neutral" variant="link" class="px-0" :prefetch="false" />
+              <UButton to="/blog" label="Zum Blog" color="neutral" variant="outline" size="sm" :prefetch="false" />
               <UFieldGroup size="sm" role="group" aria-label="Aktuelle Beiträge durchblättern">
                 <UButton
                   type="button"
