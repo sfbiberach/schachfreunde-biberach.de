@@ -44,7 +44,6 @@ export default defineAppConfig({
       description: 'text-pretty',
       links: 'justify-start',
     },
-    overviewCardTitle: 'type-editorial text-xl',
 
     blogFilters: {
       size: 'sm' as const,

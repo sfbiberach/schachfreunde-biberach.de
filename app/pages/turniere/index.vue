@@ -24,7 +24,7 @@ const directory = computed(() => {
 
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Veranstaltungen' })
-const { overviewHero, overviewCardTitle } = useAppConfig().app
+const overviewHero = useAppConfig().app.overviewHero
 const header = computed(() => resolvePageHeader(page.value))
 </script>
 
@@ -49,7 +49,6 @@ const header = computed(() => resolvePageHeader(page.value))
               variant="subtle"
               :ui="{
                 container: 'gap-y-1 p-4 sm:p-5',
-                title: overviewCardTitle,
               }"
             >
               <template v-if="tournament.date" #header>
