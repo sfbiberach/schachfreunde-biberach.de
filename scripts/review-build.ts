@@ -12,6 +12,7 @@ if (process.env.WORKERS_CI === '1' && !branch) {
 }
 
 export const isolatedReview = branch === 'codex/schach-ui-integration'
+export const reviewWorkerName = 'schachfreunde-biberach-de'
 
 export function reviewContentSource(directory: string) {
   const include = `${directory}/**/*.{md,yaml}`
@@ -34,7 +35,7 @@ export function reviewContentSource(directory: string) {
 
 export async function assertReviewWorker(serverDir: string) {
   const config = JSON.parse(await readFile(join(serverDir, 'wrangler.json'), 'utf8'))
-  assert.equal(config.name, 'schachfreunde-biberach-de')
+  assert.equal(config.name, reviewWorkerName)
   assert.equal(config.main, 'index.mjs')
   assert.deepEqual(config.assets, { binding: 'ASSETS', directory: '../public' })
   for (const key of Object.keys(config)) {

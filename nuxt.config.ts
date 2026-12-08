@@ -2,8 +2,7 @@ import type { NitroConfig } from 'nitropack'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { teamOrderKey } from './app/utils/compareTeamStems'
-import { assertReviewWorker, isolatedReview } from './scripts/review-build'
-
+import { assertReviewWorker, isolatedReview, reviewWorkerName } from './scripts/review-build'
 import { readTeamLeagueSources } from './scripts/team-league-sources'
 
 // The Cloudflare build still uses Nitro 2's flat .html output.
@@ -44,7 +43,7 @@ const nitro = {
     deployConfig: true,
     nodeCompat: true,
     wrangler: isolatedReview
-      ? {}
+      ? { name: reviewWorkerName }
       : {
           d1_databases: [{ binding: 'DB' }],
           kv_namespaces: [{ binding: 'NULIGA_CACHE' }],
