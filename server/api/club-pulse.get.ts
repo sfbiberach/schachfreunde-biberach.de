@@ -1,6 +1,8 @@
 import type { LeagueSource } from '~~/shared/types/league'
 import type { ClubPulseTeamInput } from '../utils/clubPulse'
 import { queryCollection } from '@nuxt/content/server'
+import sources, { useBuildTeamRoster } from '#team-league-sources'
+import { buildClubPulseResponse } from '../utils/clubPulse'
 
 function getBerlinDateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -15,12 +17,14 @@ function getBerlinDateKey(date = new Date()) {
 }
 
 export default defineEventHandler(async (event) => {
-  const pages = await queryCollection(event, 'team')
-    .where('published', '=', true)
-    .select('path', 'title', 'league', 'published')
-    .all()
-
-  const configuredPages = pages.filter(page => page.league)
+  setResponseHeader(event, 'Cache-Control', 'no-store')
+  // The isolated review can use the same published sources as /api/teams.
+  const configuredPages = useBuildTeamRoster
+    ? Object.entries(sources).map(([path, league]) => ({ path, title: league.title, league }))
+    : (await queryCollection(event, 'team')
+        .where('published', '=', true)
+        .select('path', 'title', 'league', 'published')
+        .all()).filter(page => page.league)
   const snapshots = await Promise.allSettled(
     configuredPages.map(page => getCachedLeagueTeam(event, page.league as LeagueSource)),
   )
@@ -37,7 +41,12 @@ export default defineEventHandler(async (event) => {
     return result
   }, [])
 
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=300, stale-while-revalidate=21600')
+  if (!teams.length) {
+    setResponseStatus(event, 503)
+  }
+  else if (teams.length === configuredPages.length) {
+    setResponseHeader(event, 'Cache-Control', 'public, max-age=300, stale-while-revalidate=21600')
+  }
 
   return buildClubPulseResponse({
     teams,

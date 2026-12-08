@@ -104,7 +104,7 @@ function outcome(match: LeagueMatch) {
 </script>
 
 <template>
-  <div class="not-prose mt-12 space-y-8">
+  <div class="not-prose space-y-8">
     <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0', footer: 'py-3 sm:py-3' }">
       <dl class="grid grid-cols-2 divide-x divide-y divide-default sm:grid-cols-4 sm:divide-y-0">
         <div class="space-y-1 p-4 sm:p-5">
@@ -198,6 +198,7 @@ function outcome(match: LeagueMatch) {
                 <UBadge
                   color="primary"
                   variant="subtle"
+                  class="max-sm:self-start"
                   :label="nextMatch.home === team.team.name ? 'Heimspiel' : 'Auswärtsspiel'"
                 />
               </div>

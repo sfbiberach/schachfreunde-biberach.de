@@ -1,11 +1,7 @@
-import type { CollectionQueryBuilder, Collections } from '@nuxt/content'
-import type { H3Event } from 'h3'
 import process from 'node:process'
+import { queryCollection } from '@nuxt/content/server'
 import { Feed } from 'feed'
 import { joinURL } from 'ufo'
-import { queryCollection } from '#imports'
-
-type queryCollectionWithEvent = <T extends keyof Collections>(event: H3Event, collection: T) => CollectionQueryBuilder<Collections[T]>
 
 export default defineEventHandler(async (event) => {
   const baseUrl = process.env.NUXT_SITE_URL || 'http://localhost:3000'
@@ -24,7 +20,7 @@ export default defineEventHandler(async (event) => {
     },
   })
 
-  const articles = await (queryCollection as queryCollectionWithEvent)(event, 'article')
+  const articles = await queryCollection(event, 'article')
     .order('date', 'DESC')
     .all()
 

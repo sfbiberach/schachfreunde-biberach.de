@@ -25,15 +25,20 @@ export function formatLeagueDateTime(value: string) {
   return dateTimeFormatter.format(new Date(value))
 }
 
-export function getBerlinDateKey() {
+export function getBerlinDateKey(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     timeZone: 'Europe/Berlin',
-  }).formatToParts(new Date())
+  }).formatToParts(now)
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value
   return `${part('year')}-${part('month')}-${part('day')}`
+}
+
+export function splitLeagueScore(result?: string) {
+  const match = result?.match(/^\s*(\d+(?:[.,]\d+)?)\s*:\s*(\d+(?:[.,]\d+)?)\s*$/u)
+  return match ? { home: match[1]!, away: match[2]! } : null
 }
 
 export function getMatchOutcome(match: LeagueMatch, teamName: string) {

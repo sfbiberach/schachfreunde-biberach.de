@@ -34,6 +34,8 @@ pnpm dev
 
 The application is then available at `http://localhost:3000`. Nuxt Studio credentials in `.env` are optional for regular local development.
 
+Typography follows the content role. Page titles, editorial sections, featured stories and posts use Lora. Functional headings, metadata, status and action links use Geist Sans. The shared roles live in [main.css](app/assets/css/main.css).
+
 ## Commands
 
 | Command | Purpose |

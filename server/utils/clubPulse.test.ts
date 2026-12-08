@@ -1,5 +1,6 @@
 import type { LeagueMatch, LeagueTeamSnapshot } from '~~/shared/types/league'
-import { describe, expect, it } from 'vitest'
+import { createApp, defineEventHandler, setResponseHeader, setResponseStatus, toWebHandler } from 'h3'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildClubPulseResponse } from './clubPulse'
 
 function createSnapshot(name: string, matches: LeagueMatch[]): LeagueTeamSnapshot {
@@ -57,6 +58,51 @@ describe('buildClubPulseResponse', () => {
       configuredTeams: 0,
       availableTeams: 0,
       upcomingMatches: [],
+      recentMatches: [],
+    })
+  })
+})
+
+const { queryCollection } = vi.hoisted(() => ({ queryCollection: vi.fn() }))
+vi.mock('@nuxt/content/server', () => ({ queryCollection }))
+vi.mock('#team-league-sources', () => ({ useBuildTeamRoster: false, default: {} }))
+
+describe('club pulse API availability', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    { available: 0, status: 503, cache: 'no-store' },
+    { available: 1, status: 200, cache: 'no-store' },
+    { available: 2, status: 200, cache: 'public, max-age=300, stale-while-revalidate=21600' },
+  ])('returns $status with $available of 2 teams available', async ({ available, status, cache }) => {
+    const pages = [1, 2].map(number => ({
+      path: `/mannschaften/mannschaft-${number}`,
+      title: `${number}. Mannschaft`,
+      league: { teamName: `SF HN-Biberach ${number}` },
+    }))
+    queryCollection.mockReturnValue({
+      where: () => ({
+        select: () => ({ all: async () => pages }),
+      }),
+    })
+    vi.stubGlobal('defineEventHandler', defineEventHandler)
+    vi.stubGlobal('setResponseHeader', setResponseHeader)
+    vi.stubGlobal('setResponseStatus', setResponseStatus)
+    vi.stubGlobal('getCachedLeagueTeam', async (_event: unknown, source: { teamName: string }) => {
+      if (!pages.slice(0, available).some(page => page.league.teamName === source.teamName)) {
+        throw new Error('Simulated upstream failure')
+      }
+      return createSnapshot(source.teamName, [])
+    })
+
+    const { default: handler } = await import('../api/club-pulse.get')
+    const app = createApp().use('/api/club-pulse', handler)
+    const response = await toWebHandler(app)(new Request('http://localhost/api/club-pulse'))
+    expect(response.status).toBe(status)
+    expect(response.headers.get('Cache-Control')).toBe(cache)
+    expect(await response.json()).toMatchObject({
+      configuredTeams: 2,
+      availableTeams: available,
       recentMatches: [],
     })
   })

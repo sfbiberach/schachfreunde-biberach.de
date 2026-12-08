@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ContactDirectoryEntry, ContactTrainingTimes } from '#components'
+
 type ContactGroupId = 'board' | 'sport-youth' | 'organization'
 
 interface ContactDetails {
@@ -11,6 +13,7 @@ interface ContactDetails {
 
 interface ContactPerson {
   name: string
+  avatar?: { src?: string }
   contact: ContactDetails
 }
 
@@ -18,35 +21,32 @@ const groupDefinitions = [
   {
     id: 'board',
     title: 'Vorstand',
-    description: 'Allgemeine Vereinsangelegenheiten und die Vertretung des Vereins.',
     icon: 'i-ph-users-three-duotone',
-    gridClass: 'lg:grid-cols-2!',
   },
   {
     id: 'sport-youth',
     title: 'Spielbetrieb & Jugend',
-    description: 'Mannschaftsschach, Turniere, Training und Nachwuchsarbeit.',
     icon: 'i-ph-castle-turret-duotone',
-    gridClass: 'lg:grid-cols-2!',
   },
   {
     id: 'organization',
     title: 'Organisation & Kommunikation',
-    description: 'Mitgliedschaft, Finanzen, interne Organisation und Öffentlichkeitsarbeit.',
     icon: 'i-ph-megaphone-duotone',
-    gridClass: 'lg:grid-cols-3!',
   },
 ] as const
 
 definePageMeta({
-  heroBackground: 'opacity-35',
+  heroWash: 'overview',
 })
 
 const { data: page } = await usePageContent({
   collection: 'page',
   path: '/kontakt',
 })
-const { data: users } = await useAsyncData('contact-directory', () => queryCollection('user').all())
+const { data: users } = await useAsyncData(
+  'contact-directory',
+  () => queryCollection('user').select('name', 'avatar', 'contact').all(),
+)
 const { copy, copied } = useClipboard()
 const copiedEmail = ref<string>()
 
@@ -60,15 +60,12 @@ const contactGroups = computed(() => {
     ...group,
     people: contacts
       .filter(person => person.contact?.group === group.id)
-      .sort((a, b) => a.contact.order - b.contact.order)
-      .map(person => ({ ...person, initials: getInitials(person.name) })),
+      .sort((a, b) => a.contact.order - b.contact.order),
   }))
 })
 
-function getInitials(name: string) {
-  const parts = name.replace(/^Dr\.\s+/, '').trim().split(/\s+/)
-  return `${parts[0]?.[0] || ''}${parts.at(-1)?.[0] || ''}`.toUpperCase()
-}
+const directoryGroups = computed(() => contactGroups.value.filter(group => group.people.length))
+const generalContact = computed(() => contactGroups.value.find(group => group.id === 'board')?.people[0]?.contact.email)
 
 function emailWasCopied(email: string) {
   return copied.value && copiedEmail.value === email
@@ -89,138 +86,141 @@ function copyEmail(email: string) {
 
 <template>
   <NuxtLayout>
-    <UPageSection
-      v-if="header"
-      class="contact-hero border-b border-default"
-      :ui="{
-        container: 'py-10 sm:py-12 lg:py-14',
-      }"
-    >
-      <div class="max-w-3xl">
-        <div class="mb-3 flex items-center gap-2 text-sm font-semibold text-primary">
-          <UIcon name="i-ph-address-book-duotone" class="size-5" />
-          <span>Ansprechpartner im Verein</span>
-        </div>
-        <h1 class="text-4xl font-bold tracking-tight text-highlighted sm:text-5xl">
-          {{ header.title }}
-        </h1>
-        <p class="mt-4 text-lg leading-8 text-muted">
-          {{ header.description }}
-        </p>
-      </div>
-    </UPageSection>
+    <UContainer class="pb-14 sm:pb-20">
+      <UPageHeader
+        as="header"
+        :title="header?.title || 'Kontakt'"
+        description="Hier findest du die richtige Ansprechperson, unsere Trainingszeiten und den Weg zum Spiellokal."
+        :ui="{
+          root: 'py-8 sm:pt-16 sm:pb-10',
+          container: 'grid gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8',
+          wrapper: 'contents',
+          description: 'row-start-2 mt-0 max-w-prose text-base leading-7',
+          links: 'row-start-3 mt-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:self-center',
+        }"
+      >
+        <template #links>
+          <UButton
+            v-if="generalContact"
+            :to="`mailto:${generalContact}`"
+            icon="i-lucide-mail"
+            color="neutral"
+            variant="outline"
+            label="E-Mail"
+            aria-label="E-Mail schreiben"
+          />
+          <UButton
+            href="#training-und-anfahrt"
+            aria-label="Training und Anfahrt"
+            trailing-icon="i-lucide-arrow-down"
+            color="neutral"
+            variant="ghost"
+            label="Training"
+            class="lg:hidden"
+          />
+        </template>
+      </UPageHeader>
 
-    <UPageSection
-      :ui="{
-        container: 'py-10 sm:py-12 lg:py-16',
-      }"
-    >
-      <div>
-        <section
-          v-for="(group, groupIndex) in contactGroups"
-          :key="group.id"
-          :aria-labelledby="`contact-group-${group.id}`"
-          :class="groupIndex > 0 ? 'mt-12 border-t border-default pt-12 sm:mt-14 sm:pt-14' : ''"
-        >
-          <div class="flex items-start gap-4">
-            <UIcon :name="group.icon" class="mt-1 size-6 shrink-0 text-primary" />
-            <div class="min-w-0">
-              <h2 :id="`contact-group-${group.id}`" class="text-2xl font-semibold text-highlighted sm:text-3xl">
+      <div class="mt-6 space-y-8 sm:mt-8 sm:space-y-10">
+        <section aria-labelledby="kontakt-verzeichnis" class="min-w-0">
+          <h2 id="kontakt-verzeichnis" class="type-functional mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
+            Ansprechpersonen
+          </h2>
+
+          <div class="hidden space-y-8 lg:block">
+            <section
+              v-for="group in directoryGroups"
+              :key="group.id"
+              :aria-labelledby="`desktop-contact-${group.id}`"
+            >
+              <h3
+                :id="`desktop-contact-${group.id}`"
+                class="type-functional flex items-center gap-2.5 pb-2.5 text-sm leading-6 font-semibold text-toned"
+              >
+                <UIcon :name="group.icon" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 {{ group.title }}
-              </h2>
-              <p class="mt-1 text-muted">
-                {{ group.description }}
-              </p>
-            </div>
+              </h3>
+              <ul class="grid gap-3 lg:grid-cols-2">
+                <ContactDirectoryEntry
+                  v-for="person in group.people"
+                  :key="person.contact.email"
+                  :name="person.name"
+                  :role="person.contact.role"
+                  :email="person.contact.email"
+                  :avatar="person.avatar?.src"
+                  :responsibilities="person.contact.responsibilities"
+                  :copied="emailWasCopied(person.contact.email)"
+                  @copy="copyEmail"
+                />
+              </ul>
+            </section>
           </div>
 
-          <UPageGrid class="mt-6 sm:grid-cols-2!" :class="group.gridClass">
-            <UCard
-              v-for="person in group.people"
-              :key="person.contact.email"
-              variant="subtle"
-              :ui="{
-                root: 'h-full flex flex-col',
-                body: 'flex-1 p-5 sm:p-5',
-                footer: 'mt-auto p-0 sm:px-0',
-              }"
+          <div class="divide-y divide-default lg:hidden">
+            <details
+              v-for="group in directoryGroups"
+              :key="group.id"
+              name="kontakt-gruppen"
+              class="group"
             >
-              <div class="flex items-center gap-4">
-                <UAvatar
-                  :alt="person.name"
-                  :text="person.initials"
-                  size="xl"
-                  class="bg-primary/8 text-toned ring-1 ring-inset ring-primary/20"
+              <summary
+                :id="`contact-group-${group.id}`"
+                class="flex min-h-14 cursor-pointer scroll-mt-24 list-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-highlighted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-4 [&::-webkit-details-marker]:hidden"
+              >
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <UIcon :name="group.icon" class="size-4.5" aria-hidden="true" />
+                </span>
+                <span class="flex-1">{{ group.title }}</span>
+                <UIcon
+                  name="i-lucide-chevron-down"
+                  class="size-4 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                  aria-hidden="true"
                 />
-                <div class="min-w-0">
-                  <h3 class="text-base font-semibold text-highlighted">
-                    {{ person.name }}
-                  </h3>
-                  <UBadge
-                    :label="person.contact.role"
-                    color="neutral"
-                    variant="subtle"
-                    size="sm"
-                    class="mt-1"
-                  />
-                </div>
-              </div>
+              </summary>
 
-              <ul class="mt-5 space-y-2.5 text-sm leading-6 text-toned">
-                <li
-                  v-for="responsibility in person.contact.responsibilities"
-                  :key="responsibility"
-                  class="flex items-start gap-3"
-                >
-                  <span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-primary/60" aria-hidden="true" />
-                  <span>{{ responsibility }}</span>
-                </li>
+              <ul class="grid gap-2 pb-3">
+                <ContactDirectoryEntry
+                  v-for="person in group.people"
+                  :key="person.contact.email"
+                  :name="person.name"
+                  :role="person.contact.role"
+                  :email="person.contact.email"
+                  :avatar="person.avatar?.src"
+                  :responsibilities="person.contact.responsibilities"
+                  :copied="emailWasCopied(person.contact.email)"
+                  @copy="copyEmail"
+                />
               </ul>
-
-              <template #footer>
-                <div class="email-action flex min-w-0 items-center gap-1 px-4 py-3 sm:px-5">
-                  <UButton
-                    :label="person.contact.email"
-                    :to="`mailto:${person.contact.email}`"
-                    icon="i-ph-envelope-simple-duotone"
-                    variant="link"
-                    class="min-w-0 flex-1 justify-start px-0"
-                    :ui="{
-                      label: 'whitespace-normal break-all text-left',
-                    }"
-                  />
-
-                  <UTooltip
-                    :text="emailWasCopied(person.contact.email) ? 'Kopiert' : 'E-Mail-Adresse kopieren'"
-                    :delay-duration="100"
-                  >
-                    <UButton
-                      :icon="emailWasCopied(person.contact.email) ? 'i-ph-check-bold' : 'i-ph-copy-duotone'"
-                      :color="emailWasCopied(person.contact.email) ? 'success' : 'neutral'"
-                      variant="ghost"
-                      size="sm"
-                      :aria-label="emailWasCopied(person.contact.email) ? 'E-Mail-Adresse kopiert' : `${person.contact.email} kopieren`"
-                      @click="copyEmail(person.contact.email)"
-                    />
-                  </UTooltip>
-                </div>
-              </template>
-            </UCard>
-          </UPageGrid>
+            </details>
+          </div>
+        </section>
+        <section
+          id="training-und-anfahrt"
+          aria-labelledby="training-titel"
+          tabindex="-1"
+          class="min-w-0 scroll-mt-24 rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <USeparator class="mb-6 sm:mb-8" />
+          <h2 id="training-titel" class="type-functional mb-3 text-xl font-semibold text-highlighted lg:mb-4 lg:text-2xl">
+            Training und Anfahrt
+          </h2>
+          <div class="grid gap-5 text-sm leading-6 text-muted md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-4">
+            <section aria-labelledby="kontakt-training">
+              <h3 id="kontakt-training" class="type-functional mb-2 text-base font-semibold text-highlighted">
+                Training
+              </h3>
+              <ContactTrainingTimes />
+            </section>
+            <USeparator orientation="vertical" aria-hidden="true" class="hidden md:flex" />
+            <section aria-labelledby="kontakt-spiellokal" class="border-t border-default pt-4 md:border-t-0 md:pt-0">
+              <h3 id="kontakt-spiellokal" class="type-functional mb-2 text-base font-semibold text-highlighted">
+                Spiellokal
+              </h3>
+              <HSnippet path="/snippets/spiellokal" :prose="false" />
+            </section>
+          </div>
         </section>
       </div>
-    </UPageSection>
+    </UContainer>
   </NuxtLayout>
 </template>
-
-<style scoped>
-.contact-hero {
-  background:
-    radial-gradient(circle at 82% 10%, color-mix(in oklab, var(--ui-primary) 10%, transparent), transparent 36%),
-    linear-gradient(180deg, color-mix(in oklab, var(--ui-bg-elevated) 52%, var(--ui-bg)), var(--ui-bg));
-}
-
-.email-action {
-  background-color: color-mix(in oklab, var(--ui-bg-elevated) 72%, var(--ui-bg));
-}
-</style>

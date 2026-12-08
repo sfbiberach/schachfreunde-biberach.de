@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  heroBackground: 'opacity-70',
+  heroWash: 'overview',
 })
 
 const { data: page } = await usePageContent({
@@ -8,8 +8,23 @@ const { data: page } = await usePageContent({
   path: '/turniere',
 })
 
+const { data: tournaments } = await useAsyncData('tournament-directory', () =>
+  queryCollection('tournament').where('published', '=', true).select('path', 'title', 'description', 'date', 'dateEnd').order('date', 'DESC').order('path', 'ASC').all())
+
+const today = useState('tournament-directory-date', getBerlinDateKey)
+onMounted(() => {
+  today.value = getBerlinDateKey()
+})
+const nextTournament = computed(() => findNextTournament(tournaments.value ?? [], today.value))
+const directory = computed(() => {
+  const entries = tournaments.value ?? []
+  const next = nextTournament.value
+  return next ? [next, ...entries.filter(tournament => tournament.path !== next.path)] : entries
+})
+
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Veranstaltungen' })
+const overviewHero = useAppConfig().app.overviewHero
 const header = computed(() => resolvePageHeader(page.value))
 </script>
 
@@ -18,15 +33,32 @@ const header = computed(() => resolvePageHeader(page.value))
     <UPageHero
       v-if="header"
       v-bind="(header as any)"
+      :ui="{ ...header.ui, ...overviewHero }"
     />
 
     <UContainer v-if="page">
       <UPageBody>
-        <HArticleGrid collection="tournament">
-          <template #date="{ article }">
-            <HArticleGridDate :article="article" />
-          </template>
-        </HArticleGrid>
+        <UPageGrid v-if="directory.length" as="ul" aria-label="Turniere">
+          <li v-for="tournament in directory" :key="tournament.path" class="min-w-0">
+            <UPageCard
+              class="h-full"
+              :to="tournament.path"
+              :title="tournament.title"
+              :description="tournament.description"
+              :as="{ title: 'h2' }"
+              variant="subtle"
+              :ui="{
+                container: 'gap-y-1 p-4 sm:p-5',
+              }"
+            >
+              <template v-if="tournament.date" #header>
+                <div class="flex items-start text-sm text-muted wrap-anywhere">
+                  <HArticleGridDate :article="tournament" />
+                </div>
+              </template>
+            </UPageCard>
+          </li>
+        </UPageGrid>
       </UPageBody>
     </UContainer>
   </NuxtLayout>

@@ -1,29 +1,46 @@
 <script setup lang="ts">
 const route = useRoute()
-const heroBackgroundClass = computed(() => route.meta?.heroBackground || 'opacity-30')
+
+const heroTiers = {
+  overview: { wash: 'opacity-35', accent: 'via-primary/50' },
+  detail: { wash: 'opacity-25', accent: 'via-primary/40' },
+} as const
+const heroTier = computed(() => {
+  const tier = route.meta.heroWash
+  return tier === 'overview' || tier === 'detail' ? heroTiers[tier] : undefined
+})
+const heroBackgroundClass = computed(() => heroTier.value?.wash ?? (route.meta.heroBackground || 'opacity-30'))
 </script>
 
 <template>
   <HSiteHeader
-    title="SF HN-Biberach"
     class="page-header"
     :navigation="{
       variant: 'link',
       ui: { linkLeadingIcon: 'hidden' },
     }"
   >
-    <template #title>
-      <div class="flex gap-2 items-center">
-        <UIcon name="i-ph-horse-duotone" class="text-3xl" />
+    <template #left>
+      <ULink
+        to="/"
+        aria-label="Schachfreunde Heilbronn-Biberach 1978 e. V."
+        class="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold text-highlighted sm:text-xl"
+      >
+        <UIcon name="i-ph-horse-duotone" aria-hidden="true" class="size-7 shrink-0 sm:size-8" />
         SF HN-Biberach
-      </div>
+      </ULink>
     </template>
-
     <template #right>
       <UColorModeButton />
       <UContentSearchButton :tooltip="{ text: 'Suche', kbds: ['meta', 'K'], content: { align: 'center', side: 'bottom' } }" />
     </template>
   </HSiteHeader>
+
+  <div
+    aria-hidden="true"
+    class="pointer-events-none relative h-0.5 bg-linear-to-r from-transparent to-transparent"
+    :class="[heroTier?.accent ?? 'via-primary/50', route.path !== '/' && '-mb-px']"
+  />
 
   <HeroBackground
     class="absolute w-full top-0 transition-all text-primary shrink-0 duration-400"

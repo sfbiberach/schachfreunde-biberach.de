@@ -1,12 +1,12 @@
 import type { NitroConfig } from 'nitropack'
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
+import { teamOrderKey } from './app/utils/compareTeamStems'
+import { assertReviewWorker, isolatedReview, reviewWorkerName } from './scripts/review-build'
+import { readTeamLeagueSources } from './scripts/team-league-sources'
 
-const workersBuild = process.env.WORKERS_CI === '1'
-const workersBranch = process.env.WORKERS_CI_BRANCH
-if (workersBuild && !workersBranch) {
-  throw new Error('Cloudflare Workers Builds must set WORKERS_CI_BRANCH.')
-}
-const productionBuild = workersBuild && workersBranch === 'main'
+const productionBuild = process.env.WORKERS_CI === '1' && process.env.WORKERS_CI_BRANCH === 'main'
 
 function requireBindingId(variable: string, format: RegExp) {
   const id = process.env[variable]?.trim()
@@ -16,21 +16,32 @@ function requireBindingId(variable: string, format: RegExp) {
   return id
 }
 
-// The Cloudflare build still uses Nitro 2's flat .html output.
+// Keep flat .html prerender output for the existing Cloudflare routes.
 const prerender = {
   crawlLinks: true,
   autoSubfolderIndex: false,
   failOnError: true,
-  ignore: [route => route.startsWith('/mannschaften/') && !route.endsWith('/_payload.json')],
   routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json'],
 } satisfies NonNullable<NitroConfig['prerender']>
 
+const runtimeReplacements: Record<string, string> = isolatedReview
+  ? {
+      // OG 6 still loads its metadata helper in a zero-runtime Worker.
+      // Keep its build-time images and omit both runtime signing lookups.
+      'cloudflareEnv?.NUXT_OG_IMAGE_SECRET': 'undefined',
+      'c.ogImage?.secret': 'undefined',
+    }
+  : {
+      'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
+      'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
+    }
+
 const nitro = {
+  minify: true,
   storage: {
-    cache: {
-      driver: 'cloudflare-kv-binding',
-      binding: 'NULIGA_CACHE',
-    },
+    cache: isolatedReview
+      ? { driver: 'memory' }
+      : { driver: 'cloudflare-kv-binding', binding: 'NULIGA_CACHE' },
   },
   devStorage: {
     cache: {
@@ -42,29 +53,32 @@ const nitro = {
   cloudflare: {
     deployConfig: true,
     nodeCompat: true,
-    wrangler: {
-      ...(productionBuild && { name: 'schachfreunde-biberach-de' }),
-      d1_databases: [{
-        binding: 'DB',
-        ...(productionBuild && {
-          database_id: requireBindingId('SFB_PRODUCTION_D1_DATABASE_ID', /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i),
-        }),
-      }],
-      kv_namespaces: [{
-        binding: 'NULIGA_CACHE',
-        ...(productionBuild && {
-          id: requireBindingId('SFB_PRODUCTION_KV_NAMESPACE_ID', /^[\da-f]{32}$/i),
-        }),
-      }],
-    },
+    wrangler: isolatedReview
+      ? { name: reviewWorkerName }
+      : {
+          ...(productionBuild && { name: 'schachfreunde-biberach-de' }),
+          d1_databases: [{
+            binding: 'DB',
+            ...(productionBuild && {
+              database_id: requireBindingId('SFB_PRODUCTION_D1_DATABASE_ID', /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i),
+            }),
+          }],
+          kv_namespaces: [{
+            binding: 'NULIGA_CACHE',
+            ...(productionBuild && {
+              id: requireBindingId('SFB_PRODUCTION_KV_NAMESPACE_ID', /^[\da-f]{32}$/i),
+            }),
+          }],
+        },
   },
   virtual: {
-    sharp: 'export default function sharp() { return {} }',
+    '#team-league-sources': async () => {
+      const sources = await readTeamLeagueSources(fileURLToPath(new URL('./content/mannschaften', import.meta.url)))
+      return `export const useBuildTeamRoster = ${isolatedReview}; export default ${JSON.stringify(sources)}`
+    },
+    'sharp': 'export default function sharp() { return {} }',
   },
-  replace: {
-    'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
-    'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
-  },
+  replace: runtimeReplacements,
 } satisfies NitroConfig
 
 export default defineNuxtConfig({
@@ -99,6 +113,7 @@ export default defineNuxtConfig({
       ],
     },
   },
+  appConfig: { isolatedReview },
   routeRules: {
     '/': { prerender: true },
     '/blog/rss.xml': { prerender: true },
@@ -115,6 +130,32 @@ export default defineNuxtConfig({
   nitro,
 
   hooks: {
+    'nitro:build:before': (nitro) => {
+      if (isolatedReview) {
+        if (nitro.options.preset !== 'cloudflare-module') {
+          throw new Error('The isolated review requires the Cloudflare Worker preset')
+        }
+        nitro.hooks.hook('compiled', () => assertReviewWorker(nitro.options.output.serverDir))
+        // Content uses its local SQLite adapter during prerender. The uploaded
+        // Worker can serve public snapshots, but must never open a runtime DB.
+        nitro.options.alias['#content/adapter'] = fileURLToPath(new URL('./scripts/isolated-review-content.ts', import.meta.url))
+      }
+    },
+    'content:file:afterParse': ({ collection, content, file }) => {
+      if (collection.name === 'team' && typeof content.stem === 'string') {
+        content.teamOrder = teamOrderKey(content.stem)
+      }
+      if (collection.name === 'article') {
+        delete content.markdownSource
+        delete content.readingMinutes
+        if (content.published === true) {
+          content.readingMinutes = estimateArticleReadingMinutes(content.body as Parameters<typeof estimateArticleReadingMinutes>[0])
+          if (typeof file.body === 'string') {
+            content.markdownSource = file.body.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '').trim()
+          }
+        }
+      }
+    },
     'pages:extend': (pages) => {
       if (process.env.NUXT_MEDIA_PREVIEW !== '1') {
         for (let index = pages.length - 1; index >= 0; index -= 1) {
@@ -143,9 +184,10 @@ export default defineNuxtConfig({
   fonts: {
     families: [
       {
-        name: 'Inter',
-        provider: 'google',
-        weights: [400, 500, 600, 700],
+        name: 'Geist',
+        provider: 'local',
+        weights: ['100 900'],
+        preload: true,
         styles: ['normal'],
         subsets: ['latin'],
         global: true,
@@ -182,6 +224,7 @@ export default defineNuxtConfig({
 
   ogImage: {
     enabled: true,
+    ...(isolatedReview ? { zeroRuntime: true } : {}),
     defaults: {
       width: 1200,
       height: 630,
@@ -192,6 +235,7 @@ export default defineNuxtConfig({
     buildCache: true,
     runtimeCacheStorage: 'cache',
     security: {
+      ...(isolatedReview ? { secret: false } : {}),
       maxDimension: 1350,
       maxDpr: 1,
       renderTimeout: 10_000,
@@ -248,14 +292,16 @@ export default defineNuxtConfig({
     zeroRuntime: true,
   },
 
-  studio: {
-    repository: {
-      provider: 'github',
-      owner: 'sfbiberach',
-      repo: 'schachfreunde-biberach.de',
-      branch: 'main',
-    },
-  },
+  studio: isolatedReview
+    ? false
+    : {
+        repository: {
+          provider: 'github',
+          owner: 'sfbiberach',
+          repo: 'schachfreunde-biberach.de',
+          branch: 'main',
+        },
+      },
   variants: {
     registry: {
       team: {

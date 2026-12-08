@@ -5,15 +5,20 @@ import { isLeagueSnapshotStale } from '#shared/constants/league'
 const LEAGUE_REFRESH_DELAYS_MS = [1_000, 2_000, 4_000] as const
 
 definePageMeta({
-  heroBackground: 'opacity-50',
+  heroWash: 'detail',
+  key: route => route.path,
 })
 
-const route = useRoute()
 const { data: page } = await usePageContent({
   collection: 'team',
 })
+if (!page.value) {
+  throw createError({ statusCode: 404, statusMessage: `team ${useRoute().path} not found`, fatal: true })
+}
+usePageSeo(page)
 useSiteOgImage(page, { kind: 'team' })
-const leagueEndpoint = computed(() => `/api/teams/${String(route.params.slug)}`)
+const leagueEndpoint = `/api/teams/${page.value.path.split('/').at(-1)}`
+const recentTeam = useState<{ snapshot: LeagueTeamSnapshot, expires: number } | null>(`recent:${leagueEndpoint}`, () => null)
 const {
   data: league,
   error: leagueError,
@@ -21,7 +26,30 @@ const {
   refresh: refreshLeague,
 } = await useFetch<LeagueTeamSnapshot>(leagueEndpoint, {
   deep: false,
+  server: false,
+  lazy: true,
+  getCachedData: (_key, _app, { cause }) => {
+    const entry = recentTeam.value
+    if (cause === 'initial' && entry && entry.expires > Date.now() && !isLeagueSnapshotStale(entry.snapshot.fetchedAt)) {
+      return entry.snapshot
+    }
+  },
+  onResponse({ response }) {
+    const snapshot: LeagueTeamSnapshot | undefined = response._data
+    if (response.ok && snapshot && !isLeagueSnapshotStale(snapshot.fetchedAt) && (snapshot.players.length || snapshot.matches.length)) {
+      recentTeam.value = { snapshot, expires: Date.now() + 30_000 }
+    }
+  },
 })
+// This setup is keyed by the team path, so the retained snapshot belongs only to this team.
+const displayedLeague = shallowRef(league.value)
+watch(league, (response) => {
+  if (response) {
+    displayedLeague.value = response
+  }
+})
+const leaguePending = computed(() => !displayedLeague.value && (leagueStatus.value === 'idle' || leagueStatus.value === 'pending'))
+const showLeagueLoading = useDelayedPending(() => !displayedLeague.value && leagueStatus.value === 'pending', 400)
 const leagueRefreshing = ref(false)
 let refreshController: AbortController | undefined
 let stopLeagueWatcher: (() => void) | undefined
@@ -57,7 +85,7 @@ async function refreshStaleLeague(initialFetchedAt: string, controller: AbortCon
         return
       }
 
-      await refreshLeague()
+      await refreshLeague({ signal: controller.signal })
 
       if (controller.signal.aborted || !league.value || league.value.fetchedAt !== initialFetchedAt) {
         return
@@ -74,8 +102,8 @@ async function refreshStaleLeague(initialFetchedAt: string, controller: AbortCon
 
 onMounted(() => {
   stopLeagueWatcher = watch(
-    [leagueEndpoint, () => league.value?.fetchedAt],
-    ([, fetchedAt]) => {
+    () => league.value?.fetchedAt,
+    (fetchedAt) => {
       refreshController?.abort()
       refreshController = undefined
 
@@ -96,35 +124,43 @@ onScopeDispose(() => {
   stopLeagueWatcher?.()
   refreshController?.abort()
 })
+const copyBody = useTemplateRef<HTMLElement>('copyBody')
 </script>
 
 <template>
-  <NuxtLayout name="article" collection="team">
-    <ContentRenderer v-if="page" :value="page" />
-
-    <div v-if="leagueStatus === 'pending' && !league" class="not-prose mt-12 space-y-4" aria-label="Mannschaftsdaten werden geladen">
-      <USkeleton class="h-8 w-48" />
-      <USkeleton class="h-32 w-full" />
-      <USkeleton class="h-64 w-full" />
+  <ArticleDetailLayout v-if="page" :page="page" collection="team" :copy-body="copyBody">
+    <div ref="copyBody" data-team-detail>
+      <ContentRenderer :value="page" />
     </div>
 
-    <TeamCompetition v-else-if="league" :team="league" :refreshing="leagueRefreshing" />
-
-    <UAlert
-      v-else-if="leagueError && page?.league"
-      class="not-prose mt-12"
-      color="warning"
-      variant="subtle"
-      icon="i-ph-warning-circle-duotone"
-      title="Mannschaftsdaten derzeit nicht verfügbar"
-      description="Die aktuellen Daten konnten nicht von nuLiga geladen werden. Bitte versuche es später erneut oder öffne die Quelle direkt."
-      :actions="[{
-        label: 'Bei nuLiga öffnen',
-        to: page.league.groupUrl,
-        target: '_blank',
-        color: 'neutral',
-        variant: 'outline',
-      }]"
-    />
-  </NuxtLayout>
+    <section v-if="page.league" class="mt-12 min-h-[38rem] sm:min-h-[33rem]" aria-label="Mannschaftsdaten" :aria-busy="leaguePending || leagueRefreshing">
+      <TeamCompetition v-if="displayedLeague" :team="displayedLeague" :refreshing="leagueRefreshing" />
+      <UAlert
+        v-else-if="leagueError"
+        class="not-prose"
+        color="warning"
+        variant="subtle"
+        icon="i-ph-warning-circle-duotone"
+        title="Mannschaftsdaten derzeit nicht verfügbar"
+        description="Die aktuellen Daten konnten nicht von nuLiga geladen werden. Bitte versuche es später erneut oder öffne die Quelle direkt."
+        :actions="[{
+          label: 'Bei nuLiga öffnen',
+          to: page.league.groupUrl,
+          target: '_blank',
+          color: 'neutral',
+          variant: 'outline',
+        }]"
+      />
+      <p v-else-if="showLeagueLoading" class="not-prose text-sm text-muted">
+        Mannschaftsdaten werden geladen …
+      </p>
+    </section>
+  </ArticleDetailLayout>
 </template>
+
+<style scoped>
+/* Match the route scroll to the new team page as soon as its DOM is present. */
+:global(html:has([data-team-detail])) {
+  scroll-behavior: auto;
+}
+</style>

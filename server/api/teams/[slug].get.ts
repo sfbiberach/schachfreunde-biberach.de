@@ -1,5 +1,4 @@
-import type { LeagueSource } from '../../../shared/types/league'
-import { queryCollection } from '@nuxt/content/server'
+import sources from '#team-league-sources'
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug')
@@ -10,16 +9,14 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const page = await queryCollection(event, 'team')
-    .path(`/mannschaften/${slug}`)
-    .first()
-
-  if (!page?.published || !page.league) {
+  const path = `/mannschaften/${slug}`
+  const source = Object.hasOwn(sources, path) ? sources[path] : undefined
+  if (!source) {
     throw createError({
       statusCode: 404,
       statusMessage: 'Team league data not found',
     })
   }
 
-  return getCachedLeagueTeam(event, page.league as LeagueSource)
+  return getCachedLeagueTeam(event, source)
 })

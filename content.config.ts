@@ -3,6 +3,7 @@ import { defineCollection, defineContentConfig, property } from '@nuxt/content'
 import { defineRobotsSchema } from '@nuxtjs/robots/content'
 import { defineSitemapSchema } from '@nuxtjs/sitemap/content'
 import { z } from 'zod'
+import { reviewContentSource } from './scripts/review-build'
 
 const seo = {
   sitemap: defineSitemapSchema(),
@@ -34,6 +35,7 @@ const leagueSchema = z.object({
   season: z.string().min(1),
   groupUrl: z.url(),
   teamName: z.string().min(1),
+  competition: z.string().min(1).optional(),
 }).optional()
 
 const articleImageSchema = contentImageSchema.extend({
@@ -110,8 +112,10 @@ export default defineContentConfig({
 
     article: defineCollection({
       type: 'page',
-      source: 'blog/article/**/*.{md,yaml}',
+      source: reviewContentSource('blog/article'),
       schema: collectionSchemas.article.extend({
+        markdownSource: z.string().optional(),
+        readingMinutes: property(z.number().int().positive()).editor({ hidden: true }).optional(),
         ...seo,
         tournament: z.string().optional(),
         seriesSeason: property(z.number().int().min(1900).max(9999)).editor({
@@ -129,17 +133,18 @@ export default defineContentConfig({
 
     team: defineCollection({
       type: 'page',
-      source: 'mannschaften/**/*.{md,yaml}',
+      source: reviewContentSource('mannschaften'),
       schema: collectionSchemas.event.extend({
         ...seo,
         league: leagueSchema,
+        teamOrder: z.string().optional(),
       }),
       indexes: articleCollectionIndexes,
     }),
 
     tournament: defineCollection({
       type: 'page',
-      source: 'turniere/**/*.{md,yaml}',
+      source: reviewContentSource('turniere'),
       schema: collectionSchemas.event.extend(seo),
       indexes: articleCollectionIndexes,
     }),

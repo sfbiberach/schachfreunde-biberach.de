@@ -21,10 +21,8 @@ hero:
   links:
     - label: Aktuelles
       to: /blog
-      icon: i-ph-newspaper-duotone
-    - label: Lerne uns kennen
-      to: /#training
-      icon: i-ph-arrow-bend-right-down-duotone
+    - label: Training und Termine
+      to: '#training'
       color: neutral
       variant: ghost
 sitemap:

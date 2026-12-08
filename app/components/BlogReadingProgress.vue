@@ -5,10 +5,18 @@ import { getArticleReadingProgress } from '~/utils/articleReadingTime'
 const props = defineProps<{
   target: HTMLElement | null
   readingMinutes: number
+  standalone?: boolean
 }>()
 
 const progress = ref(0)
-const minutesLeft = computed(() => Math.ceil(props.readingMinutes * (1 - progress.value)))
+const canReturnToTop = ref(false)
+const minutesLeft = computed(() => props.readingMinutes * (1 - progress.value))
+const progressLabel = computed(() => {
+  if (minutesLeft.value === 0) {
+    return 'Artikelende'
+  }
+  return minutesLeft.value < 1 ? 'Noch < 1 Min.' : `Noch ${Math.ceil(minutesLeft.value)} Min.`
+})
 const reducedMotion = usePreferredReducedMotion()
 let frame = 0
 
@@ -19,15 +27,19 @@ function scheduleUpdate() {
 
   frame = window.requestAnimationFrame(() => {
     frame = 0
+    const scrollY = window.scrollY
+    const scrollRange = document.documentElement.scrollHeight - window.innerHeight
+    canReturnToTop.value = scrollY > 0 && scrollY >= Math.min(96, scrollRange / 2)
     const target = props.target
-    if (target) {
-      progress.value = getArticleReadingProgress(target.getBoundingClientRect(), window.innerHeight)
-    }
+    progress.value = target && scrollY > 0
+      ? getArticleReadingProgress(target.getBoundingClientRect(), window.innerHeight)
+      : 0
   })
 }
 
 function backToTop() {
-  window.scrollTo({ top: 0, behavior: reducedMotion.value === 'reduce' ? 'auto' : 'smooth' })
+  document.getElementById('blog-article-header')?.focus({ preventScroll: true })
+  window.scrollTo({ top: 0, behavior: reducedMotion.value === 'reduce' ? 'instant' : 'smooth' })
 }
 
 useEventListener('scroll', scheduleUpdate, { passive: true })
@@ -42,12 +54,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="border-t border-default pt-2">
+  <div
+    v-show="!standalone || canReturnToTop"
+    :class="standalone ? 'fixed end-4 bottom-4 z-20 rounded-lg bg-default shadow-sm' : 'border-t border-default pt-2'"
+  >
     <UButton
       color="neutral"
-      variant="ghost"
+      :variant="standalone ? 'outline' : 'ghost'"
       trailing-icon="i-lucide-arrow-up"
       class="w-full justify-between text-muted"
+      :aria-label="`${progressLabel}, nach oben`"
       @click="backToTop"
     >
       <template #leading>
@@ -65,9 +81,7 @@ onBeforeUnmount(() => {
           />
         </svg>
       </template>
-      <span class="flex-1 text-start tabular-nums">
-        {{ minutesLeft ? `Noch ${minutesLeft} Min.` : 'Artikelende' }}<span class="sr-only">, zurück nach oben</span>
-      </span>
+      <span class="flex-1 text-start tabular-nums">{{ progressLabel }}</span>
     </UButton>
   </div>
 </template>
