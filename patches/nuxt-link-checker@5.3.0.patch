@@ -1,0 +1,79 @@
+diff --git a/dist/module.mjs b/dist/module.mjs
+--- a/dist/module.mjs
++++ b/dist/module.mjs
+@@ -1646,14 +1646,14 @@
+       if (ctx.contents && !ctx.error && ctx.fileName?.endsWith(".html") && !route.endsWith(".html") && pageFilter(route))
+         linkMap[route] = await extractPayload(ctx.contents, nuxt.options.app.rootAttrs?.id || "");
+       setLinkResponse(route, Promise.resolve({
+-        status: Number(ctx.error?.statusCode) || 200,
++        status: Number(ctx.error?.statusCode ?? ctx.error?.status) || 200,
+         statusText: ctx.error?.statusMessage || "",
+         headers: {
+           "Content-Type": ctx.contentType
+         }
+       }));
+     });
+-    nitro.hooks.hook("prerender:done", async () => {
++    nitro.hooks.hook("prerender:done", async ({ fetch: prerenderFetch } = {}) => {
+       const payloads = Object.entries(linkMap).sort(([a], [b]) => a.localeCompare(b));
+       if (!payloads.length)
+         return;
+@@ -1663,6 +1663,7 @@
+       const inspectionCtx = {
+         urlFilter,
+         pageFilter,
++        prerenderFetch,
+         config,
+         nuxt,
+         pageSearcher,
+@@ -1754,7 +1755,7 @@
+   return { allReports, errorCount };
+ }
+ async function processRouteLinks(route, payload, context) {
+-  const { urlFilter, config, nuxt, siteConfig, pageSearcher } = context;
++  const { urlFilter, config, nuxt, siteConfig, pageSearcher, prerenderFetch } = context;
+   const links = payload.links || [];
+   const reportSlots = Array.from({ length: links.length });
+   await runParallel(
+@@ -1769,6 +1770,7 @@
+         baseURL: siteConfig.url,
+         timeout: config.fetchTimeout,
+         fetchRemoteUrls: config.fetchRemoteUrls,
++        prerenderFetch,
+         isInStorage() {
+           return existsSync(resolve(nuxt.options.rootDir, nuxt.options.dir.public, withoutLeadingSlash(link)));
+         }
+diff --git a/dist/runtime/shared/crawl.js b/dist/runtime/shared/crawl.js
+--- a/dist/runtime/shared/crawl.js
++++ b/dist/runtime/shared/crawl.js
+@@ -1,7 +1,8 @@
++import { $fetch } from "ofetch";
+ import { isNonFetchableLink } from "./inspections/util.js";
+ const responses = {};
+ const MockSuccessResponse = Promise.resolve({ status: 200, statusText: "OK", headers: {} });
+-export async function getLinkResponse({ link, timeout, fetchRemoteUrls, baseURL, isInStorage }) {
++export async function getLinkResponse({ link, timeout, fetchRemoteUrls, baseURL, isInStorage, prerenderFetch }) {
+   if (link.includes("#") && !link.startsWith("#"))
+     link = link.split("#")[0];
+   link = decodeURI(link);
+@@ -19,7 +20,7 @@
+     responses[link] = fetchRemoteUrls ? crawlFetch(link, { timeout, baseURL }) : MockSuccessResponse;
+     return responses[link];
+   }
+-  responses[link] = crawlFetch(link, { timeout, baseURL });
++  responses[link] = crawlFetch(link, { timeout, baseURL, prerenderFetch });
+   return responses[link];
+ }
+ export function setLinkResponse(link, response) {
+@@ -37,7 +38,10 @@
+   const timeoutController = new AbortController();
+   const abortRequestTimeout = setTimeout(() => timeoutController.abort(), timeout);
+   const start = Date.now();
+-  return await globalThis.$fetch.raw(encodeURI(link), {
++  const rawFetch = options.prerenderFetch
++    ? (path, init) => options.prerenderFetch(new Request(new URL(path, options.baseURL), init))
++    : (globalThis.$fetch || $fetch).raw;
++  return await rawFetch(encodeURI(link), {
+     baseURL: options.baseURL,
+     method: "HEAD",
+     signal: timeoutController.signal,

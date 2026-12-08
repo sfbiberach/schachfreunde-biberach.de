@@ -1,0 +1,43 @@
+diff --git a/dist/_chunks/nitro4.mjs b/dist/_chunks/nitro4.mjs
+--- a/dist/_chunks/nitro4.mjs
++++ b/dist/_chunks/nitro4.mjs
+@@ -285,15 +285,19 @@
+ 		return _route;
+ 	};
+ 	nitro.logger.info(nitro.options.prerender.crawlLinks ? `Prerendering ${routes.size} initial routes with crawler` : `Prerendering ${routes.size} routes`);
+-	await runParallel(routes, generateRoute, {
+-		concurrency: nitro.options.prerender.concurrency || 1,
+-		interval: nitro.options.prerender.interval
+-	});
+-	await prerenderer.close();
+-	await nitro.hooks.callHook("prerender:done", {
+-		prerenderedRoutes: nitro._prerenderedRoutes,
+-		failedRoutes: [...failedRoutes]
+-	});
++	try {
++		await runParallel(routes, generateRoute, {
++			concurrency: nitro.options.prerender.concurrency || 1,
++			interval: nitro.options.prerender.interval
++		});
++		await nitro.hooks.callHook("prerender:done", {
++			prerenderedRoutes: nitro._prerenderedRoutes,
++			failedRoutes: [...failedRoutes],
++			fetch: request => prerenderer.fetch(request)
++		});
++	} finally {
++		await prerenderer.close();
++	}
+ 	if (failedRoutes.size > 0 && nitro._prerenderedRoutes.length === 0) {
+ 		logPrerenderErrors(nitro, failedRoutes);
+ 		throw new Error(`Prerendered 0 routes. All ${failedRoutes.size} route(s) failed, so nothing was written to \`${prettyPath(nitro.options.output.publicDir)}\`.` + missingRendererHint(nitro));
+diff --git a/dist/types/index.d.mts b/dist/types/index.d.mts
+--- a/dist/types/index.d.mts
++++ b/dist/types/index.d.mts
+@@ -1502,6 +1502,7 @@
+   "prerender:done": (result: {
+     prerenderedRoutes: PrerenderRoute[];
+     failedRoutes: PrerenderRoute[];
++    fetch: (request: Request) => Promise<Response>;
+   }) => HookResult;
+   /** @deprecated Use `build:config` (the config is passed as `{ rollup }` or `{ rolldown }`). */
+   "rollup:before": (nitro: Nitro, config: RollupConfig) => HookResult;
