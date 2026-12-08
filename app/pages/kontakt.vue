@@ -36,7 +36,7 @@ const groupDefinitions = [
 ] as const
 
 definePageMeta({
-  heroBackground: 'opacity-20',
+  heroWash: 'overview',
 })
 
 const { data: page } = await usePageContent({
