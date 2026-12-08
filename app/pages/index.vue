@@ -213,7 +213,7 @@ function formatContentDate(date?: string | Date) {
 
 <template>
   <NuxtLayout v-if="page">
-    <UPageSection v-bind="heroProps" :ui="{ ...heroProps?.ui, container: [heroProps?.ui?.container, 'pb-6! lg:pb-8!'].join(' ') }" class="relative overflow-hidden">
+    <UPageSection v-bind="heroProps" :ui="{ ...heroProps?.ui, title: [heroProps?.ui?.title, 'type-display'].join(' '), container: [heroProps?.ui?.container, 'pb-6! lg:pb-8!'].join(' ') }" class="relative overflow-hidden">
       <template #title>
         <span v-html="page.hero?.title" />
       </template>
@@ -234,7 +234,7 @@ function formatContentDate(date?: string | Date) {
       <template #bottom>
         <UContainer id="vereinsleben" as="section" aria-label="Aktuelle Beiträge" class="pb-14 sm:pb-16 lg:pb-18">
           <div v-if="activeHighlights.length" class="mb-8">
-            <h2 class="mb-3 text-xl font-semibold text-highlighted">
+            <h2 class="type-section mb-3 text-xl font-semibold text-highlighted">
               Im Fokus
             </h2>
             <div v-for="highlight in activeHighlights" :key="highlight.to" class="mb-2">
@@ -248,7 +248,7 @@ function formatContentDate(date?: string | Date) {
             </div>
           </div>
           <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 class="text-2xl font-semibold text-highlighted">
+            <h2 class="type-section text-2xl font-semibold text-highlighted">
               Aktuelle Beiträge
             </h2>
             <div class="flex items-center gap-2">
@@ -291,7 +291,7 @@ function formatContentDate(date?: string | Date) {
                 @focus="revealArticleLink"
               >
                 <time v-if="article.date" :datetime="article.date" class="text-sm text-muted">{{ formatContentDate(article.date) }}</time>
-                <h3 class="mt-1 line-clamp-2 text-base font-semibold text-highlighted xl:min-h-12">
+                <h3 class="type-editorial mt-1 line-clamp-2 text-base font-semibold text-highlighted xl:min-h-12">
                   {{ article.title }}
                 </h3>
                 <p class="mt-1 line-clamp-2 text-sm text-muted">
@@ -313,10 +313,11 @@ function formatContentDate(date?: string | Date) {
       class="training-section"
       :ui="{
         container: 'py-16 sm:py-20 lg:py-24 gap-10 sm:gap-12',
+        title: 'type-display',
       }"
     >
       <template #description>
-        <div class="prose prose-primary dark:prose-invert text-lg">
+        <div class="type-functional prose prose-primary dark:prose-invert text-lg">
           <HSnippet path="/snippets/training" />
         </div>
       </template>
@@ -352,7 +353,7 @@ function formatContentDate(date?: string | Date) {
         class="rounded-none overflow-visible"
         :ui="{
           container: 'px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0 gap-10 sm:gap-12 lg:gap-16',
-          title: 'text-3xl sm:text-4xl lg:text-5xl',
+          title: 'type-display text-3xl sm:text-4xl lg:text-5xl',
         }"
         :links="[
           {

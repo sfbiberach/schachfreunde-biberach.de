@@ -100,7 +100,7 @@ function formatTrainingDate(date: string) {
 
 <template>
   <section
-    class="club-pulse @container/club-pulse relative isolate min-h-116 overflow-hidden rounded-2xl border border-default p-4 shadow-2xl shadow-primary-950/10 sm:p-7"
+    class="type-functional club-pulse @container/club-pulse relative isolate min-h-116 overflow-hidden rounded-2xl border border-default p-4 shadow-2xl shadow-primary-950/10 sm:p-7"
     aria-labelledby="club-pulse-title"
     :aria-busy="refreshing"
   >
@@ -134,7 +134,7 @@ function formatTrainingDate(date: string) {
           {{ tournamentCountdown }}
         </UBadge>
       </div>
-      <h2 class="mt-4 max-w-md text-2xl font-bold text-highlighted sm:mt-5 sm:text-3xl">
+      <h2 class="type-featured mt-4 max-w-md text-2xl font-bold text-highlighted sm:mt-5 sm:text-3xl">
         {{ tournament.title }}
       </h2>
       <p class="mt-2 text-sm font-medium text-primary">
@@ -163,7 +163,7 @@ function formatTrainingDate(date: string) {
           {{ formatLeagueDate(upcomingMatch.match.date) }}
         </UBadge>
       </div>
-      <h2 class="mt-5 text-xl font-bold text-highlighted">
+      <h2 class="type-featured mt-5 text-xl font-bold text-highlighted">
         {{ upcomingMatch.team.title }}
       </h2>
       <p class="mt-2 text-sm leading-6 text-muted">
@@ -177,7 +177,7 @@ function formatTrainingDate(date: string) {
 
     <UPageCard v-else variant="ghost" :ui="cardUi" class="mt-8 rounded-xl border border-primary/20 bg-primary/8">
       <span class="text-xs font-semibold uppercase tracking-widest text-primary">Nächster Trainingsabend</span>
-      <h2 class="mt-5 text-2xl font-bold text-highlighted sm:text-3xl">
+      <h2 class="type-featured mt-5 text-2xl font-bold text-highlighted sm:text-3xl">
         {{ training ? formatTrainingDate(training.date) : 'Freitag ist Schachabend.' }}
       </h2>
       <p class="mt-3 max-w-lg text-sm leading-6 text-muted">

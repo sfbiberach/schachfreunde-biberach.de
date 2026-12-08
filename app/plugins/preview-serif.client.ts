@@ -10,23 +10,35 @@ const reviewSerif = `
   font-display: swap;
 }
 :root {
-  --font-serif: 'Geist Serif Review', 'Lora', ui-serif, Georgia, serif;
+  --review-serif: 'Geist Serif Review', 'Lora', ui-serif, Georgia, serif;
+  --font-serif: var(--review-serif);
+  font-synthesis-weight: none;
 }
-main :is(h1, h2, h3, h4, h5, h6) {
-  font-synthesis: none;
+.type-display,
+.type-section,
+.type-featured,
+.type-editorial {
+  font-family: var(--review-serif);
 }
-main :is(h1, h2)[data-slot="title"]:not(article *, li *) {
+.type-display,
+.type-section,
+.type-featured {
   font-weight: 600;
-  font-synthesis: weight;
+  font-synthesis-weight: auto;
+}
+.type-display {
   letter-spacing: -0.016em;
 }
 @media (width < 40rem) {
-  main :is(h1, h2)[data-slot="title"]:not(article *, li *) {
+  .type-display {
     line-height: 1.14;
   }
 }
-main article h2[data-slot="title"],
-main ol a[href^="/blog/article/"] > h3 {
+.type-editorial {
+  font-weight: 400;
+}
+.type-functional {
+  --font-serif: var(--font-sans);
   font-family: var(--font-sans);
 }
 `
