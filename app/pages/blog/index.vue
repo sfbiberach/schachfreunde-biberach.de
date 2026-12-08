@@ -36,7 +36,6 @@ const header = computed(() => resolvePageHeader(pageData.value))
       v-if="header"
       :title="header.title"
       :description="header.description"
-      headline="Schachfreunde Biberach"
     >
       <template #description>
         {{ header.description }}
@@ -57,7 +56,7 @@ const header = computed(() => resolvePageHeader(pageData.value))
       </template>
     </UPageHero>
 
-    <UContainer v-if="pageData" class="border-t border-default">
+    <UContainer v-if="pageData">
       <UPageBody>
         <HArticleList :sort="{ field: 'date', direction: 'DESC' }" />
       </UPageBody>
