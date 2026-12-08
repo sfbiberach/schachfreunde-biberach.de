@@ -10,12 +10,8 @@ const props = defineProps<{
 
 const progress = ref(0)
 const canReturnToTop = ref(false)
-const hasScrolled = ref(false)
 const minutesLeft = computed(() => props.readingMinutes * (1 - progress.value))
 const progressLabel = computed(() => {
-  if (!hasScrolled.value || progress.value === 0) {
-    return 'Lesefortschritt'
-  }
   if (minutesLeft.value === 0) {
     return 'Artikelende'
   }
@@ -33,12 +29,11 @@ function scheduleUpdate() {
     frame = 0
     const scrollY = window.scrollY
     const scrollRange = document.documentElement.scrollHeight - window.innerHeight
-    hasScrolled.value = scrollY > 0
     canReturnToTop.value = scrollY > 0 && scrollY >= Math.min(96, scrollRange / 2)
     const target = props.target
-    if (target) {
-      progress.value = getArticleReadingProgress(target.getBoundingClientRect(), window.innerHeight)
-    }
+    progress.value = target && scrollY > 0
+      ? getArticleReadingProgress(target.getBoundingClientRect(), window.innerHeight)
+      : 0
   })
 }
 
