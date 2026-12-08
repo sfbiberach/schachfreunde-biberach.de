@@ -3,7 +3,6 @@ import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
 import { useEventListener, useIntervalFn, usePreferredReducedMotion, useResizeObserver } from '@vueuse/core'
-import { HOME_CALENDAR_EMBED } from '#shared/constants/homeCalendar'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
@@ -117,11 +116,6 @@ const pulseConfirmedEmpty = computed(() => pulseStatus.value === 'success'
   && !pulseResponse.value.recentMatches.length)
 const pageScope = getCurrentScope()
 
-const calendarBuster = ref('')
-const calendarSrc = computed(() => calendarBuster.value
-  ? `${HOME_CALENDAR_EMBED}&cachebust=${encodeURIComponent(calendarBuster.value)}`
-  : HOME_CALENDAR_EMBED)
-
 function refreshTrainingClock() {
   landingNow.value = Date.now()
 }
@@ -143,7 +137,6 @@ useEventListener(() => import.meta.client ? document : undefined, 'visibilitycha
 
 onMounted(() => {
   updateTrainingClockVisibility()
-  calendarBuster.value = new Date().toISOString()
   onNuxtReady(() => {
     if (pageScope?.active) {
       const request = refreshPulse()
@@ -330,15 +323,7 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <HomeCalendarPreview :today="today">
-        <iframe
-          title="Vereinskalender der Schachfreunde Heilbronn-Biberach"
-          class="min-h-112 w-full rounded-xl border-0 bg-transparent"
-          scrolling="yes"
-          loading="lazy"
-          :src="calendarSrc"
-        />
-      </HomeCalendarPreview>
+      <HomeCalendarPreview :today="today" />
     </UPageSection>
 
     <USeparator />

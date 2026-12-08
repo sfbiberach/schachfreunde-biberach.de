@@ -163,6 +163,13 @@ for (const injected of [false, true]) {
     assert.equal(agenda.status, 200)
     assert.equal((await agenda.json()).events[0].title, 'Lokaler Testtermin')
     assert.equal(calendarReads, 1)
+    const productionAgenda = await request('/api/calendar-preview', {
+      method: 'POST',
+      headers: { 'origin': production, 'sec-fetch-site': 'same-origin' },
+    }, production)
+    assert.equal(productionAgenda.status, 200)
+    assert.equal((await productionAgenda.json()).events[0].title, 'Lokaler Testtermin')
+    assert.equal(calendarReads, 1)
 
     for (const [path, method] of [
       ['/_studio', 'GET'],
