@@ -165,7 +165,7 @@ function copyEmail(email: string) {
             >
               <summary
                 :id="`contact-group-${group.id}`"
-                class="flex min-h-14 cursor-pointer scroll-mt-24 list-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-highlighted hover:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-4 [&::-webkit-details-marker]:hidden"
+                class="flex min-h-14 cursor-pointer scroll-mt-24 list-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-highlighted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-4 [&::-webkit-details-marker]:hidden"
               >
                 <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
                   <UIcon :name="group.icon" class="size-4.5" aria-hidden="true" />
