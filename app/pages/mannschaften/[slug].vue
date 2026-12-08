@@ -49,7 +49,7 @@ watch(league, (response) => {
   }
 })
 const leaguePending = computed(() => !displayedLeague.value && (leagueStatus.value === 'idle' || leagueStatus.value === 'pending'))
-const showLeagueSkeleton = useDelayedPending(() => !displayedLeague.value && leagueStatus.value === 'pending')
+const showLeagueLoading = useDelayedPending(() => !displayedLeague.value && leagueStatus.value === 'pending', 400)
 const leagueRefreshing = ref(false)
 let refreshController: AbortController | undefined
 let stopLeagueWatcher: (() => void) | undefined
@@ -129,7 +129,7 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
 
 <template>
   <ArticleDetailLayout v-if="page" :page="page" collection="team" :copy-body="copyBody">
-    <div ref="copyBody">
+    <div ref="copyBody" data-team-detail>
       <ContentRenderer :value="page" />
     </div>
 
@@ -151,11 +151,16 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           variant: 'outline',
         }]"
       />
-      <div v-else-if="showLeagueSkeleton" class="not-prose space-y-4" aria-hidden="true">
-        <USkeleton class="h-8 w-48 motion-reduce:animate-none" />
-        <USkeleton class="h-32 w-full motion-reduce:animate-none" />
-        <USkeleton class="h-64 w-full motion-reduce:animate-none" />
-      </div>
+      <p v-else-if="showLeagueLoading" class="not-prose text-sm text-muted">
+        Mannschaftsdaten werden geladen …
+      </p>
     </section>
   </ArticleDetailLayout>
 </template>
+
+<style scoped>
+/* Match the route scroll to the new team page as soon as its DOM is present. */
+:global(html:has([data-team-detail])) {
+  scroll-behavior: auto;
+}
+</style>

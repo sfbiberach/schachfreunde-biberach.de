@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { ref, toValue, watch } from 'vue'
 
-export function useDelayedPending(pending: MaybeRefOrGetter<boolean>) {
+export function useDelayedPending(pending: MaybeRefOrGetter<boolean>, delay = 175) {
   const visible = ref(false)
 
   if (!import.meta.server) {
@@ -10,7 +10,7 @@ export function useDelayedPending(pending: MaybeRefOrGetter<boolean>) {
       if (isPending) {
         const timer = setTimeout(() => {
           visible.value = true
-        }, 175)
+        }, delay)
         onCleanup(() => clearTimeout(timer))
       }
     }, { immediate: true, flush: 'sync' })

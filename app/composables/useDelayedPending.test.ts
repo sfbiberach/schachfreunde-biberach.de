@@ -36,6 +36,18 @@ describe('useDelayedPending', () => {
     expect(visible.value).toBe(false)
   })
 
+  it('uses the longer grace period requested by a caller', () => {
+    const pending = ref(true)
+    const visible = scope.run(() => useDelayedPending(pending, 400))!
+
+    vi.advanceTimersByTime(399)
+    expect(visible.value).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(visible.value).toBe(true)
+    pending.value = false
+    expect(visible.value).toBe(false)
+  })
+
   it('discards a timer when navigating to a new page scope', () => {
     const previous = scope.run(() => useDelayedPending(() => true))!
     vi.advanceTimersByTime(150)
