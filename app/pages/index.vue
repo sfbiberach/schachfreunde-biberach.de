@@ -2,7 +2,7 @@
 import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
-import { useEventListener, useIntervalFn, useResizeObserver } from '@vueuse/core'
+import { useEventListener, useIntervalFn, usePreferredReducedMotion, useResizeObserver } from '@vueuse/core'
 import { HOME_CALENDAR_EMBED } from '#shared/constants/homeCalendar'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
@@ -28,7 +28,7 @@ const { data: currentContent } = await useAsyncData('landing-current-content', a
     queryCollection('article')
       .where('published', '=', true)
       .order('date', 'DESC')
-      .select('title', 'description', 'path', 'date', 'category', 'readingMinutes')
+      .select('title', 'description', 'path', 'date', 'readingMinutes')
       .limit(8)
       .all(),
   ])
@@ -107,7 +107,6 @@ const recentArticles = computed(() => {
   const featuredPaths = new Set(activeHighlights.value.map(highlight => highlight.to))
   return (currentContent.value?.articles || [])
     .filter(article => article.path !== tournamentHighlight.value?.path && !featuredPaths.has(article.path))
-    .slice(0, 4)
 })
 
 const pulseRefreshStarted = ref(false)
@@ -167,6 +166,7 @@ definePageMeta({
 })
 
 const articleTimeline = useTemplateRef('articleTimeline')
+const reducedMotion = usePreferredReducedMotion()
 const timelineDirections = ref({ previous: false, next: false })
 
 function updateTimelineDirections() {
@@ -179,18 +179,18 @@ function updateTimelineDirections() {
   }
 }
 
-function scrollTimeline(direction: number) {
+function scrollTimeline(direction: -1 | 1) {
   const list = articleTimeline.value
-  const card = list?.firstElementChild
-  if (!list || !card) {
+  if (!list) {
     return
   }
   list.scrollBy({
-    left: card.getBoundingClientRect().width * direction,
-    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    left: list.clientWidth * direction,
+    behavior: reducedMotion.value === 'reduce' ? 'instant' : 'smooth',
   })
 }
 
+onMounted(updateTimelineDirections)
 useResizeObserver(articleTimeline, updateTimelineDirections)
 watch(recentArticles, () => nextTick(updateTimelineDirections))
 
@@ -251,42 +251,42 @@ function formatContentDate(date?: string | Date) {
             <h2 class="type-section text-2xl font-semibold text-highlighted">
               Aktuelle Beiträge
             </h2>
-            <div class="flex items-center gap-2">
-              <UButton to="/blog" label="Alle Beiträge" color="neutral" variant="link" class="px-0" />
-              <div v-if="timelineDirections.previous || timelineDirections.next" class="hidden gap-1 min-[360px]:flex xl:hidden">
+            <div class="ms-auto flex shrink-0 items-center gap-3">
+              <UButton to="/blog" label="Zum Blog" color="neutral" variant="link" class="px-0" :prefetch="false" />
+              <UFieldGroup size="sm" role="group" aria-label="Aktuelle Beiträge durchblättern">
                 <UButton
+                  type="button"
                   aria-label="Vorherige Beiträge"
+                  aria-controls="recent-article-timeline"
                   icon="i-lucide-chevron-left"
                   color="neutral"
-                  variant="ghost"
-                  size="sm"
+                  variant="outline"
                   square
-                  :class="{ invisible: !timelineDirections.previous }"
                   :disabled="!timelineDirections.previous"
                   @click="scrollTimeline(-1)"
                 />
                 <UButton
+                  type="button"
                   aria-label="Nächste Beiträge"
+                  aria-controls="recent-article-timeline"
                   icon="i-lucide-chevron-right"
                   color="neutral"
-                  variant="ghost"
-                  size="sm"
+                  variant="outline"
                   square
-                  :class="{ invisible: !timelineDirections.next }"
                   :disabled="!timelineDirections.next"
                   @click="scrollTimeline(1)"
                 />
-              </div>
+              </UFieldGroup>
             </div>
           </div>
-          <ol ref="articleTimeline" class="flex overflow-x-auto [scrollbar-width:none] xl:grid xl:grid-cols-4 xl:overflow-visible" @scroll.passive="updateTimelineDirections">
-            <li v-for="(article, index) in recentArticles" :key="article.path" class="min-w-0 max-xl:w-[min(85%,24rem)] max-xl:shrink-0">
+          <ol id="recent-article-timeline" ref="articleTimeline" class="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]" @scroll.passive="updateTimelineDirections">
+            <li v-for="(article, index) in recentArticles" :key="article.path" class="w-[85%] min-w-0 shrink-0 snap-start sm:w-1/2 xl:w-1/4">
               <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
                 <span class="absolute inset-x-0 border-t border-default" />
                 <span class="relative size-2.5 rounded-full ring-4 ring-(--ui-bg)" :class="index === 0 ? 'bg-primary' : 'bg-accented'" />
               </div>
               <ULink
-                :to="article.path" :aria-label="article.title"
+                :to="article.path" :aria-label="article.title" :prefetch="false"
                 class="me-3 mt-3 block rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 @focus="revealArticleLink"
               >
