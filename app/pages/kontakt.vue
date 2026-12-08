@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ContactTrainingTimes } from '#components'
-
 type ContactGroupId = 'board' | 'sport-youth' | 'organization'
 
 interface ContactDetails {
@@ -13,7 +11,6 @@ interface ContactDetails {
 
 interface ContactPerson {
   name: string
-  avatar?: { src?: string }
   contact: ContactDetails
 }
 
@@ -49,10 +46,7 @@ const { data: page } = await usePageContent({
   collection: 'page',
   path: '/kontakt',
 })
-const { data: users } = await useAsyncData(
-  'contact-directory',
-  () => queryCollection('user').select('name', 'avatar', 'contact').all(),
-)
+const { data: users } = await useAsyncData('contact-directory', () => queryCollection('user').all())
 const { copy, copied } = useClipboard()
 const copiedEmail = ref<string>()
 
@@ -70,8 +64,6 @@ const contactGroups = computed(() => {
       .map(person => ({ ...person, initials: getInitials(person.name) })),
   }))
 })
-
-const generalContact = computed(() => contactGroups.value.find(group => group.id === 'board')?.people[0]?.contact.email)
 
 function getInitials(name: string) {
   const parts = name.replace(/^Dr\.\s+/, '').trim().split(/\s+/)
@@ -115,30 +107,6 @@ function copyEmail(email: string) {
         <p class="mt-4 text-lg leading-8 text-muted">
           {{ header.description }}
         </p>
-
-        <div class="mt-5 flex flex-wrap gap-2">
-          <UButton
-            v-if="generalContact"
-            :to="`mailto:${generalContact}`"
-            aria-label="E-Mail schreiben"
-            icon="i-lucide-mail"
-            size="lg"
-            class="px-4 whitespace-nowrap bg-primary-600 hover:bg-primary-700 dark:bg-primary dark:hover:bg-primary/85"
-          >
-            <span class="whitespace-nowrap">E-Mail</span>
-          </UButton>
-          <UButton
-            href="#training-und-anfahrt"
-            aria-label="Training &amp; Anfahrt"
-            trailing-icon="i-lucide-arrow-down"
-            color="neutral"
-            variant="outline"
-            size="lg"
-            class="px-4 whitespace-nowrap"
-          >
-            <span class="whitespace-nowrap">Training</span>
-          </UButton>
-        </div>
       </div>
     </UPageSection>
 
@@ -179,9 +147,7 @@ function copyEmail(email: string) {
             >
               <div class="flex items-center gap-4">
                 <UAvatar
-                  :src="person.avatar?.src"
                   :alt="person.name"
-                  loading="lazy"
                   :text="person.initials"
                   size="xl"
                   class="bg-primary/8 text-toned ring-1 ring-inset ring-primary/20"
@@ -241,25 +207,6 @@ function copyEmail(email: string) {
               </template>
             </UCard>
           </UPageGrid>
-        </section>
-
-        <section
-          id="training-und-anfahrt"
-          aria-labelledby="training-titel"
-          tabindex="-1"
-          class="mt-12 max-w-2xl min-w-0 scroll-mt-24 border-t border-default pt-12 focus-visible:outline-2 focus-visible:outline-primary sm:mt-14 sm:pt-14"
-        >
-          <h2 id="training-titel" class="mb-3 text-xl font-semibold text-highlighted">
-            Training & Anfahrt
-          </h2>
-          <div class="rounded-xl border border-default bg-default px-4 py-3 sm:px-5">
-            <HSnippet
-              path="/snippets/training"
-              :prose="false"
-              :components="{ TrainingTimes: ContactTrainingTimes }"
-              class="space-y-1 text-sm leading-6 text-muted [&_h3]:font-sans [&_h3]:font-medium [&_h3]:text-highlighted [&_h3:not(:first-child)]:mt-3 [&_h3:not(:first-child)]:border-t [&_h3:not(:first-child)]:border-default [&_h3:not(:first-child)]:pt-3"
-            />
-          </div>
         </section>
       </div>
     </UPageSection>
