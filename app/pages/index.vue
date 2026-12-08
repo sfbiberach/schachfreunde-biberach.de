@@ -355,7 +355,7 @@ function formatContentDate(date?: string | Date) {
 
       <UPageCTA
         title="Lust auf eine Partie?"
-        description="Komm einfach beim Training vorbei und spiel mit. Eine Anmeldung ist nicht nötig."
+        description="Du hast Fragen zum Verein oder möchtest mitspielen? Melde dich bei uns."
         orientation="horizontal"
         variant="naked"
         class="rounded-none overflow-visible"
@@ -365,8 +365,9 @@ function formatContentDate(date?: string | Date) {
         }"
         :links="[
           {
-            label: 'Zum Probetraining',
-            to: '/kontakt#training-und-anfahrt',
+            label: 'Kontakt aufnehmen',
+            to: '/kontakt',
+            icon: 'i-ph-chat-circle-dots-duotone',
           },
         ]"
       >

@@ -21,8 +21,8 @@ hero:
   links:
     - label: Aktuelles
       to: /blog
-    - label: Kontakt
-      to: /kontakt
+    - label: Training und Termine
+      to: '#training'
       color: neutral
       variant: ghost
 sitemap:
