@@ -61,22 +61,6 @@ function getCellSaturation(rowIndex: number, colIndex: number) {
   mask-composite: intersect;
 }
 
-/* One softly masked layer continues the tiles beyond the sharp upper corner. */
-.chessboard::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: min(100%, 620px);
-  --soft-light: color-mix(in oklab, var(--ui-primary) 17%, transparent);
-  --soft-dark: color-mix(in oklab, var(--ui-primary) 5%, transparent);
-  --pattern-size: calc(200cqw / var(--board-columns));
-  background: conic-gradient(var(--soft-dark) 25%, var(--soft-light) 0 50%, var(--soft-dark) 0 75%, var(--soft-light) 0);
-  background-size: var(--pattern-size) var(--pattern-size);
-  filter: blur(5px);
-  --soft-mask: radial-gradient(ellipse 73% 310px at 42% 225px, #000a 8%, #0006 48%, transparent 100%);
-  mask-image: var(--soft-mask);
-}
-
 .chessboard-grid {
   display: grid;
   grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
@@ -132,13 +116,6 @@ function getCellSaturation(rowIndex: number, colIndex: number) {
 @media (min-width: 64rem) {
   .chessboard {
     --board-columns: 8;
-  }
-
-  .chessboard::before {
-    mask-image:
-      var(--soft-mask),
-      radial-gradient(ellipse 22% 13cqw at 48% 17cqw, #0002 0%, #0006 38%, #000 100%);
-    mask-composite: intersect;
   }
 }
 
