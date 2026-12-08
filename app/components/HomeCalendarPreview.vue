@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HomeCalendarPreview } from '../../shared/types/homeCalendar'
 import { useIntersectionObserver } from '@vueuse/core'
-import { CALENDAR_PREVIEW_ORIGIN, HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
+import { HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
 
 defineProps<{ today: string }>()
 
@@ -9,14 +9,13 @@ defineProps<{ today: string }>()
 const fallbackLink = `<a href="${HOME_CALENDAR_EMBED.replaceAll('&', '&amp;')}" class="text-sm text-primary underline">Vereinskalender in Google öffnen</a>`
 
 const calendar = useTemplateRef('calendar')
-const previewHost = ref<boolean>()
 const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
 const agenda = shallowRef<HomeCalendarPreview>()
 const showSkeleton = useDelayedPending(() => status.value === 'pending' && !agenda.value)
 const controller = new AbortController()
 
 async function loadAgenda() {
-  if (previewHost.value !== true || status.value !== 'idle') {
+  if (status.value !== 'idle') {
     return
   }
   status.value = 'pending'
@@ -36,14 +35,13 @@ async function loadAgenda() {
 }
 
 const { isSupported, stop } = useIntersectionObserver(calendar, (entries) => {
-  if (previewHost.value && entries.some(entry => entry.isIntersecting)) {
+  if (entries.some(entry => entry.isIntersecting)) {
     stop()
     void loadAgenda()
   }
 }, { rootMargin: '240px 0px' })
 
 onMounted(() => {
-  previewHost.value = window.location.origin === CALENDAR_PREVIEW_ORIGIN
   if (window.location.hash === '#training' || !isSupported.value) {
     void loadAgenda()
   }
@@ -54,11 +52,10 @@ onUnmounted(() => controller.abort())
 <template>
   <div
     ref="calendar"
-    :class="previewHost !== false && 'h-[min(60svh,32rem)] overflow-hidden rounded-xl border border-default bg-default sm:h-[min(65svh,36rem)]'"
-    :aria-busy="previewHost !== false && (status === 'idle' || status === 'pending')"
+    class="h-[min(60svh,32rem)] overflow-hidden rounded-xl border border-default bg-default sm:h-[min(65svh,36rem)]"
+    :aria-busy="status === 'idle' || status === 'pending'"
   >
-    <slot v-if="previewHost === false" />
-    <HomeCalendarAgenda v-else-if="agenda" :events="agenda.events" :today="today" />
+    <HomeCalendarAgenda v-if="agenda" :events="agenda.events" :today="today" />
     <div v-else-if="status === 'error'" class="space-y-2 p-4">
       <p role="status" class="text-sm text-muted">
         Die Termine sind gerade nicht verfügbar.

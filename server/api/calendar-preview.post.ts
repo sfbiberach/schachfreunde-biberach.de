@@ -1,6 +1,5 @@
 import type { HomeCalendarPreview } from '../../shared/types/homeCalendar'
 import { createError, defineHandler } from 'nuxt/server'
-import { CALENDAR_PREVIEW_ORIGIN } from '../../shared/constants/homeCalendar'
 import { fetchHomeCalendar } from '../utils/homeCalendar'
 
 const interval = 15 * 60_000
@@ -11,9 +10,7 @@ let inFlight: Promise<HomeCalendarPreview> | undefined
 export default defineHandler(async ({ req, res }): Promise<HomeCalendarPreview> => {
   res.headers.set('Cache-Control', 'no-store')
   const fetchSite = req.headers.get('sec-fetch-site')
-  if (!('waitUntil' in req) || typeof req.waitUntil !== 'function'
-    || new URL(req.url).origin !== CALENDAR_PREVIEW_ORIGIN
-    || req.headers.get('origin') !== CALENDAR_PREVIEW_ORIGIN
+  if (req.headers.get('origin') !== new URL(req.url).origin
     || (fetchSite && fetchSite !== 'same-origin')) {
     throw createError({ status: 404 })
   }
@@ -39,7 +36,9 @@ export default defineHandler(async ({ req, res }): Promise<HomeCalendarPreview> 
       .finally(() => {
         inFlight = undefined
       })
-    req.waitUntil(inFlight.catch(() => {}))
+    if ('waitUntil' in req && typeof req.waitUntil === 'function') {
+      req.waitUntil(inFlight.catch(() => {}))
+    }
   }
   try {
     return await inFlight
