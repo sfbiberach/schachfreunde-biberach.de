@@ -3,6 +3,7 @@ import { defineCollection, defineContentConfig, property } from '@nuxt/content'
 import { defineRobotsSchema } from '@nuxtjs/robots/content'
 import { defineSitemapSchema } from '@nuxtjs/sitemap/content'
 import { z } from 'zod'
+import { reviewContentSource } from './scripts/review-build'
 
 const seo = {
   sitemap: defineSitemapSchema(),
@@ -111,7 +112,7 @@ export default defineContentConfig({
 
     article: defineCollection({
       type: 'page',
-      source: 'blog/article/**/*.{md,yaml}',
+      source: reviewContentSource('blog/article'),
       schema: collectionSchemas.article.extend({
         markdownSource: z.string().optional(),
         ...seo,
@@ -131,7 +132,7 @@ export default defineContentConfig({
 
     team: defineCollection({
       type: 'page',
-      source: 'mannschaften/**/*.{md,yaml}',
+      source: reviewContentSource('mannschaften'),
       schema: collectionSchemas.event.extend({
         ...seo,
         league: leagueSchema,
@@ -142,7 +143,7 @@ export default defineContentConfig({
 
     tournament: defineCollection({
       type: 'page',
-      source: 'turniere/**/*.{md,yaml}',
+      source: reviewContentSource('turniere'),
       schema: collectionSchemas.event.extend(seo),
       indexes: articleCollectionIndexes,
     }),

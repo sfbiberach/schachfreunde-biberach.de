@@ -299,3 +299,47 @@ read-only inventory was available. Do not trigger the existing build until
 the effective bindings and Studio configuration are verified against the
 production resources. The existing alias and prior rollback version remain
 available. No Cloudflare or GitHub state was changed.
+
+### Data-isolated branch build
+
+Cloudflare Workers Builds provides the Git branch in `WORKERS_CI_BRANCH`.
+The isolated build is selected only for `codex/schach-ui-integration`.
+Workers Builds without a branch and an isolated build with a non-Worker
+preset fail before upload. The final compiler hook checks the generated
+Wrangler manifest and bundled server modules for the expected isolated
+capabilities. The review is labeled in the page shell. The normal configuration
+is retained on main and other branches.
+
+Nuxt Content still uses local SQLite when prerendering. In the compiled
+review Worker the Content database adapter always rejects runtime queries.
+The published prerendered HTML, Nuxt payload and SQL dump assets remain
+available. The review excludes unpublished articles, teams and tournaments
+from the Content source, including the public browser SQL dumps. Browsers
+without WebAssembly cannot use the runtime database fallback in this mode.
+NuLiga uses its existing public team lookups with per-isolate memory only.
+Club Pulse cannot look up its published team list dynamically in this mode and
+uses the existing unavailable state. The agenda uses the existing public
+feed and in-memory cooldown. The Studio module is disabled, and the review
+build omits Studio's build-time credential replacements. OG stays available
+from prerendered images and exact legacy redirects, with runtime image creation
+and signing disabled in the review build.
+
+`node scripts/check-isolated-review.mjs` checks the compiled Worker twice,
+including with synthetic D1/KV and synthetic Studio/OG values injected into a
+fresh Workerd instance. That run verifies static public routes, a published-only
+article dump, a deliberate runtime-query 503, the league's memory reuse,
+the named-host calendar, unauthorized-host 404, Studio 404s, and the six
+legacy OG image hashes. D1 and KV persist only their original test canaries.
+No production secret or real storage resource is used by the test.
+Chromium also checked agenda success and fallback, Blog filter, article and
+team entry, and the mobile contact accordion with the generated assets.
+
+The existing branch job's operator-confirmed commands are `pnpm run build`
+and `npx wrangler versions upload`. This is the old Version URL/alias path.
+Wrangler 4.170.0 derives the normal alias from the Cloudflare branch name.
+Its dry run for the same alias accepted the package and listed only ASSETS
+(2,972.25 KiB raw, 789.42 KiB gzip). Legacy version uploads may retain
+server-side secret bindings. Runtime safety here comes from removing access
+paths and from the injected-binding checks, not from an assumption that
+version upload clears inherited bindings. No upload was used to test the
+binding-free manifest.

@@ -27,7 +27,7 @@ useSeoMeta({
   author: 'Schachfreunde Heilbronn-Biberach 1978 e. V.',
   description: 'Schachverein in Heilbronn-Biberach für Kinder, Jugendliche und Erwachsene mit regelmäßigem Training, Mannschaftsspielbetrieb und Turnieren.',
   ogSiteName: 'Schachfreunde Heilbronn-Biberach',
-  robots: 'index, follow',
+  robots: appConfig.isolatedReview ? 'noindex, nofollow' : 'index, follow',
   twitterCard: 'summary_large_image',
 })
 </script>
@@ -37,13 +37,17 @@ useSeoMeta({
     <NuxtLoadingIndicator color="var(--ui-primary)" />
     <AppHeader />
 
+    <div v-if="appConfig.isolatedReview" class="border-b border-default bg-elevated px-4 py-2 text-center text-sm text-muted">
+      Technische Vorschau · Inhalte aus dem Build · Studio deaktiviert
+    </div>
+
     <UMain>
       <NuxtPage />
     </UMain>
     <AppFooter />
 
     <HContentSearch />
-    <HStudioLoginButton aria-label="Nuxt Studio öffnen" />
+    <HStudioLoginButton v-if="!appConfig.isolatedReview" aria-label="Nuxt Studio öffnen" />
     <NuxtPwaAssets />
   </UApp>
 </template>

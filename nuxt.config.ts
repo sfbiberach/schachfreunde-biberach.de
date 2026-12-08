@@ -2,6 +2,8 @@ import type { NitroConfig } from 'nitropack'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { teamOrderKey } from './app/utils/compareTeamStems'
+import { assertReviewWorker, isolatedReview } from './scripts/review-build'
+
 import { readTeamLeagueSources } from './scripts/team-league-sources'
 
 // The Cloudflare build still uses Nitro 2's flat .html output.
@@ -12,13 +14,24 @@ const prerender = {
   routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json'],
 } satisfies NonNullable<NitroConfig['prerender']>
 
+const runtimeReplacements: Record<string, string> = isolatedReview
+  ? {
+      // OG 6 still loads its metadata helper in a zero-runtime Worker.
+      // Keep its build-time images and omit both runtime signing lookups.
+      'cloudflareEnv?.NUXT_OG_IMAGE_SECRET': 'undefined',
+      'c.ogImage?.secret': 'undefined',
+    }
+  : {
+      'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
+      'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
+    }
+
 const nitro = {
   minify: true,
   storage: {
-    cache: {
-      driver: 'cloudflare-kv-binding',
-      binding: 'NULIGA_CACHE',
-    },
+    cache: isolatedReview
+      ? { driver: 'memory' }
+      : { driver: 'cloudflare-kv-binding', binding: 'NULIGA_CACHE' },
   },
   devStorage: {
     cache: {
@@ -30,10 +43,12 @@ const nitro = {
   cloudflare: {
     deployConfig: true,
     nodeCompat: true,
-    wrangler: {
-      d1_databases: [{ binding: 'DB' }],
-      kv_namespaces: [{ binding: 'NULIGA_CACHE' }],
-    },
+    wrangler: isolatedReview
+      ? {}
+      : {
+          d1_databases: [{ binding: 'DB' }],
+          kv_namespaces: [{ binding: 'NULIGA_CACHE' }],
+        },
   },
   virtual: {
     '#team-league-sources': async () => {
@@ -42,10 +57,7 @@ const nitro = {
     },
     'sharp': 'export default function sharp() { return {} }',
   },
-  replace: {
-    'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
-    'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
-  },
+  replace: runtimeReplacements,
 } satisfies NitroConfig
 
 export default defineNuxtConfig({
@@ -80,6 +92,7 @@ export default defineNuxtConfig({
       ],
     },
   },
+  appConfig: { isolatedReview },
   routeRules: {
     '/': { prerender: true },
     '/blog/rss.xml': { prerender: true },
@@ -96,6 +109,17 @@ export default defineNuxtConfig({
   nitro,
 
   hooks: {
+    'nitro:build:before': (nitro) => {
+      if (isolatedReview) {
+        if (nitro.options.preset !== 'cloudflare-module') {
+          throw new Error('The isolated review requires the Cloudflare Worker preset')
+        }
+        nitro.hooks.hook('compiled', () => assertReviewWorker(nitro.options.output.serverDir))
+        // Content uses its local SQLite adapter during prerender. The uploaded
+        // Worker can serve public snapshots, but must never open a runtime DB.
+        nitro.options.alias['#content/adapter'] = fileURLToPath(new URL('./scripts/isolated-review-content.ts', import.meta.url))
+      }
+    },
     'content:file:afterParse': ({ collection, content, file }) => {
       if (collection.name === 'team' && typeof content.stem === 'string') {
         content.teamOrder = teamOrderKey(content.stem)
@@ -175,6 +199,7 @@ export default defineNuxtConfig({
 
   ogImage: {
     enabled: true,
+    ...(isolatedReview ? { zeroRuntime: true } : {}),
     defaults: {
       width: 1200,
       height: 630,
@@ -185,6 +210,7 @@ export default defineNuxtConfig({
     buildCache: true,
     runtimeCacheStorage: 'cache',
     security: {
+      ...(isolatedReview ? { secret: false } : {}),
       maxDimension: 1350,
       maxDpr: 1,
       renderTimeout: 10_000,
@@ -241,14 +267,16 @@ export default defineNuxtConfig({
     zeroRuntime: true,
   },
 
-  studio: {
-    repository: {
-      provider: 'github',
-      owner: 'sfbiberach',
-      repo: 'schachfreunde-biberach.de',
-      branch: 'main',
-    },
-  },
+  studio: isolatedReview
+    ? false
+    : {
+        repository: {
+          provider: 'github',
+          owner: 'sfbiberach',
+          repo: 'schachfreunde-biberach.de',
+          branch: 'main',
+        },
+      },
   variants: {
     registry: {
       team: {
