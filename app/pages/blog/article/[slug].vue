@@ -77,7 +77,7 @@ const seriesDates = computed(() => (articleSeries.value ?? []).map(({ date }) =>
 })))
 
 const articleBody = useTemplateRef<HTMLElement>('articleBody')
-const readingMinutes = computed(() => estimateArticleReadingMinutes(page.value?.body))
+const readingMinutes = computed(() => page.value?.readingMinutes ?? estimateArticleReadingMinutes(page.value?.body))
 provide(articleReadingProgressKey, { target: articleBody, minutes: readingMinutes })
 </script>
 

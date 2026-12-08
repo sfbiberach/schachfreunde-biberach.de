@@ -1,6 +1,7 @@
 import type { NitroConfig } from 'nitropack'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
 import { teamOrderKey } from './app/utils/compareTeamStems'
 import { assertReviewWorker, isolatedReview, reviewWorkerName } from './scripts/review-build'
 import { readTeamLeagueSources } from './scripts/team-league-sources'
@@ -125,8 +126,12 @@ export default defineNuxtConfig({
       }
       if (collection.name === 'article') {
         delete content.markdownSource
-        if (content.published === true && typeof file.body === 'string') {
-          content.markdownSource = file.body.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '').trim()
+        delete content.readingMinutes
+        if (content.published === true) {
+          content.readingMinutes = estimateArticleReadingMinutes(content.body as Parameters<typeof estimateArticleReadingMinutes>[0])
+          if (typeof file.body === 'string') {
+            content.markdownSource = file.body.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '').trim()
+          }
         }
       }
     },

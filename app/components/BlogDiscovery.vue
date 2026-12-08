@@ -30,7 +30,7 @@ const filterStyle = appConfig.app.blogFilters
 
 const { data: catalog } = await useAsyncData('blog-discovery', async () => {
   const [articles, tournaments] = await Promise.all([
-    queryCollection('article').where('published', '=', true).select('path', 'title', 'description', 'tournament', 'date', 'authors', 'category').order('date', 'DESC').all(),
+    queryCollection('article').where('published', '=', true).select('path', 'title', 'description', 'tournament', 'date', 'authors', 'category', 'readingMinutes').order('date', 'DESC').all(),
     queryCollection('tournament').where('published', '=', true).select('path', 'title').order('title', 'ASC').all(),
   ])
   const used = new Set(articles.map(article => article.tournament))
@@ -263,7 +263,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
       </div>
     </div>
     <div v-if="visible.length" ref="results">
-      <BlogPostsGrid :articles="visible" :authors="catalog?.authors" />
+      <BlogPostsGrid :articles="visible" :authors="catalog?.authors" show-reading-time />
     </div>
     <p v-else role="status" class="py-12 text-center text-muted">
       {{ config.list?.noResultsMessage }}

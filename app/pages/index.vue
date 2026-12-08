@@ -28,7 +28,7 @@ const { data: currentContent } = await useAsyncData('landing-current-content', a
     queryCollection('article')
       .where('published', '=', true)
       .order('date', 'DESC')
-      .select('title', 'description', 'path', 'date', 'category')
+      .select('title', 'description', 'path', 'date', 'category', 'readingMinutes')
       .limit(8)
       .all(),
   ])
@@ -290,7 +290,9 @@ function formatContentDate(date?: string | Date) {
                 class="me-3 mt-3 block rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 @focus="revealArticleLink"
               >
-                <time v-if="article.date" :datetime="article.date" class="text-sm text-muted">{{ formatContentDate(article.date) }}</time>
+                <ArticlePreviewMeta :has-date="!!article.date" :reading-minutes="article.readingMinutes" class="text-sm">
+                  <time :datetime="article.date">{{ formatContentDate(article.date) }}</time>
+                </ArticlePreviewMeta>
                 <h3 class="type-editorial mt-1 line-clamp-2 text-base font-semibold text-highlighted xl:min-h-12">
                   {{ article.title }}
                 </h3>

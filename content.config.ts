@@ -115,6 +115,7 @@ export default defineContentConfig({
       source: reviewContentSource('blog/article'),
       schema: collectionSchemas.article.extend({
         markdownSource: z.string().optional(),
+        readingMinutes: property(z.number().int().positive()).editor({ hidden: true }).optional(),
         ...seo,
         tournament: z.string().optional(),
         seriesSeason: property(z.number().int().min(1900).max(9999)).editor({
