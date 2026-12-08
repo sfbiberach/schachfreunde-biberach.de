@@ -104,15 +104,34 @@ const start = computed(() => legacyPage.value ? (page.value - 1) * perPage.value
 const end = computed(() => Math.min(filtered.value.length, legacyPage.value ? page.value * perPage.value : Math.max(perPage.value, expanded.value || 0)))
 const visible = computed(() => filtered.value.slice(start.value, end.value))
 const canLoadMore = computed(() => end.value < filtered.value.length)
-
-function loadMore() {
-  if (canLoadMore.value) {
-    void router.replace({ query: { ...route.query, page: undefined, limit: Math.min(end.value + perPage.value, filtered.value.length) } })
-  }
-}
-
 const results = useTemplateRef('results')
 const scope = getCurrentScope()
+const loadAnnouncement = ref('')
+
+watch(() => route.fullPath, () => {
+  loadAnnouncement.value = ''
+})
+
+async function loadMore(event: MouseEvent) {
+  const firstNewArticle = filtered.value[end.value]
+  if (!firstNewArticle) {
+    return
+  }
+
+  const restoreFocus = event.detail === 0 && document.activeElement === event.currentTarget
+  const location = { query: { ...route.query, page: undefined, limit: Math.min(end.value + perPage.value, filtered.value.length) } }
+  const destination = router.resolve(location).fullPath
+  const failure = await router.replace(location)
+  await nextTick()
+  if (failure || !scope?.active || router.currentRoute.value.fullPath !== destination || canLoadMore.value) {
+    return
+  }
+
+  loadAnnouncement.value = 'Alle Beiträge geladen.'
+  if (restoreFocus && document.activeElement === document.body) {
+    results.value?.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(firstNewArticle.path)}"]`)?.focus()
+  }
+}
 
 function rememberPosition() {
   if (router.currentRoute.value.path !== '/blog') {
@@ -163,10 +182,11 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
 <template>
   <div class="space-y-8">
     <div class="flex items-center gap-2">
-      <h2 class="text-2xl font-semibold text-highlighted">
+      <h2 class="type-functional text-2xl font-semibold text-highlighted">
         Beiträge
       </h2>
       <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
+      <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
       <UTooltip text="RSS-Feed öffnen">
         <UButton
           to="/blog/rss.xml"
@@ -256,13 +276,12 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
       class="flex justify-center"
       @update:page="router.push({ query: { ...route.query, page: $event > 1 ? $event : undefined, limit: undefined } })"
     />
-    <div v-if="canLoadMore || (expanded && visible.length)" class="flex justify-center">
+    <div v-if="canLoadMore" class="flex justify-center">
       <UButton
         type="button"
         color="neutral"
         variant="outline"
-        :label="canLoadMore ? 'Weitere Beiträge laden' : 'Alle Beiträge geladen'"
-        :aria-disabled="!canLoadMore"
+        label="Weitere Beiträge laden"
         @click="loadMore"
       />
     </div>

@@ -16,12 +16,6 @@ const reviewSerif = `
 }
 .type-display,
 .type-section,
-.type-featured,
-.type-editorial {
-  font-family: var(--review-serif);
-}
-.type-display,
-.type-section,
 .type-featured {
   font-weight: 600;
   font-synthesis-weight: auto;
@@ -36,10 +30,6 @@ const reviewSerif = `
 }
 .type-editorial {
   font-weight: 400;
-}
-.type-functional {
-  --font-serif: var(--font-sans);
-  font-family: var(--font-sans);
 }
 `
 

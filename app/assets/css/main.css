@@ -55,10 +55,25 @@
 
 :root {
   --ui-container: var(--container-8xl);
+  --font-editorial: var(--font-serif);
 }
 
 @layer base {
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-serif);
+  }
+}
+
+@layer components {
+  .type-display,
+  .type-section,
+  .type-featured,
+  .type-editorial {
+    font-family: var(--font-editorial);
+  }
+
+  .type-functional {
+    --font-serif: var(--font-sans);
+    font-family: var(--font-sans);
   }
 }

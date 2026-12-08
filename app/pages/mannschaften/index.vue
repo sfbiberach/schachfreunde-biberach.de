@@ -37,7 +37,7 @@ const header = computed(() => resolvePageHeader(page.value))
     <UContainer v-if="page">
       <UPageBody>
         <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
-          <h2 class="mb-4 text-2xl font-semibold text-highlighted">
+          <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
             {{ group.label }}
           </h2>
           <UPageGrid as="ul">

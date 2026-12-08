@@ -388,13 +388,13 @@ export default defineAppConfig({
     },
     pageHeader: {
       slots: {
-        title: 'font-serif type-display',
+        title: 'type-display',
       },
     },
     pageHero: {
       slots: {
         container: 'py-10 sm:py-20 lg:py-20',
-        title: 'font-serif type-display sm:text-5xl',
+        title: 'type-display sm:text-5xl',
       },
     },
     footer: {
