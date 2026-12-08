@@ -4,10 +4,10 @@ export default defineNuxtPlugin({
     const appConfig = useAppConfig()
 
     if (import.meta.client) {
-      function updateColor(type: 'primary' | 'neutral') {
-        const color = localStorage.getItem(`nuxt-ui-${type}`)
+      function updateNeutralColor() {
+        const color = localStorage.getItem('nuxt-ui-neutral')
         if (color) {
-          appConfig.ui.colors[type] = color
+          appConfig.ui.colors.neutral = color
         }
       }
 
@@ -25,8 +25,7 @@ export default defineNuxtPlugin({
         }
       }
 
-      updateColor('primary')
-      updateColor('neutral')
+      updateNeutralColor()
       updateRadius()
       updateBlackAsPrimary()
     }
@@ -36,27 +35,12 @@ export default defineNuxtPlugin({
         script: [{
           innerHTML: `
             const colorStyle = document.querySelector('style#nuxt-ui-colors');
-            if (colorStyle) {
-              let html = colorStyle.innerHTML;
-
-            if (localStorage.getItem('nuxt-ui-primary')) {
-              const primaryColor = localStorage.getItem('nuxt-ui-primary');
-              if (primaryColor !== 'black') {
-                html = html.replace(
-                  /(--ui-color-primary-\\d{2,3}:\\s*var\\(--color-)${appConfig.ui.colors.primary}(-\\d{2,3}.*?\\))/g,
-                  \`$1\${primaryColor}$2\`
-                );
-              }
-            }
-            if (localStorage.getItem('nuxt-ui-neutral')) {
-              let neutralColor = localStorage.getItem('nuxt-ui-neutral');
-              html = html.replace(
+            const neutralColor = localStorage.getItem('nuxt-ui-neutral');
+            if (colorStyle && neutralColor) {
+              colorStyle.innerHTML = colorStyle.innerHTML.replace(
                 /(--ui-color-neutral-\\d{2,3}:\\s*var\\(--color-)${appConfig.ui.colors.neutral}(-\\d{2,3}.*?\\))/g,
                 \`$1\${neutralColor === 'neutral' ? 'old-neutral' : neutralColor}$2\`
               );
-            }
-
-              colorStyle.innerHTML = html;
             }
             `.replace(/\s+/g, ' '),
           type: 'text/javascript',

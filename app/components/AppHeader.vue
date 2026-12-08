@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import { REVIEW_PREVIEW_ORIGIN } from '#shared/constants/reviewPreview'
-
 const route = useRoute()
-const showPreviewPalette = ref(false)
-onMounted(() => {
-  showPreviewPalette.value = window.location.origin === REVIEW_PREVIEW_ORIGIN
-})
 
 const heroTiers = {
   overview: { wash: 'opacity-35', accent: 'via-primary/50' },
@@ -37,16 +31,8 @@ const heroBackgroundClass = computed(() => heroTier.value?.wash ?? (route.meta.h
       </ULink>
     </template>
     <template #right>
-      <div v-if="showPreviewPalette" class="hidden sm:flex">
-        <PreviewPrimaryColorMenu />
-      </div>
       <UColorModeButton />
       <UContentSearchButton :tooltip="{ text: 'Suche', kbds: ['meta', 'K'], content: { align: 'center', side: 'bottom' } }" />
-    </template>
-    <template #body-after>
-      <div v-if="showPreviewPalette" class="mt-3 sm:hidden">
-        <PreviewPrimaryColorMenu show-label />
-      </div>
     </template>
   </HSiteHeader>
 
