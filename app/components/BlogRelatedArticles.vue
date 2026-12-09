@@ -6,34 +6,27 @@ const { data: related } = await useAsyncData(
   () => `related-articles:${props.page.path}`,
   async () => {
     const current = props.page
-    const candidates = queryCollection('article')
+    const surroundings = queryCollectionItemSurroundings('article', current.path, {
+      fields: ['description'],
+    })
       .where('published', '=', true)
-      .where('path', '<>', current.path)
-      .select('path', 'title', 'description', 'date')
       .order('date', 'DESC')
       .order('path', 'ASC')
-
-    if (!current.category) {
-      return {
-        title: 'Weitere Beiträge',
-        query: {},
-        articles: await candidates.limit(2).all(),
-      }
+    if (current.category) {
+      surroundings.where('category', '=', current.category)
     }
 
-    const articles = await candidates.where('category', '=', current.category).all()
-    const distance = (date?: string) => Math.abs(Date.parse(date || '') - Date.parse(current.date || '')) || 0
     return {
-      title: `Weitere Beiträge aus der Kategorie ${current.category}`,
-      query: { category: current.category },
-      articles: articles.sort((a, b) => distance(a.date) - distance(b.date)).slice(0, 2),
+      title: current.category ? `Weitere Beiträge aus der Kategorie ${current.category}` : 'Weitere Beiträge',
+      query: current.category ? { category: current.category } : {},
+      articles: await surroundings,
     }
   },
 )
 </script>
 
 <template>
-  <section v-if="related?.articles.length" aria-labelledby="related-heading" class="flex flex-col gap-6 border-t border-default pt-12 pb-24">
+  <section v-if="related?.articles.some(Boolean)" aria-labelledby="related-heading" class="flex flex-col gap-6 border-t border-default pt-12 pb-24">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h2 id="related-heading" class="text-2xl font-semibold text-highlighted">
         {{ related.title }}

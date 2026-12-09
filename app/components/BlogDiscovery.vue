@@ -30,7 +30,7 @@ const filterStyle = appConfig.app.blogFilters
 
 const { data: catalog } = await useAsyncData('blog-discovery', async () => {
   const [articles, tournaments] = await Promise.all([
-    queryCollection('article').where('published', '=', true).select('path', 'title', 'description', 'tournament', 'date', 'authors', 'category', 'readingMinutes').order('date', 'DESC').all(),
+    queryCollection('article').where('published', '=', true).select('path', 'title', 'description', 'tournament', 'date', 'authors', 'category', 'readingMinutes').order('date', 'DESC').order('path', 'ASC').all(),
     queryCollection('tournament').where('published', '=', true).select('path', 'title').order('title', 'ASC').all(),
   ])
   const used = new Set(articles.map(article => article.tournament))
