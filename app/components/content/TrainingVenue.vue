@@ -6,9 +6,9 @@ const props = defineProps<{
   entrance: string
 }>()
 
-const routeUrl = computed(() => {
-  const destination = [props.name, props.street, props.locality].join(', ')
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`
+const mapsUrl = computed(() => {
+  const location = [props.name, props.street, props.locality].join(', ')
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`
 })
 </script>
 
@@ -20,13 +20,13 @@ const routeUrl = computed(() => {
       {{ entrance }}
     </p>
     <ULink
-      :to="routeUrl"
+      :to="mapsUrl"
       external
       rel="noreferrer"
       class="mt-1 inline-flex min-h-8 items-center gap-1.5 rounded-sm text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
     >
-      <UIcon name="i-lucide-signpost" class="size-4 shrink-0" aria-hidden="true" />
-      Route in Google Maps
+      <UIcon name="i-lucide-map-pin" class="size-4 shrink-0" aria-hidden="true" />
+      Standort in Google Maps
     </ULink>
   </div>
 </template>
