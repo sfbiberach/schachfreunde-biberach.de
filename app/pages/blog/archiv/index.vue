@@ -6,7 +6,6 @@ import { archiveCardOriginLabel, filterArchive, formatArchiveDate, queryArchiveC
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Archiv', robots: 'noindex, nofollow' })
 const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
-const breadcrumbs = [{ label: 'Blog', to: '/blog' }, { label: 'Archiv', active: true }]
 const route = useRoute()
 const router = useRouter()
 const order = computed({
@@ -81,13 +80,10 @@ function resetFilters() {
       title="Archiv"
       description="Ältere Vereinsberichte und Quellen zur Geschichte der Schachfreunde."
       :ui="overviewHero"
-    >
-      <template #headline>
-        <UBreadcrumb :items="breadcrumbs" aria-label="Brotkrümelnavigation" />
-      </template>
-    </UPageHero>
+    />
     <UContainer>
       <UPageBody>
+        <BlogSectionNav />
         <div class="space-y-8">
           <div class="flex items-center gap-2">
             <h2 class="type-functional text-2xl font-semibold text-highlighted">
