@@ -166,14 +166,19 @@ export default defineNuxtConfig({
       if (collection.name === 'team' && typeof content.stem === 'string') {
         content.teamOrder = teamOrderKey(content.stem)
       }
+      const isPublishedArticle = collection.name === 'article' && content.published === true
+      const isArchiveArticle = collection.name === 'archiveReport'
+        || (collection.name === 'archiveSource' && content.archiveArticle === true)
+      if (collection.name === 'article' || collection.name === 'archiveReport' || collection.name === 'archiveSource') {
+        delete content.readingMinutes
+        if (isPublishedArticle || isArchiveArticle) {
+          content.readingMinutes = estimateArticleReadingMinutes(content.body as Parameters<typeof estimateArticleReadingMinutes>[0])
+        }
+      }
       if (collection.name === 'article') {
         delete content.markdownSource
-        delete content.readingMinutes
-        if (content.published === true) {
-          content.readingMinutes = estimateArticleReadingMinutes(content.body as Parameters<typeof estimateArticleReadingMinutes>[0])
-          if (typeof file.body === 'string') {
-            content.markdownSource = file.body.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '').trim()
-          }
+        if (isPublishedArticle && typeof file.body === 'string') {
+          content.markdownSource = file.body.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '').trim()
         }
       }
     },

@@ -15,8 +15,8 @@ const order = computed({
 
 const { data: entries } = await useAsyncData('historical-archive:list', async () => {
   const [sources, reports] = await Promise.all([
-    queryArchiveCollection('archiveSource').select('path', 'title', 'description', 'date', 'category', 'author', 'authors', 'sourceTitle', 'topics', 'archiveArticle').all(),
-    queryArchiveCollection('archiveReport').select('path', 'title', 'description', 'date', 'category').all(),
+    queryArchiveCollection('archiveSource').select('path', 'title', 'description', 'date', 'category', 'author', 'authors', 'sourceTitle', 'topics', 'archiveArticle', 'readingMinutes').all(),
+    queryArchiveCollection('archiveReport').select('path', 'title', 'description', 'date', 'category', 'readingMinutes').all(),
   ])
   return [
     ...sources.map(item => ({ ...item, kind: 'quellen' as const })),
@@ -56,6 +56,7 @@ const cards = computed(() => result.value.entries.map(item => ({
   previewLabel: archiveCardOriginLabel(item),
   previewType: item.kind === 'quellen' && !item.archiveArticle ? 'Quellenhinweis' : undefined,
   previewDate: formatArchiveDate(item.date),
+  readingMinutes: item.readingMinutes ?? undefined,
 })))
 const hasFilters = computed(() => year.value !== 'all' || kind.value !== 'artikel' || !!search.value)
 

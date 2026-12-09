@@ -142,7 +142,10 @@ export default defineContentConfig({
       archiveReport: defineCollection({
         type: 'page',
         source: archiveCollectionSource('reports'),
-        schema: collectionSchemas.article.extend({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+        schema: collectionSchemas.article.extend({
+          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          readingMinutes: z.number().int().positive().optional(),
+        }),
       }),
     }),
 

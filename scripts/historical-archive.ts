@@ -52,6 +52,7 @@ export const archiveSourceSchema = z.object({
   sourcePage: z.number().int().positive().optional(),
   sourceEndPage: z.number().int().positive().optional(),
   archiveArticle: z.boolean().optional(),
+  readingMinutes: z.number().int().positive().optional(),
   topics: z.array(z.string().trim().min(1)).optional(),
   author: z.string().trim().min(1).optional(),
   authors: z.array(z.string().trim().min(1)).min(1).optional(),

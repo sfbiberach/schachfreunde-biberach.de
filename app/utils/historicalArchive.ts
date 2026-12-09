@@ -10,6 +10,7 @@ export interface ArchiveItem {
   description: string
   date: string
   kind: ArchiveKind
+  readingMinutes?: number | null
   archiveArticle?: boolean | null
   category?: string | null
   author?: string | null
@@ -19,7 +20,7 @@ export interface ArchiveItem {
 }
 
 interface ArchiveCollectionRows {
-  archiveSource: PageCollectionItemBase & Pick<ArchiveItem, 'date' | 'author' | 'authors' | 'category' | 'topics' | 'archiveArticle'> & {
+  archiveSource: PageCollectionItemBase & Pick<ArchiveItem, 'date' | 'author' | 'authors' | 'category' | 'topics' | 'archiveArticle' | 'readingMinutes'> & {
     sourceTitle: string
     sourceUrl?: string | null
     sourcePage?: number
