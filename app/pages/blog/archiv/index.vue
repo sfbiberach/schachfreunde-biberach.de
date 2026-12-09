@@ -18,7 +18,8 @@ const { data: entries } = await useAsyncData('historical-archive:list', async ()
 })
 
 const year = ref('all')
-const kind = ref('all')
+const route = useRoute()
+const kind = ref(route.query.art === 'artikel' ? 'artikel' : 'all')
 const search = ref('')
 const page = ref(1)
 watch([year, kind, search], () => {

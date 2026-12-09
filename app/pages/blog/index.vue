@@ -10,7 +10,7 @@ const { data: pageData } = await usePageContent({
 
 usePageSeo(pageData)
 useSiteOgImage(pageData, { kind: 'page', eyebrow: 'Blog' })
-const { app: { overviewHero }, archiveEnabled } = useAppConfig()
+const { app: { overviewHero } } = useAppConfig()
 const header = computed(() => resolvePageHeader(pageData.value))
 </script>
 
@@ -25,11 +25,6 @@ const header = computed(() => resolvePageHeader(pageData.value))
 
     <UContainer v-if="pageData">
       <UPageBody>
-        <div v-if="archiveEnabled" class="mb-6 flex justify-end">
-          <UButton to="/blog/archiv" color="neutral" variant="outline" icon="i-lucide-archive">
-            Historisches Archiv
-          </UButton>
-        </div>
         <BlogDiscovery />
       </UPageBody>
     </UContainer>

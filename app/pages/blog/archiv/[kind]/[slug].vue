@@ -78,23 +78,25 @@ const toc = computed(() => {
           </UButton>
           <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted">
             <template v-if="entry.kind === 'quellen'">
-              <ULink
-                :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
-                :title="entry.item.sourceTitle"
-                class="font-medium text-primary hover:underline"
-              >
-                {{ sourceLabel }}
-              </ULink>
               <template v-if="!entry.item.archiveArticle">
-                <span aria-hidden="true">·</span>
                 <span>Quellenhinweis</span>
+                <span aria-hidden="true">·</span>
               </template>
             </template>
-            <span v-else class="font-medium text-primary">Vereinsblog</span>
-            <span aria-hidden="true">·</span>
             <time :datetime="entry.item.date">{{ formatArchiveDate(entry.item.date) }}</time>
           </div>
         </template>
+        <UButton
+          v-if="entry.kind === 'quellen'"
+          :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
+          :title="entry.item.sourceTitle"
+          color="neutral"
+          variant="link"
+          trailing-icon="i-lucide-external-link"
+          class="w-fit px-0 text-muted hover:text-highlighted"
+        >
+          {{ sourceLabel }}
+        </UButton>
         <div v-if="sourceAuthors.length || authors?.length" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted" aria-label="Autorenschaft">
           <template v-if="entry.kind === 'quellen'">
             <span v-for="author in sourceAuthors" :key="author">{{ author }}</span>
@@ -110,22 +112,17 @@ const toc = computed(() => {
           <div class="blog-reading-body min-w-0 overflow-x-auto">
             <ContentRenderer :value="entry.item" />
           </div>
-          <footer class="mt-16 border-t border-default pt-6">
-            <UButton to="/blog/archiv" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0">
-              Alle Archiveinträge
-            </UButton>
-            <nav v-if="neighbours.some(Boolean)" aria-label="Weitere Archivartikel" class="mt-4">
-              <UContentSurround
-                :surround="neighbours"
-                :ui="{ linkTitle: 'whitespace-normal overflow-visible', linkDescription: 'line-clamp-none empty:hidden' }"
-              />
-            </nav>
-          </footer>
         </UPageBody>
         <template v-if="entry.kind === 'berichte'" #right>
           <HToc v-if="toc" :links="toc.links" :title="toc.title" />
         </template>
       </UPage>
+
+      <ArticleRelatedNavigation
+        title="Weitere Beiträge aus dem Archiv"
+        :to="{ path: '/blog/archiv', query: { art: 'artikel' } }"
+        :articles="neighbours"
+      />
     </UContainer>
   </NuxtLayout>
 </template>

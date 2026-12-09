@@ -1,5 +1,17 @@
 <script setup lang="ts">
 const appConfig = useAppConfig()
+if (appConfig.archiveEnabled && !appConfig.app.search.links?.some(link => link.to === '/blog/archiv')) {
+  updateAppConfig({
+    app: {
+      search: {
+        links: [
+          ...appConfig.app.search.links ?? [],
+          { label: 'Historisches Archiv', to: '/blog/archiv', icon: 'i-lucide-archive' },
+        ],
+      },
+    },
+  })
+}
 const siteName = 'Schachfreunde Heilbronn-Biberach'
 
 const radius = computed(() => `:root { --ui-radius: ${appConfig.theme.radius}rem; }`)

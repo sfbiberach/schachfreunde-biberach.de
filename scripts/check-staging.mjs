@@ -201,6 +201,8 @@ try {
         await page.waitForURL(`${origin}/blog`)
         await page.getByRole('heading', { name: 'Blog', exact: true }).waitFor()
         const archive = page.getByRole('link', { name: 'Historisches Archiv', exact: true })
+        assert.equal(await archive.count(), 0)
+        await page.getByRole('button', { name: 'Suche', exact: true }).click()
         await archive.waitFor()
         {
           await archive.click()
@@ -213,7 +215,7 @@ try {
           await page.getByRole('heading', { level: 1, name: '7. Biber-Jugend-Cup 2017: Ergebnisse' }).waitFor()
           await page.getByRole('heading', { name: 'Altersklasse U8' }).waitFor()
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
-          await page.getByRole('link', { name: 'Alle Archiveinträge' }).click()
+          await page.goto(`${origin}/blog/archiv`)
           if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
             await search.fill('Der erste Biber-Jugend-Cup')
             await page.getByRole('link', { name: 'Der erste Biber-Jugend-Cup', exact: true }).click()
@@ -227,7 +229,7 @@ try {
             await page.getByRole('heading', { level: 1, name: 'SYNTHETISCHER ARCHIVTEST' }).waitFor()
             assert.equal(await page.getByRole('link', { name: /, S\./ }).getAttribute('href'), 'https://example.invalid/synthetic-mock.pdf#page=12')
             assert.equal(await page.getByText('Autorenschaft nicht belegt').count(), 0)
-            assert.equal(await page.getByRole('navigation', { name: 'Weitere Archivartikel' }).count(), 0)
+            assert.equal(await page.getByRole('region', { name: 'Weitere Beiträge aus dem Archiv' }).count(), 0)
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
           }
           console.log(`PASS browser ${width}px: archive search, detail, Markdown and local source citation`)
