@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BreadcrumbItem } from '@nuxt/ui'
+import type { BreadcrumbItem, UserProps } from '@nuxt/ui'
 import { archiveArticleSurround, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'detail' })
@@ -26,7 +26,11 @@ const { data: authors } = await useAsyncData(
   () => `historical-archive:byline:${route.path}`,
   () => entry.value?.kind === 'berichte' ? resolveUsers(entry.value.item.authors ?? [], {}, userCollection) : Promise.resolve([]),
 )
-const sourceAuthors = computed(() => entry.value?.kind === 'quellen' ? archiveSourceAuthors(entry.value.item) : [])
+const authorsWithAvatars = computed<UserProps[]>(() => entry.value?.kind === 'quellen'
+  ? archiveSourceAuthors(entry.value.item).map(name => ({ name }))
+  : (authors.value ?? []).map(withBlogAuthorAvatar))
+const isArticle = computed(() => entry.value?.kind === 'berichte' || entry.value?.item.archiveArticle === true)
+const linkOrigin = useSiteConfig().url
 const sourceLabel = computed(() => {
   const value = entry.value
   if (value?.kind !== 'quellen') {
@@ -59,68 +63,42 @@ const breadcrumbs: BreadcrumbItem[] = [
   { label: 'Blog', to: '/blog', icon: 'i-lucide-newspaper' },
   { label: 'Historisches Archiv', to: '/blog/archiv' },
 ]
-const toc = computed(() => {
-  const value = entry.value
-  return value?.kind === 'berichte' && value.item.toc !== false && value.item.body?.toc?.links?.length
-    ? value.item.body.toc
-    : undefined
-})
 </script>
 
 <template>
-  <NuxtLayout v-if="entry">
-    <DetailPageFrame
-      :header="{ title: entry.item.title, description: entry.item.description }"
-      :breadcrumbs="breadcrumbs"
-      :current-breadcrumb="{ label: entry.item.title, to: entry.item.path }"
-      compact-headline
-    >
-      <template #headline>
-        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted">
-          <template v-if="entry.kind === 'quellen' && !entry.item.archiveArticle">
-            <span>Quellenhinweis</span>
-            <span aria-hidden="true">·</span>
-          </template>
-          <time :datetime="entry.item.date">{{ formatArchiveDate(entry.item.date) }}</time>
-        </div>
-      </template>
-      <template v-if="entry.kind === 'quellen' || authors?.length" #context>
-        <DetailPageLink
-          v-if="entry.kind === 'quellen' && entry.item.sourceUrl"
-          :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
-          :label="sourceLabel"
-          :title="entry.item.sourceTitle"
-          icon="i-lucide-file-text"
-          target="_blank"
-        />
-        <p v-else-if="entry.kind === 'quellen'" class="text-sm text-muted">
-          {{ sourceLabel }}
-        </p>
-        <div v-if="sourceAuthors.length || authors?.length" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted" aria-label="Autorenschaft">
-          <template v-if="entry.kind === 'quellen'">
-            <span v-for="author in sourceAuthors" :key="author">{{ author }}</span>
-          </template>
-          <template v-else>
-            <UUser v-for="author in authors" :key="author.name" v-bind="withBlogAuthorAvatar(author)" />
-          </template>
-        </div>
-      </template>
+  <BlogArticleDetail
+    v-if="entry"
+    :key="entry.item.path"
+    :page="entry.item"
+    :authors="authorsWithAvatars"
+    :breadcrumbs="breadcrumbs"
+    :date-label="formatArchiveDate(entry.item.date)"
+    :link-origin="linkOrigin"
+    :readable="isArticle"
+    :eyebrow="isArticle ? undefined : 'Quellenhinweis'"
+    :editorial-actions="false"
+    back-label="Zurück zum Archiv"
+  >
+    <template v-if="entry.kind === 'quellen'" #context>
+      <DetailPageLink
+        v-if="entry.item.sourceUrl"
+        :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
+        :label="sourceLabel"
+        :title="entry.item.sourceTitle"
+        icon="i-lucide-file-text"
+        target="_blank"
+      />
+      <p v-else class="text-sm text-muted">
+        {{ sourceLabel }}
+      </p>
+    </template>
 
-      <div class="blog-reading-body min-w-0 wrap-anywhere">
-        <ContentRenderer :value="entry.item" />
-      </div>
-
-      <template v-if="entry.kind === 'berichte'" #right>
-        <HToc v-if="toc" :links="toc.links" :title="toc.title" />
-      </template>
-
-      <template #after>
-        <ArticleRelatedNavigation
-          title="Weitere Beiträge aus dem Archiv"
-          to="/blog/archiv"
-          :articles="neighbours"
-        />
-      </template>
-    </DetailPageFrame>
-  </NuxtLayout>
+    <template v-if="isArticle" #related>
+      <ArticleRelatedNavigation
+        title="Weitere Beiträge aus dem Archiv"
+        to="/blog/archiv"
+        :articles="neighbours"
+      />
+    </template>
+  </BlogArticleDetail>
 </template>

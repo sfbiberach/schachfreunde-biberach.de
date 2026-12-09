@@ -148,7 +148,8 @@ try {
     assert.match(await web.text(), /https:\/\/www\.unterlaender-schachtage\.de\/aktuelles\//)
     const sourceCount = await db.prepare('SELECT count(*) AS total FROM _content_archiveSource').first()
     const reportCount = await db.prepare('SELECT count(*) AS total FROM _content_archiveReport').first()
-    assert.equal(sourceCount.total, 579)
+    const sourceFiles = await readdir('content/archiv/quellen', { recursive: true })
+    assert.equal(sourceCount.total, sourceFiles.filter(file => file.endsWith('.md')).length)
     assert.equal(reportCount.total, 25)
     const { results: archiveSources } = await db.prepare('SELECT path, title, date FROM _content_archiveSource ORDER BY path').all()
     archiveReports = (await db.prepare('SELECT path, title, date FROM _content_archiveReport ORDER BY path').all()).results
@@ -214,6 +215,11 @@ try {
           await page.getByRole('link', { name: '7. Biber-Jugend-Cup 2017: Ergebnisse' }).click()
           await page.getByRole('heading', { level: 1, name: '7. Biber-Jugend-Cup 2017: Ergebnisse' }).waitFor()
           await page.getByRole('heading', { name: 'Altersklasse U8' }).waitFor()
+          await page.getByText(/\d+ Min\. Lesezeit/).waitFor()
+          if (width >= 1280) {
+            await page.getByRole('link', { name: 'Altersklasse U8', exact: true }).waitFor()
+            await page.getByRole('button', { name: /Noch \d+ Min./ }).waitFor()
+          }
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
           await page.goto(`${origin}/blog/archiv`)
           if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
@@ -230,6 +236,7 @@ try {
             await page.getByRole('heading', { level: 1, name: 'SYNTHETISCHER ARCHIVTEST' }).waitFor()
             assert.equal(await page.getByRole('link', { name: /, S\./ }).getAttribute('href'), 'https://example.invalid/synthetic-mock.pdf#page=12')
             assert.equal(await page.getByText('Autorenschaft nicht belegt').count(), 0)
+            assert.equal(await page.getByText(/Min\. Lesezeit/).count(), 0)
             assert.equal(await page.getByRole('region', { name: 'Weitere Beiträge aus dem Archiv' }).count(), 0)
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
           }
@@ -259,6 +266,8 @@ try {
           assert(teamGap > 0, 'The team page provides an after-description gap')
           await page.goto(origin + blogPath)
           const readingGap = await distance(header, paragraph)
+          const readingClass = await page.locator('.blog-reading-body').getAttribute('class')
+          await page.getByText(/\d+ Min\. Lesezeit/).waitFor()
           await page.goto(origin + archivePath)
           assert.equal(await distance(description, archiveSource), teamGap)
           const breadcrumbs = page.locator('[data-slot="headline"] nav:visible')
@@ -270,6 +279,13 @@ try {
             assert.equal(await breadcrumbs.getByRole('link', { name: 'Blog', exact: true }).getAttribute('href'), '/blog')
           }
           assert.equal(await distance(header, paragraph), readingGap)
+          assert.equal(await page.locator('.blog-reading-body').getAttribute('class'), readingClass)
+          await page.getByText(/\d+ Min\. Lesezeit/).waitFor()
+          if (width >= 1280) {
+            await page.getByRole('complementary', { name: 'Lesefortschritt' }).getByRole('button', { name: /Noch \d+ Min./ }).waitFor()
+          }
+          await page.locator('.blog-reading-body').evaluate(body => window.scrollTo({ top: body.getBoundingClientRect().bottom + window.scrollY, behavior: 'instant' }))
+          await page.getByRole('button', { name: 'Artikelende, nach oben' }).waitFor()
 
           if (width === 390) {
             await page.setViewportSize({ width: 320, height: 900 })

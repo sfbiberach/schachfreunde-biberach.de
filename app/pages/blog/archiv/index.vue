@@ -41,7 +41,10 @@ const result = computed(() => filterArchive(entries.value ?? [], {
   page: page.value,
 }))
 const cards = computed(() => result.value.entries.map(item => ({
-  ...item,
+  path: item.path,
+  title: item.title,
+  description: item.description,
+  date: item.date,
   previewLabel: archiveOriginLabel(item),
   previewType: item.kind === 'quellen' && !item.archiveArticle ? 'Quellenhinweis' : undefined,
   previewDate: formatArchiveDate(item.date),

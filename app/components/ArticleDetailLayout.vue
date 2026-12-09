@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import type { Collections } from '@nuxt/content'
+import type { Collections, PageCollectionItemBase } from '@nuxt/content'
 import type { BreadcrumbItem, ButtonProps, DropdownMenuItem } from '@nuxt/ui'
 
 type DetailCollection = 'article' | 'team' | 'tournament'
-const props = defineProps<{ page: Collections[DetailCollection], collection: DetailCollection, copyBody: HTMLElement | null }>()
+const props = withDefaults(defineProps<{
+  page: PageCollectionItemBase & Partial<Pick<Collections['article'], 'toc'>>
+  collection: DetailCollection
+  copyBody: HTMLElement | null
+  breadcrumbs?: BreadcrumbItem[]
+  backLabel?: string
+  editorialActions?: boolean
+  linkOrigin?: string
+}>(), { editorialActions: true })
 const { config, has } = useVariant(toRef(props, 'collection'))
 const hasHeader = has('header')
 const hasBackButton = has('backButton')
-const hasSeparator = has('separator')
+const variantHasSeparator = has('separator')
+const hasSeparator = computed(() => props.editorialActions && variantHasSeparator.value)
 const hasSurround = has('surround')
 const hasToc = has('toc')
 const isBlog = computed(() => props.collection === 'article')
 const showToc = computed(() => hasToc.value && props.page.toc !== false && !!props.page.body?.toc?.links?.length)
 const appConfig = useAppConfig()
-const canonicalUrl = computed(() => new URL(props.page.path, appConfig.app.publicOrigin).href)
+const canonicalUrl = computed(() => new URL(props.page.path, props.linkOrigin ?? appConfig.app.publicOrigin).href)
 const markdown = computed(() => 'markdownSource' in props.page && typeof props.page.markdownSource === 'string' ? props.page.markdownSource : undefined)
 const reportLink = computed(() => {
   const url = new URL(`https://github.com/${appConfig.app.meta.github.repo}/issues/new`)
@@ -64,7 +73,7 @@ const headerBody = computed(() => ({
   links: isBlog.value ? contentLinks.value : undefined,
 }))
 const hasLinks = has('links')
-const breadcrumbsBase = computed(() => (config.value.breadcrumbs ?? []) as BreadcrumbItem[])
+const breadcrumbsBase = computed(() => props.breadcrumbs ?? (config.value.breadcrumbs ?? []) as BreadcrumbItem[])
 const parentBreadcrumb = computed(() => breadcrumbsBase.value.at(-1))
 const hasContext = computed(() => !!(
   secondaryLinks.value.length
@@ -91,7 +100,7 @@ const backLink = computed(() => {
     return null
   }
 
-  return { ...(lastBreadcrumb ?? {}), ...config.value?.backButton }
+  return { ...(lastBreadcrumb ?? {}), ...config.value?.backButton, ...(props.backLabel ? { label: props.backLabel } : {}) }
 })
 </script>
 

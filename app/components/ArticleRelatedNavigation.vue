@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import type { ContentSurroundLink } from '@nuxt/ui'
 import type { RouteLocationRaw } from 'vue-router'
 
-defineProps<{
+const props = defineProps<{
   title: string
   to: RouteLocationRaw
   articles: ({ path: string, title: string, description?: string } | null)[]
 }>()
+
+// Nuxt UI renders a missing neighbour as an empty cell but its prop type omits null.
+const surround = computed(() => props.articles as ContentSurroundLink[])
 </script>
 
 <template>
@@ -19,7 +23,7 @@ defineProps<{
       </ULink>
     </div>
     <UContentSurround
-      :surround="articles"
+      :surround="surround"
       :ui="{ linkTitle: 'whitespace-normal overflow-visible', linkDescription: 'line-clamp-none empty:hidden' }"
     />
   </section>
