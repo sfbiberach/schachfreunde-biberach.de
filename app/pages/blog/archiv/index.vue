@@ -1,16 +1,54 @@
 <script setup lang="ts">
+import type { LocationQueryRaw } from 'vue-router'
 import type { ArchiveItem } from '~/utils/historicalArchive'
 import { parseArticleOrder } from '~/utils/articleOrder'
-import { archiveCardOriginLabel, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
+import { archiveBatchSize, archiveCardOriginLabel, archiveListWindow, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Archiv', robots: 'noindex, nofollow' })
 const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
 const route = useRoute()
 const router = useRouter()
+const results = useTemplateRef('results')
+const kindFilters = useTemplateRef('kindFilters')
+const loadAnnouncement = ref('')
+const scope = getCurrentScope()
+
+function queryText(key: string) {
+  const value = route.query[key]
+  return typeof value === 'string' ? value : ''
+}
+
+function queryInteger(key: string) {
+  const value = queryText(key)
+  const number = Number(value)
+  return /^\d+$/.test(value) && Number.isSafeInteger(number) && number > 0 ? number : undefined
+}
+
+function updateFilters(filters: LocationQueryRaw, replace = false) {
+  loadAnnouncement.value = ''
+  const location = { query: { ...route.query, ...filters, page: undefined, limit: undefined } }
+  return replace ? router.replace(location) : router.push(location)
+}
+
 const order = computed({
   get: () => parseArticleOrder(route.query.order),
-  set: value => void router.push({ query: { ...route.query, order: value === 'oldest' ? value : undefined } }),
+  set: value => void updateFilters({ order: value === 'oldest' ? value : undefined }),
+})
+const year = computed({
+  get: () => /^\d{4}$/.test(queryText('year')) ? queryText('year') : 'all',
+  set: value => void updateFilters({ year: value === 'all' ? undefined : value }),
+})
+const kind = computed({
+  get: () => {
+    const value = queryText('kind')
+    return value === 'all' || value === 'quellen' ? value : 'artikel'
+  },
+  set: value => void updateFilters({ kind: value === 'artikel' ? undefined : value }),
+})
+const search = computed({
+  get: () => queryText('q'),
+  set: value => void updateFilters({ q: value || undefined }, !!search.value && !!value),
 })
 
 const { data: entries } = await useAsyncData('historical-archive:list', async () => {
@@ -31,14 +69,6 @@ if (import.meta.prerender) {
   }
 }
 
-const year = ref('all')
-const kind = ref('artikel')
-const search = ref('')
-const page = ref(1)
-watch([year, kind, search, order], () => {
-  page.value = 1
-})
-
 const years = computed(() => [
   { label: 'Alle Jahre', value: 'all' },
   ...[...new Set((entries.value ?? []).map(item => item.date.slice(0, 4)))].sort().reverse().map(value => ({ label: value, value })),
@@ -47,15 +77,16 @@ const kinds = [
   { label: 'Alle', value: 'all' },
   { label: 'Artikel', value: 'artikel' },
   { label: 'Quellenhinweise', value: 'quellen' },
-]
-const result = computed(() => filterArchive(entries.value ?? [], {
+] as const
+const filtered = computed(() => filterArchive(entries.value ?? [], {
   year: year.value === 'all' ? '' : year.value,
   kind: kind.value === 'all' ? '' : kind.value,
   search: search.value,
-  page: page.value,
   order: order.value,
 }))
-const cards = computed(() => result.value.entries.map(item => ({
+const range = computed(() => archiveListWindow(filtered.value.length, queryInteger('limit'), queryInteger('page')))
+const canLoadMore = computed(() => range.value.end < filtered.value.length)
+const cards = computed(() => filtered.value.slice(range.value.start, range.value.end).map(item => ({
   path: item.path,
   title: item.title,
   description: item.description,
@@ -67,10 +98,35 @@ const cards = computed(() => result.value.entries.map(item => ({
 })))
 const hasFilters = computed(() => year.value !== 'all' || kind.value !== 'artikel' || !!search.value)
 
-function resetFilters() {
-  year.value = 'all'
-  kind.value = 'artikel'
-  search.value = ''
+async function resetFilters(event: MouseEvent) {
+  const restoreFocus = event.detail === 0 && document.activeElement === event.currentTarget
+  await updateFilters({ year: undefined, kind: undefined, q: undefined })
+  await nextTick()
+  if (restoreFocus && document.activeElement === document.body) {
+    kindFilters.value?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus()
+  }
+}
+
+async function loadMore(event: MouseEvent) {
+  const { start, end } = range.value
+  const firstNewEntry = filtered.value[end]
+  if (!firstNewEntry) {
+    return
+  }
+  const restoreFocus = event.detail === 0 && document.activeElement === event.currentTarget
+  const total = filtered.value.length
+  const limit = Math.min(end + archiveBatchSize, total) - start
+  const location = { query: { ...route.query, limit } }
+  const destination = router.resolve(location).fullPath
+  const failure = await router.replace(location)
+  await nextTick()
+  if (failure || !scope?.active || router.currentRoute.value.fullPath !== destination) {
+    return
+  }
+  loadAnnouncement.value = `${limit} von ${total} Archiveinträgen angezeigt.`
+  if (!canLoadMore.value && restoreFocus && document.activeElement === document.body) {
+    results.value?.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(firstNewEntry.path)}"]`)?.focus()
+  }
 }
 </script>
 
@@ -93,11 +149,12 @@ function resetFilters() {
               Archiveinträge
             </h2>
             <p aria-live="polite" class="text-sm text-muted tabular-nums">
-              <span class="sr-only">Gefundene Einträge: </span>{{ result.total }}
+              <span class="sr-only">Gefundene Einträge: </span>{{ filtered.length }}
             </p>
+            <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div role="group" aria-label="Art des Archiveintrags" class="flex flex-wrap gap-1">
+            <div ref="kindFilters" role="group" aria-label="Art des Archiveintrags" class="flex flex-wrap gap-1">
               <UButton
                 v-for="item in kinds"
                 :key="item.value"
@@ -144,18 +201,15 @@ function resetFilters() {
             </ArticleFilterToolbar>
           </div>
 
-          <BlogPostsGrid v-if="cards.length" :articles="cards" show-reading-time />
+          <div v-if="cards.length" ref="results">
+            <BlogPostsGrid :articles="cards" show-reading-time no-prefetch />
+          </div>
           <p v-else role="status" class="py-12 text-center text-muted">
             Keine passenden Archiveinträge.
           </p>
-          <UPagination
-            v-if="result.total > result.pageSize"
-            v-model:page="page"
-            :items-per-page="result.pageSize"
-            :total="result.total"
-            aria-label="Archivseiten"
-            class="flex justify-center"
-          />
+          <div v-if="canLoadMore" class="flex justify-center [overflow-anchor:none]">
+            <UButton label="Mehr laden" color="neutral" variant="outline" @click="loadMore" />
+          </div>
         </div>
       </UPageBody>
     </UContainer>

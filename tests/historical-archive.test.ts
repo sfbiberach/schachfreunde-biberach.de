@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { archiveArticleSurround, archiveCardOriginLabel, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
+import { archiveArticleSurround, archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
 import { archiveSourceSchema, isArchiveBuild } from '../scripts/historical-archive'
 
 const source = {
@@ -64,8 +64,8 @@ describe('historical archive', () => {
       { ...source, path: '/reconstructed', kind: 'quellen' as const, archiveArticle: true },
       { ...source, path: '/original', kind: 'berichte' as const },
     ]
-    expect(filterArchive(catalogue, { kind: 'artikel' }).entries.map(item => item.path)).toEqual(['/original', '/reconstructed'])
-    expect(filterArchive(catalogue, { kind: 'quellen' }).entries.map(item => item.path)).toEqual(['/source'])
+    expect(filterArchive(catalogue, { kind: 'artikel' }).map(item => item.path)).toEqual(['/original', '/reconstructed'])
+    expect(filterArchive(catalogue, { kind: 'quellen' }).map(item => item.path)).toEqual(['/source'])
   })
 
   it('labels provenance separately from whether the entry is readable', () => {
@@ -102,11 +102,21 @@ describe('historical archive', () => {
       date: index === 14 ? '1901' : source.date,
       kind: 'quellen' as const,
     }))
-    expect(filterArchive(catalogue).entries[0]?.date).toBe('1901')
-    expect(filterArchive(catalogue, { order: 'oldest' }).entries[0]?.date).toBe(source.date)
-    expect(filterArchive(catalogue, { page: 2 }).entries).toHaveLength(3)
-    expect(filterArchive(catalogue, { search: 'test 14', year: '1901', kind: 'quellen', page: 100 }).entries[0]?.title).toBe('Test 14')
-    expect(filterArchive(catalogue, { search: 'schnellschach' }).total).toBe(1)
-    expect(filterArchive(catalogue, { kind: 'berichte' }).total).toBe(0)
+    expect(filterArchive(catalogue)[0]?.date).toBe('1901')
+    expect(filterArchive(catalogue, { order: 'oldest' })[0]?.date).toBe(source.date)
+    expect(filterArchive(catalogue, { search: 'test 14', year: '1901', kind: 'quellen' })[0]?.title).toBe('Test 14')
+    expect(filterArchive(catalogue, { search: 'schnellschach' })).toHaveLength(1)
+    expect(filterArchive(catalogue, { kind: 'berichte' })).toHaveLength(0)
+  })
+
+  it('loads eighteen initially, adds twenty-four, and preserves old page offsets', () => {
+    const first = archiveListWindow(100)
+    expect(first).toEqual({ start: 0, end: 18 })
+    expect(archiveListWindow(100, first.end + archiveBatchSize)).toEqual({ start: 0, end: 42 })
+    expect(archiveListWindow(43, 66)).toEqual({ start: 0, end: 43 })
+    expect(archiveListWindow(100, undefined, 2)).toEqual({ start: 12, end: 24 })
+    expect(archiveListWindow(100, 36, 2)).toEqual({ start: 12, end: 48 })
+    expect(archiveListWindow(15, undefined, 100)).toEqual({ start: 12, end: 15 })
+    expect(archiveListWindow(0, undefined, 100)).toEqual({ start: 0, end: 0 })
   })
 })

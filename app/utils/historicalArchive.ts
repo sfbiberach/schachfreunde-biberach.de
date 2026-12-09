@@ -41,7 +41,9 @@ export function queryArchiveCollection<K extends keyof ArchiveCollectionRows>(co
 
 const longDate = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'UTC' })
 const monthDate = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const pageSize = 12
+const legacyPageSize = 12
+const archiveInitialCount = 18
+export const archiveBatchSize = 24
 
 export function formatArchiveDate(value: string) {
   const date = value.slice(0, 10)
@@ -100,20 +102,24 @@ export function archiveSourceAuthors(item: Pick<ArchiveItem, 'author' | 'authors
   return item.authors?.length ? item.authors : item.author ? [item.author] : []
 }
 
-export function filterArchive(items: ArchiveItem[], { year = '', kind = '', search = '', page = 1, order = 'newest' }: {
+export function filterArchive(items: ArchiveItem[], { year = '', kind = '', search = '', order = 'newest' }: {
   year?: string
   kind?: string
   search?: string
-  page?: number
   order?: ArticleOrder
 } = {}) {
   const words = search.toLocaleLowerCase('de-DE').trim().split(/\s+/).filter(Boolean)
-  const filtered = items.filter((item) => {
+  return items.filter((item) => {
     const searchable = [item.title, item.description, item.sourceTitle, item.category, ...archiveSourceAuthors(item), ...(item.topics ?? [])].filter(Boolean).join(' ').toLocaleLowerCase('de-DE')
     const isArticle = isReadableArchiveArticle(item)
     const matchesKind = !kind || (kind === 'artikel' ? isArticle : item.kind === kind && (kind !== 'quellen' || !isArticle))
     return (!year || item.date.startsWith(year)) && matchesKind && words.every(word => searchable.includes(word))
   }).sort((a, b) => compareArticleOrder(a, b, order))
-  const currentPage = Math.min(Math.max(1, Math.trunc(page) || 1), Math.ceil(filtered.length / pageSize) || 1)
-  return { entries: filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize), total: filtered.length, page: currentPage, pageSize }
+}
+
+export function archiveListWindow(total: number, limit?: number, legacyPage?: number) {
+  const page = Math.min(legacyPage ?? 1, Math.max(1, Math.ceil(total / legacyPageSize)))
+  const start = (page - 1) * legacyPageSize
+  const end = start + Math.min(total - start, limit ?? (legacyPage ? legacyPageSize : archiveInitialCount))
+  return { start, end }
 }

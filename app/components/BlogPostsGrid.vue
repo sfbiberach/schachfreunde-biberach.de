@@ -18,6 +18,7 @@ defineProps<{
   }[]
   authors?: Record<string, UserProps>
   showReadingTime?: boolean
+  noPrefetch?: boolean
 }>()
 const { config } = useVariant('article')
 const { app: { date } } = useAppConfig()
@@ -34,6 +35,7 @@ function formatPreviewDate(date: string) {
       v-for="article in articles"
       :key="article.path"
       :to="article.path"
+      :no-prefetch="noPrefetch || undefined"
       :title="article.title"
       :description="article.description"
       :authors="(article.resolvedAuthors ?? article.authors?.flatMap(username => authors?.[username] ?? []))?.map(withBlogAuthorAvatar)"
