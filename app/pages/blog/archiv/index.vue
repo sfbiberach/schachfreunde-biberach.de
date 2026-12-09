@@ -83,15 +83,15 @@ function resetFilters() {
     />
     <UContainer>
       <UPageBody>
-        <BlogSectionNav />
         <div class="space-y-8">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h2 class="type-functional text-2xl font-semibold text-highlighted">
               Archiveinträge
             </h2>
             <p aria-live="polite" class="text-sm text-muted tabular-nums">
               <span class="sr-only">Gefundene Einträge: </span>{{ result.total }}
             </p>
+            <BlogSectionLink />
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label="Art des Archiveintrags" class="flex flex-wrap gap-1">

@@ -25,7 +25,6 @@ const header = computed(() => resolvePageHeader(pageData.value))
 
     <UContainer v-if="pageData">
       <UPageBody>
-        <BlogSectionNav />
         <BlogDiscovery />
       </UPageBody>
     </UContainer>

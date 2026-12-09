@@ -186,7 +186,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
 
 <template>
   <div class="space-y-8">
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <h2 class="type-functional text-2xl font-semibold text-highlighted">
         Beiträge
       </h2>
@@ -206,6 +206,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
           class="shrink-0"
         />
       </UTooltip>
+      <BlogSectionLink />
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
