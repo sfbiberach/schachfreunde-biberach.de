@@ -75,7 +75,7 @@ Bündele alle verbleibenden Blocker in genau einer Sammelfrage; stelle nicht meh
 
 ## 4. Inhalt bearbeiten
 
-- Bewahre bei Fertigtext Wortwahl, Satzbau, Reihenfolge, Absätze, Wiederholungen, Länge und persönliche Stimme.
+- Bewahre bei Fertigtext Wortwahl, Satzbau, Reihenfolge, Absätze, Wiederholungen, Länge und persönliche Stimme. Ist nur neuer Absatzfluss gewünscht, ändere die Absatzgrenzen, nicht den Wortlaut.
 - Korrigiere darin nur Rechtschreibung, Grammatik, Zeichensetzung, Typografie und eindeutige Tippfehler, sofern keine weitergehende Bearbeitung verlangt wurde.
 - Prüfe bei neuen Beiträgen und redaktionellen Überarbeitungen Titel und Gliederung nach `references/editorial-style.md`. Bei einem reinen Korrekturauftrag bleibt beides außerhalb des Auftrags unverändert.
 - Formuliere aus Rohmaterial natürliches, sachliches Deutsch ohne KI-Floskeln, Clickbait oder erfundene Dramatisierung.

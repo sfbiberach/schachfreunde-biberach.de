@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { editorialFailures } from './editorial-assertions.mjs'
+import integrationCases from './integration-cases.json'
 
 const long = readFileSync(new URL('./fixtures/editorial-long-report.md', import.meta.url), 'utf8')
 const short = readFileSync(new URL('./fixtures/editorial-official-title.md', import.meta.url), 'utf8')
@@ -23,6 +24,20 @@ describe('editorial benchmark assertions', () => {
       'table of contents does not match the fixture’s useful structure',
     ])
     expect(editorialFailures(improveLongReport(long), longReport, long)).toEqual([])
+  })
+
+  it('groups related sentences by topic without depending on visual lines', () => {
+    const fixture = readFileSync(new URL('./fixtures/editorial-paragraph-flow.md', import.meta.url), 'utf8')
+    const assertion = integrationCases.find(testCase => testCase.id === 'edit-paragraph-flow')!.expected.contentAssertions[0]!
+    const expected = assertion.editorial
+    const grouped = fixture.replace('Punktne', 'Punkten').replace('Partien.\n\nIm', 'Partien.\nIm').replace('remis.\n\nAuch', 'remis. Auch').replace('Punkten.\n\nIhren', 'Punkten. Ihren')
+    expect(editorialFailures(fixture, expected, fixture)).toContain('related sentences were not grouped into paragraphs')
+    expect(editorialFailures(grouped, expected, fixture)).toEqual([])
+    const wall = grouped.replace(/(---\n\n)([\s\S]+)$/, (_, head, body) => head + body.replaceAll('\n\n', ' '))
+    expect(editorialFailures(wall, expected, fixture)).toEqual([
+      'distinct topics were merged into the same paragraph',
+      'the requested standalone paragraph was lost',
+    ])
   })
 
   it('does not trade preservation of the prose and score for a nicer layout', () => {
