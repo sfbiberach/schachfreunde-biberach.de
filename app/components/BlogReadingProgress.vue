@@ -15,7 +15,7 @@ const progressLabel = computed(() => {
   if (minutesLeft.value === 0) {
     return 'Artikelende'
   }
-  return minutesLeft.value < 1 ? 'Noch < 1 Min.' : `Noch ${Math.ceil(minutesLeft.value)} Min.`
+  return `Noch ${Math.ceil(minutesLeft.value)} Min.`
 })
 const reducedMotion = usePreferredReducedMotion()
 let frame = 0
