@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
+import { compareArticleOrder, parseArticleOrder } from '~/utils/articleOrder'
 
 const route = useRoute()
 const router = useRouter()
@@ -60,6 +61,10 @@ const categories = computed(() => [
 const category = computed(() => queryText('category') === allCategories.value ? '' : queryText('category'))
 const tournament = computed(() => queryText('tournament'))
 const search = computed(() => queryText('q'))
+const order = computed({
+  get: () => parseArticleOrder(route.query.order),
+  set: value => void updateFilter('order', value === 'oldest' ? value : ''),
+})
 const tournaments = computed(() => [{ label: 'Turnier auswählen', value: 'all' }, ...(catalog.value?.options || [])])
 
 function updateFilter(key: string, value: string) {
@@ -89,7 +94,7 @@ const filtered = computed(() => {
     (!category.value || article.category === category.value)
     && (!tournament.value || article.tournament === tournament.value)
     && (!needle || normalizeSearch(`${article.title} ${article.description || ''}`).includes(needle)),
-  )
+  ).sort((a, b) => compareArticleOrder(a, b, order.value))
 })
 const perPage = computed(() => config.value.list?.itemsPerPage || 12)
 function positiveInteger(value: string) {
@@ -181,26 +186,29 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
 
 <template>
   <div class="space-y-8">
-    <div class="flex items-center gap-2">
-      <h2 class="type-functional text-2xl font-semibold text-highlighted">
-        Beiträge
-      </h2>
-      <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
-      <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
-      <UTooltip text="RSS-Feed öffnen">
-        <UButton
-          to="/blog/rss.xml"
-          target="_blank"
-          external
-          color="neutral"
-          variant="ghost"
-          :size="filterStyle.size"
-          icon="i-lucide-rss"
-          aria-label="RSS-Feed öffnen"
-          square
-          class="shrink-0"
-        />
-      </UTooltip>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <h2 class="type-functional text-2xl font-semibold text-highlighted">
+          Beiträge
+        </h2>
+        <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
+        <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
+        <UTooltip text="RSS-Feed öffnen">
+          <UButton
+            to="/blog/rss.xml"
+            target="_blank"
+            external
+            color="neutral"
+            variant="ghost"
+            :size="filterStyle.size"
+            icon="i-lucide-rss"
+            aria-label="RSS-Feed öffnen"
+            square
+            class="shrink-0"
+          />
+        </UTooltip>
+      </div>
+      <ArticleOrderSelect v-model="order" />
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">

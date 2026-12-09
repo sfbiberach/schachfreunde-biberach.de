@@ -95,6 +95,7 @@ describe('historical archive', () => {
       kind: 'quellen' as const,
     }))
     expect(filterArchive(catalogue).entries[0]?.date).toBe('1901')
+    expect(filterArchive(catalogue, { order: 'oldest' }).entries[0]?.date).toBe(source.date)
     expect(filterArchive(catalogue, { page: 2 }).entries).toHaveLength(3)
     expect(filterArchive(catalogue, { search: 'test 14', year: '1901', kind: 'quellen', page: 100 }).entries[0]?.title).toBe('Test 14')
     expect(filterArchive(catalogue, { search: 'schnellschach' }).total).toBe(1)

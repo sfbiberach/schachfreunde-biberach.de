@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import type { ArchiveItem } from '~/utils/historicalArchive'
+import { parseArticleOrder } from '~/utils/articleOrder'
 import { archiveOriginLabel, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Archiv', robots: 'noindex, nofollow' })
 const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
+const route = useRoute()
+const router = useRouter()
+const order = computed({
+  get: () => parseArticleOrder(route.query.order),
+  set: value => void router.push({ query: { ...route.query, order: value === 'oldest' ? value : undefined } }),
+})
 
 const { data: entries } = await useAsyncData('historical-archive:list', async () => {
   const [sources, reports] = await Promise.all([
@@ -21,7 +28,7 @@ const year = ref('all')
 const kind = ref('artikel')
 const search = ref('')
 const page = ref(1)
-watch([year, kind, search], () => {
+watch([year, kind, search, order], () => {
   page.value = 1
 })
 
@@ -39,6 +46,7 @@ const result = computed(() => filterArchive(entries.value ?? [], {
   kind: kind.value === 'all' ? '' : kind.value,
   search: search.value,
   page: page.value,
+  order: order.value,
 }))
 const cards = computed(() => result.value.entries.map(item => ({
   path: item.path,
@@ -77,9 +85,12 @@ function resetFilters() {
                 <span class="sr-only">Gefundene Einträge: </span>{{ result.total }}
               </p>
             </div>
-            <UButton to="/blog" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0">
-              Zurück zum Blog
-            </UButton>
+            <div class="flex flex-wrap items-center gap-3">
+              <ArticleOrderSelect v-model="order" />
+              <UButton to="/blog" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0">
+                Zurück zum Blog
+              </UButton>
+            </div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label="Art des Archiveintrags" class="flex flex-wrap gap-1">

@@ -1,4 +1,6 @@
 import type { CollectionQueryBuilder, Collections, PageCollectionItemBase } from '@nuxt/content'
+import type { ArticleOrder } from './articleOrder'
+import { compareArticleOrder } from './articleOrder'
 
 export type ArchiveKind = 'quellen' | 'berichte'
 
@@ -58,12 +60,8 @@ function isReadableArchiveArticle(item: ArchiveListEntry) {
   return item.kind === 'berichte' || item.archiveArticle === true
 }
 
-function compareArchiveEntries(a: ArchiveListEntry, b: ArchiveListEntry) {
-  return b.date.localeCompare(a.date) || a.path.localeCompare(b.path)
-}
-
 export function archiveArticleSurround(items: ArchiveListEntry[], path: string) {
-  const articles = items.filter(isReadableArchiveArticle).sort(compareArchiveEntries)
+  const articles = items.filter(isReadableArchiveArticle).sort((a, b) => compareArticleOrder(a, b))
   const index = articles.findIndex(item => item.path === path)
   const neighbours = index < 0 ? [] : [articles[index - 1], articles[index + 1]]
   return [neighbours[0], neighbours[1]].map(item => item
@@ -92,11 +90,12 @@ export function archiveSourceAuthors(item: Pick<ArchiveItem, 'author' | 'authors
   return item.authors?.length ? item.authors : item.author ? [item.author] : []
 }
 
-export function filterArchive(items: ArchiveItem[], { year = '', kind = '', search = '', page = 1 }: {
+export function filterArchive(items: ArchiveItem[], { year = '', kind = '', search = '', page = 1, order = 'newest' }: {
   year?: string
   kind?: string
   search?: string
   page?: number
+  order?: ArticleOrder
 } = {}) {
   const words = search.toLocaleLowerCase('de-DE').trim().split(/\s+/).filter(Boolean)
   const filtered = items.filter((item) => {
@@ -104,7 +103,7 @@ export function filterArchive(items: ArchiveItem[], { year = '', kind = '', sear
     const isArticle = isReadableArchiveArticle(item)
     const matchesKind = !kind || (kind === 'artikel' ? isArticle : item.kind === kind && (kind !== 'quellen' || !isArticle))
     return (!year || item.date.startsWith(year)) && matchesKind && words.every(word => searchable.includes(word))
-  }).sort(compareArchiveEntries)
+  }).sort((a, b) => compareArticleOrder(a, b, order))
   const currentPage = Math.min(Math.max(1, Math.trunc(page) || 1), Math.ceil(filtered.length / pageSize) || 1)
   return { entries: filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize), total: filtered.length, page: currentPage, pageSize }
 }
