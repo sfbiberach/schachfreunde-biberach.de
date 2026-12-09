@@ -6,6 +6,8 @@
 
 The official website of **Schachfreunde Heilbronn-Biberach 1978 e. V.**, featuring club news, teams, and tournaments.
 
+Developed by [happydesigns](https://github.com/happydesigns).
+
 Homepage snapshot. [Visit the website](https://www.schachfreunde-biberach.de) for current dates and results.
 
 [![Homepage of Schachfreunde Heilbronn-Biberach, showing the club overview and its latest posts](.github/assets/readme-homepage.jpg)](https://www.schachfreunde-biberach.de)
@@ -24,7 +26,7 @@ The project is built with [Nuxt 4](https://nuxt.com), [Nuxt UI](https://ui.nuxt.
 
 ## Local development
 
-Node.js 22 and pnpm 11 are required.
+Use the Node.js version configured in [CI](.github/workflows/ci.yml) and the pnpm version pinned in [`package.json`](package.json).
 
 ```bash
 pnpm install
