@@ -20,11 +20,11 @@ const header = computed(() => resolvePageHeader(pageData.value))
       v-if="header"
       :title="header.title"
       :description="header.description"
-      :ui="archiveEnabled ? { ...overviewHero, footer: 'mt-4', links: 'justify-start gap-1' } : overviewHero"
+      :ui="archiveEnabled ? { ...overviewHero, footer: 'mt-4' } : overviewHero"
     >
       <template v-if="archiveEnabled" #links>
-        <BlogRssButton />
         <BlogSectionLink />
+        <BlogRssButton />
       </template>
     </UPageHero>
 
