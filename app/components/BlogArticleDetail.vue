@@ -52,7 +52,7 @@ if (props.readable) {
 
     <template v-if="authors?.length || $slots.context" #authors>
       <slot name="context" />
-      <UUser v-for="(author, index) in authors" :key="index" v-bind="author" />
+      <UUser v-for="(author, index) in authors" :key="index" v-bind="withBlogAuthorAvatar(author)" />
     </template>
     <template #metadata>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted max-sm:flex-col max-sm:items-start">

@@ -26,9 +26,9 @@ const { data: authors } = await useAsyncData(
   () => `historical-archive:byline:${route.path}`,
   () => entry.value?.kind === 'berichte' ? resolveUsers(entry.value.item.authors ?? [], {}, userCollection) : Promise.resolve([]),
 )
-const authorsWithAvatars = computed<UserProps[]>(() => entry.value?.kind === 'quellen'
+const displayAuthors = computed<UserProps[]>(() => entry.value?.kind === 'quellen'
   ? archiveSourceAuthors(entry.value.item).map(name => ({ name }))
-  : (authors.value ?? []).map(withBlogAuthorAvatar))
+  : (authors.value ?? []))
 const isArticle = computed(() => entry.value?.kind === 'berichte' || entry.value?.item.archiveArticle === true)
 const linkOrigin = useSiteConfig().url
 const sourceLabel = computed(() => {
@@ -70,7 +70,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     v-if="entry"
     :key="entry.item.path"
     :page="entry.item"
-    :authors="authorsWithAvatars"
+    :authors="displayAuthors"
     :breadcrumbs="breadcrumbs"
     :date-label="formatArchiveDate(entry.item.date)"
     :link-origin="linkOrigin"

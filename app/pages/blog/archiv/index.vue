@@ -85,12 +85,9 @@ function resetFilters() {
                 <span class="sr-only">Gefundene Einträge: </span>{{ result.total }}
               </p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
-              <ArticleOrderSelect v-model="order" />
-              <UButton to="/blog" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0">
-                Zurück zum Blog
-              </UButton>
-            </div>
+            <UButton to="/blog" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0">
+              Zurück zum Blog
+            </UButton>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label="Art des Archiveintrags" class="flex flex-wrap gap-1">
@@ -106,7 +103,7 @@ function resetFilters() {
                 @click="kind = item.value"
               />
             </div>
-            <div class="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:w-auto">
+            <div role="group" aria-label="Filtern und sortieren" class="grid w-full min-w-0 grid-cols-[repeat(2,minmax(0,1fr))_auto] items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
               <USelect
                 v-model="year"
                 :items="years"
@@ -115,6 +112,7 @@ function resetFilters() {
                 aria-label="Jahr"
                 class="min-w-0 sm:w-36"
               />
+              <ArticleOrderSelect v-model="order" class="min-w-0 sm:shrink-0" />
               <UInput
                 v-model="search"
                 :size="filterStyle.size"
@@ -123,7 +121,7 @@ function resetFilters() {
                 aria-label="Archiv durchsuchen"
                 placeholder="Archiv durchsuchen"
                 icon="i-lucide-search"
-                class="min-w-0 sm:w-52"
+                class="col-span-2 min-w-0 sm:w-52"
               />
               <div class="flex size-7 shrink-0 items-center justify-center">
                 <UButton

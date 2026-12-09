@@ -15,7 +15,7 @@ const { has } = useVariant('article')
 const hasSurround = has('surround')
 const { data: authors } = await useAsyncData(
   () => `blog-byline:${route.path}`,
-  async () => (await resolveUsers(page.value?.authors ?? [], {}, useAppConfig().app.content.userCollection)).map(withBlogAuthorAvatar),
+  () => resolveUsers(page.value?.authors ?? [], {}, useAppConfig().app.content.userCollection),
 )
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'article' })

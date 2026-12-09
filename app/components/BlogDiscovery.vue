@@ -186,29 +186,26 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
 
 <template>
   <div class="space-y-8">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <h2 class="type-functional text-2xl font-semibold text-highlighted">
-          Beiträge
-        </h2>
-        <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
-        <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
-        <UTooltip text="RSS-Feed öffnen">
-          <UButton
-            to="/blog/rss.xml"
-            target="_blank"
-            external
-            color="neutral"
-            variant="ghost"
-            :size="filterStyle.size"
-            icon="i-lucide-rss"
-            aria-label="RSS-Feed öffnen"
-            square
-            class="shrink-0"
-          />
-        </UTooltip>
-      </div>
-      <ArticleOrderSelect v-model="order" />
+    <div class="flex items-center gap-2">
+      <h2 class="type-functional text-2xl font-semibold text-highlighted">
+        Beiträge
+      </h2>
+      <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
+      <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
+      <UTooltip text="RSS-Feed öffnen">
+        <UButton
+          to="/blog/rss.xml"
+          target="_blank"
+          external
+          color="neutral"
+          variant="ghost"
+          :size="filterStyle.size"
+          icon="i-lucide-rss"
+          aria-label="RSS-Feed öffnen"
+          square
+          class="shrink-0"
+        />
+      </UTooltip>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
@@ -224,20 +221,21 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
           @click="updateFilter('category', item.value)"
         />
       </div>
-      <div class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto">
+      <div role="group" aria-label="Filtern und sortieren" class="grid w-full min-w-0 grid-cols-[repeat(2,minmax(0,1fr))_auto] items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
         <USelect
           :size="filterStyle.size"
           :ui="{ ...filterStyle.field, value: tournament ? undefined : filterStyle.emptyValue }"
           :model-value="tournament || 'all'"
           :items="tournaments"
           aria-label="Turnier filtern"
-          class="col-span-2 min-w-0 sm:w-52"
+          class="min-w-0 sm:w-52"
           @update:model-value="updateFilter('tournament', $event === 'all' ? '' : $event)"
         >
           <template #item-label="{ item }">
             {{ item.value === 'all' ? 'Ohne Einschränkung' : item.label }}
           </template>
         </USelect>
+        <ArticleOrderSelect v-model="order" class="min-w-0 sm:shrink-0" />
         <UInput
           ref="searchInput"
           :size="filterStyle.size"
@@ -247,7 +245,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
           icon="i-lucide-search"
           placeholder="Beiträge suchen …"
           aria-label="Beiträge nach Titel oder Beschreibung durchsuchen"
-          class="min-w-0 sm:w-52"
+          class="col-span-2 min-w-0 sm:w-52"
           aria-keyshortcuts="/"
           @update:model-value="updateFilter('q', String($event))"
         >
