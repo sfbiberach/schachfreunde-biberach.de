@@ -73,7 +73,7 @@ Supported formats are `og`, `square`, `portrait`, and `all`. Local exports are w
 
 The optional `schachfreunde-blog` Agent Plugin creates and revises publication-ready blog posts from text, notes, images, and attachments in compatible clients such as ChatGPT and Codex.
 
-[Open the plugin documentation](plugins/schachfreunde-blog/README.md)
+[Editorial workflow](docs/redaktionsablauf.md) · [Plugin documentation](plugins/schachfreunde-blog/README.md)
 
 ## Deployment
 
