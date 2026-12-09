@@ -221,7 +221,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
           @click="updateFilter('category', item.value)"
         />
       </div>
-      <div role="group" aria-label="Filtern und sortieren" class="grid w-full min-w-0 grid-cols-[repeat(2,minmax(0,1fr))_auto] items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
+      <ArticleFilterToolbar v-model="order">
         <USelect
           :size="filterStyle.size"
           :ui="{ ...filterStyle.field, value: tournament ? undefined : filterStyle.emptyValue }"
@@ -235,7 +235,6 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
             {{ item.value === 'all' ? 'Ohne Einschränkung' : item.label }}
           </template>
         </USelect>
-        <ArticleOrderSelect v-model="order" class="min-w-0 sm:shrink-0" />
         <UInput
           ref="searchInput"
           :size="filterStyle.size"
@@ -245,7 +244,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
           icon="i-lucide-search"
           placeholder="Beiträge suchen …"
           aria-label="Beiträge nach Titel oder Beschreibung durchsuchen"
-          class="col-span-2 min-w-0 sm:w-52"
+          class="min-w-0 sm:w-52"
           aria-keyshortcuts="/"
           @update:model-value="updateFilter('q', String($event))"
         >
@@ -266,7 +265,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
             />
           </UTooltip>
         </div>
-      </div>
+      </ArticleFilterToolbar>
     </div>
     <div v-if="visible.length" ref="results">
       <BlogPostsGrid :articles="visible" :authors="catalog?.authors" show-reading-time />
