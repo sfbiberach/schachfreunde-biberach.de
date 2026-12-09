@@ -173,7 +173,17 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
   const index = 'blog/archiv'
   const source = `${index}/quellen/stegstreckerpokal-2025-entschieden`
   const report = `${index}/berichte/ergebnisse-7-biber-jugend-cup`
-  const notice = `${index}/quellen/ausgabe-2011-04-11`
+  // An archived source can become a full article, so choose an actual
+  // remaining notice instead of reserving one dated entry forever.
+  const sourceDir = resolve(contentDir, 'archiv/quellen')
+  const sourceFiles = (await readdir(sourceDir)).filter(file => file.endsWith('.md')).sort()
+  const sourceFlags = await Promise.all(sourceFiles.map(async file => ({
+    file,
+    notice: !/^archiveArticle:\s*true\s*$/m.test((await readFile(resolve(sourceDir, file), 'utf8')).split('---', 2)[1] ?? ''),
+  })))
+  const noticeFile = sourceFlags.find(item => item.notice)?.file
+  const notice = noticeFile ? `${index}/quellen/${noticeFile.slice(0, -3)}` : undefined
+  const representative = [source, report, ...(notice ? [notice] : [])]
   const indexHtml = load(await readRoute(index))
   const total = indexHtml('p[aria-live="polite"]').text().match(/Gefundene Einträge:\s*(\d+)/)?.[1]
   if (!total || Number(total) < 2 || !indexHtml('a[href^="/blog/archiv/berichte/"]').length) {
@@ -181,8 +191,10 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
   }
   await assertRoute(source, ['Stegstreckerpokal', 'Nachrichten.pdf#page=9'])
   await assertRoute(report, ['Altersklasse U8'])
-  await assertRoute(notice, ['Quellenhinweis', '2011.pdf#page=26'])
-  for (const route of [index, source, report, notice]) {
+  if (notice) {
+    await assertRoute(notice, ['Quellenhinweis'])
+  }
+  for (const route of [index, ...representative]) {
     const $ = load(await readRoute(route))
     if (!$('meta[name="robots"]').attr('content')?.includes('noindex')) {
       throw new Error(`Generated archive route /${route} must be noindex`)
@@ -193,7 +205,7 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
   const payloadRoutes = JSON.parse(payload).filter(value =>
     typeof value === 'string' && /^\/blog\/archiv\/(?:quellen|berichte)\/[a-z0-9-]+$/.test(value),
   )
-  for (const route of [source, report, notice]) {
+  for (const route of representative) {
     if (!payloadRoutes.includes(`/${route}`)) {
       throw new Error(`Generated archive index payload omits /${route}`)
     }
@@ -202,7 +214,7 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
     await readRoute(route.slice(1))
     await access(resolve(publicDir, route.slice(1), '_payload.json'))
   }
-  console.log(`Validated ${total} default archive entries and ${payloadRoutes.length} detail pages, matching payload routes and three representative noindex pages.`)
+  console.log(`Validated ${total} default archive entries and ${payloadRoutes.length} detail pages, matching payload routes and representative noindex pages.`)
 }
 
 await assertSearchIndex()
