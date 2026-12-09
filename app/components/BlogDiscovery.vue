@@ -192,21 +192,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
       </h2>
       <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
       <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
-      <UTooltip text="RSS-Feed öffnen">
-        <UButton
-          to="/blog/rss.xml"
-          target="_blank"
-          external
-          color="neutral"
-          variant="ghost"
-          :size="filterStyle.size"
-          icon="i-lucide-rss"
-          aria-label="RSS-Feed öffnen"
-          square
-          class="shrink-0"
-        />
-      </UTooltip>
-      <BlogSectionLink />
+      <BlogRssButton v-if="!appConfig.archiveEnabled" />
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">

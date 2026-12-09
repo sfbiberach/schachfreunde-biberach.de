@@ -79,8 +79,12 @@ function resetFilters() {
     <UPageHero
       title="Archiv"
       description="Ältere Vereinsberichte und Quellen zur Geschichte der Schachfreunde."
-      :ui="overviewHero"
-    />
+      :ui="{ ...overviewHero, footer: 'mt-4' }"
+    >
+      <template #links>
+        <BlogSectionLink />
+      </template>
+    </UPageHero>
     <UContainer>
       <UPageBody>
         <div class="space-y-8">
@@ -91,7 +95,6 @@ function resetFilters() {
             <p aria-live="polite" class="text-sm text-muted tabular-nums">
               <span class="sr-only">Gefundene Einträge: </span>{{ result.total }}
             </p>
-            <BlogSectionLink />
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label="Art des Archiveintrags" class="flex flex-wrap gap-1">
