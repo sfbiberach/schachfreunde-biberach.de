@@ -77,7 +77,7 @@ Bündele alle verbleibenden Blocker in genau einer Sammelfrage; stelle nicht meh
 
 - Bewahre bei Fertigtext Wortwahl, Satzbau, Reihenfolge, Absätze, Wiederholungen, Länge und persönliche Stimme.
 - Korrigiere darin nur Rechtschreibung, Grammatik, Zeichensetzung, Typografie und eindeutige Tippfehler, sofern keine weitergehende Bearbeitung verlangt wurde.
-- Ergänze bei Bedarf einheitliche Zwischenüberschriften, ohne den Originaltext umzuschreiben oder neu anzuordnen.
+- Prüfe bei neuen Beiträgen und redaktionellen Überarbeitungen Titel und Gliederung nach `references/editorial-style.md`. Bei einem reinen Korrekturauftrag bleibt beides außerhalb des Auftrags unverändert.
 - Formuliere aus Rohmaterial natürliches, sachliches Deutsch ohne KI-Floskeln, Clickbait oder erfundene Dramatisierung.
 - Übertrage klar lesbare Tabellenbilder nach `references/content-and-media.md` in echte Markdown-Tabellen.
 - Verwende Komponenten nur, wenn sie die Lesbarkeit gegenüber Standard-Markdown tatsächlich verbessern.
@@ -86,7 +86,7 @@ Bündele alle verbleibenden Blocker in genau einer Sammelfrage; stelle nicht meh
 
 1. Prüfe bei einem lokalen Checkout unmittelbar vor Änderungen den Git-Status und bewahre fremde Änderungen. Prüfe bei GitHub-only den aktuellen Zielbranch und verändere ausschließlich die ausgewählten Pfade.
 2. Lege Beitrag und benötigte Assets nach `references/repository-conventions.md` lokal oder über GitHub an.
-3. Prüfe Fakten, Frontmatter, Dateinamen, Links und Medien gegen die tatsächlich verwendeten Quellen.
+3. Prüfe Fakten, Frontmatter, Dateinamen, Links und Medien gegen die tatsächlich verwendeten Quellen. Bei redaktioneller Bearbeitung: Lies das Ergebnis noch einmal als Besucher der Webseite. Ist der Titel auch in einer schmalen Vorschau verständlich und lässt sich der Beitrag gut überfliegen?
 4. Führe `pnpm lint` ausschließlich bei einem lokalen Checkout aus; dieses Skript enthält bereits `pnpm contentcheck`. Führe `pnpm contentcheck` nicht zusätzlich aus. Plane bei GitHub-only keinen lokalen Lintschritt, validiere die editierbaren Regeln direkt und verwende die PR-CI als ausführbaren Nachweis.
 5. Verwende `pnpm build` nur auf ausdrücklichen Wunsch oder zur Diagnose eines konkreten Build- beziehungsweise Deploymentfehlers. Verwende `pnpm generate` nicht für den normalen Artikelablauf.
 6. Behebe ausschließlich Fehler im eigenen Änderungssatz.

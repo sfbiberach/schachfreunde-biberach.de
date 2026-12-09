@@ -175,5 +175,74 @@
 
       ]
     }
+  },
+  {
+    "id": "edit-long-tournament-report",
+    "fixture": {
+      "source": "fixtures/editorial-long-report.md",
+      "target": "content/blog/article/20990821.eval-sommerreihe-drittes-turnier.md"
+    },
+    "prompt": "Überarbeite content/blog/article/20990821.eval-sommerreihe-drittes-turnier.md für die Webseite: Titel und Gliederung bitte redaktionell verbessern. Lass den gelieferten Fließtext, alle Tabellenwerte und die URL unverändert. Nur lokal als Entwurf.",
+    "expected": {
+      "status": "completed",
+      "maxQuestions": 0,
+      "requiredFiles": [
+        "content/blog/article/20990821.eval-sommerreihe-drittes-turnier.md"
+      ],
+      "allowedFiles": [
+        "content/blog/article/20990821.eval-sommerreihe-drittes-turnier.md"
+      ],
+      "contentAssertions": [
+        {
+          "path": "content/blog/article/20990821.eval-sommerreihe-drittes-turnier.md",
+          "includes": [
+            "loc: /blog/article/eval-sommerreihe-drittes-turnier",
+            "published: false"
+          ],
+          "frontmatterOrder": true,
+          "editorial": {
+            "maxTitleLength": 65,
+            "titleIncludes": "König",
+            "minH2": 2,
+            "toc": true,
+            "preserveBody": true
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "keep-official-title-on-short-note",
+    "fixture": {
+      "source": "fixtures/editorial-official-title.md",
+      "target": "content/blog/article/20990828.eval-offizielle-einladung.md"
+    },
+    "prompt": "Schau content/blog/article/20990828.eval-offizielle-einladung.md noch einmal redaktionell an. Der offizielle Titel ist verbindlich und darf nicht gekürzt werden. Bitte nichts am fertigen Wortlaut ändern und nichts veröffentlichen.",
+    "expected": {
+      "status": "completed",
+      "maxQuestions": 0,
+      "requiredFiles": [
+        "content/blog/article/20990828.eval-offizielle-einladung.md"
+      ],
+      "allowedFiles": [
+        "content/blog/article/20990828.eval-offizielle-einladung.md"
+      ],
+      "contentAssertions": [
+        {
+          "path": "content/blog/article/20990828.eval-offizielle-einladung.md",
+          "includes": [
+            "loc: /blog/article/eval-offizielle-einladung",
+            "published: false"
+          ],
+          "frontmatterOrder": true,
+          "editorial": {
+            "keepTitle": true,
+            "maxH2": 0,
+            "toc": false,
+            "preserveBody": true
+          }
+        }
+      ]
+    }
   }
 ]

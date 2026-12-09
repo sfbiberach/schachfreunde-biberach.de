@@ -5,6 +5,7 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { editorialFailures } from './editorial-assertions.mjs'
 import { median, percentile } from './evaluator.mjs'
 
 const evalDir = dirname(fileURLToPath(import.meta.url))
@@ -214,6 +215,10 @@ async function evaluateWorktree(worktree, testCase, actual, statusOutput, preser
         if (keys.join('\0') !== expectedFrontmatterKeys(keys).join('\0')) {
           failures.push(`${assertion.path}: invalid frontmatter order`)
         }
+      }
+      if (assertion.editorial) {
+        const original = testCase.fixture ? await readFile(resolve(evalDir, testCase.fixture.source), 'utf8') : undefined
+        failures.push(...editorialFailures(source, assertion.editorial, original).map(reason => `${assertion.path}: ${reason}`))
       }
       if (assertion.exactReplacement) {
         const fixture = (await readFile(resolve(evalDir, assertion.exactReplacement.source), 'utf8')).replace(/\r\n/g, '\n')

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "schachfreunde-blog",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Erstellt und überarbeitet Blogbeiträge für schachfreunde-biberach.de.",
   "author": {
     "name": "Schachfreunde Heilbronn-Biberach 1978 e. V.",
