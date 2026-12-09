@@ -11,7 +11,6 @@ const inArchive = computed(() => route.path.replace(/\/$/, '') === '/blog/archiv
     :label="inArchive ? 'Blog' : 'Archiv'"
     :size="blogFilters.size"
     color="neutral"
-    variant="link"
-    class="min-h-11 min-w-11 justify-start px-0"
+    variant="ghost"
   />
 </template>

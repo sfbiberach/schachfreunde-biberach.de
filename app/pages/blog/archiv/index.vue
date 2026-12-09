@@ -6,7 +6,7 @@ import { archiveBatchSize, archiveCardOriginLabel, archiveListWindow, filterArch
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Archiv', robots: 'noindex, nofollow' })
-const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
+const { app: { blogHeaderActions, overviewHero, blogFilters: filterStyle } } = useAppConfig()
 const route = useRoute()
 const router = useRouter()
 const results = useTemplateRef('results')
@@ -135,7 +135,7 @@ async function loadMore(event: MouseEvent) {
     <UPageHero
       title="Archiv"
       description="Ältere Vereinsberichte und Quellen zur Geschichte der Schachfreunde."
-      :ui="{ ...overviewHero, footer: 'mt-4' }"
+      :ui="{ ...overviewHero, ...blogHeaderActions }"
     >
       <template #links>
         <BlogSectionLink />
