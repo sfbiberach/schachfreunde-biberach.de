@@ -3,12 +3,15 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
 import { teamOrderKey } from './app/utils/compareTeamStems'
-import { archiveEnabled, archiveRoutes } from './scripts/historical-archive'
+import { archiveEnabled, archiveRoutes, stagingCiBranch } from './scripts/historical-archive'
 import { assertReviewWorker, isolatedReview, reviewWorkerName } from './scripts/review-build'
 import { assertStagingWorker, readStagingConfig } from './scripts/staging-build'
 import { readTeamLeagueSources } from './scripts/team-league-sources'
 
 const staging = readStagingConfig(process.env)
+if (process.env.WORKERS_CI === '1' && process.env.WORKERS_CI_BRANCH === stagingCiBranch && !staging && !process.argv.includes('prepare')) {
+  throw new Error('Use the guarded staging build command for this branch.')
+}
 const productionBuild = process.env.WORKERS_CI === '1' && process.env.WORKERS_CI_BRANCH === 'main'
 
 function requireBindingId(variable: string, format: RegExp) {
