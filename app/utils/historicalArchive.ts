@@ -86,6 +86,15 @@ export function archiveOriginLabel(item: Pick<ArchiveItem, 'kind' | 'sourceTitle
   return title || 'Quelle'
 }
 
+// Cards show provenance, not a full citation. The detail page keeps the source label and page range.
+export function archiveCardOriginLabel(item: Pick<ArchiveItem, 'kind' | 'sourceTitle'>) {
+  const title = archiveOriginLabel(item)
+  if (title.startsWith('Schachzeitung des Schachverbands')) {
+    return 'Schachzeitung Württemberg'
+  }
+  return title.split(/\s+·\s+|,\s*(?=(?:Ausgabe|Nr\.|S\.|Seite)\s)/i, 1)[0]?.trim() || 'Quelle'
+}
+
 export function archiveSourceAuthors(item: Pick<ArchiveItem, 'author' | 'authors'>) {
   return item.authors?.length ? item.authors : item.author ? [item.author] : []
 }

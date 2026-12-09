@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ArchiveItem } from '~/utils/historicalArchive'
 import { parseArticleOrder } from '~/utils/articleOrder'
-import { archiveOriginLabel, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
+import { archiveCardOriginLabel, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Archiv', robots: 'noindex, nofollow' })
@@ -53,7 +53,7 @@ const cards = computed(() => result.value.entries.map(item => ({
   title: item.title,
   description: item.description,
   date: item.date,
-  previewLabel: archiveOriginLabel(item),
+  previewLabel: archiveCardOriginLabel(item),
   previewType: item.kind === 'quellen' && !item.archiveArticle ? 'Quellenhinweis' : undefined,
   previewDate: formatArchiveDate(item.date),
 })))

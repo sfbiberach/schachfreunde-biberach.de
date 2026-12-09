@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { archiveArticleSurround, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
+import { archiveArticleSurround, archiveCardOriginLabel, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
 import { archiveSourceSchema, isArchiveBuild } from '../scripts/historical-archive'
 
 const source = {
@@ -12,6 +12,14 @@ const source = {
 }
 
 describe('historical archive', () => {
+  it('keeps archive card provenance short without changing the full source citation', () => {
+    const newsletter = { kind: 'quellen' as const, sourceTitle: 'Schachzeitung des Schachverbands Württemberg, Ausgabe 6/2023, S. 131' }
+    expect(archiveCardOriginLabel(newsletter)).toBe('Schachzeitung Württemberg')
+    expect(archiveOriginLabel(newsletter)).toBe(newsletter.sourceTitle)
+    expect(archiveCardOriginLabel({ ...newsletter, sourceTitle: 'Turnierbulletin, S. 24' })).toBe('Turnierbulletin')
+    expect(archiveCardOriginLabel({ ...newsletter, sourceTitle: 'Biberacher Nachrichten, Ausgabe vom 13. März 2003, S. 6' })).toBe('Biberacher Nachrichten')
+  })
+
   it('only activates for an explicitly selected non-production staging build', () => {
     expect(isArchiveBuild('staging', 'staging/archive', '1')).toBe(true)
     expect(isArchiveBuild('staging', 'staging/archive')).toBe(false)
