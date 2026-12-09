@@ -79,18 +79,27 @@ const breadcrumbs: BreadcrumbItem[] = [
     :editorial-actions="false"
     back-label="Zurück zum Archiv"
   >
-    <template v-if="entry.kind === 'quellen'" #context>
+    <template #context>
+      <template v-if="entry.kind === 'quellen'">
+        <DetailPageLink
+          v-if="entry.item.sourceUrl"
+          :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
+          :label="sourceLabel"
+          :title="entry.item.sourceTitle"
+          icon="i-lucide-file-text"
+          target="_blank"
+        />
+        <p v-else class="text-sm text-muted">
+          {{ sourceLabel }}
+        </p>
+      </template>
       <DetailPageLink
-        v-if="entry.item.sourceUrl"
-        :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
-        :label="sourceLabel"
-        :title="entry.item.sourceTitle"
+        v-else
+        to="https://github.com/sfbiberach/schachfreunde-biberach.de/issues/11"
+        label="Alte Vereinsseite · Migrationsnachweis"
         icon="i-lucide-file-text"
         target="_blank"
       />
-      <p v-else class="text-sm text-muted">
-        {{ sourceLabel }}
-      </p>
     </template>
 
     <template v-if="isArticle" #related>
