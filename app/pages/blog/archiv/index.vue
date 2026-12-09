@@ -6,6 +6,7 @@ import { archiveCardOriginLabel, filterArchive, formatArchiveDate, queryArchiveC
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Archiv', robots: 'noindex, nofollow' })
 const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
+const breadcrumbs = [{ label: 'Blog', to: '/blog' }, { label: 'Archiv', active: true }]
 const route = useRoute()
 const router = useRouter()
 const order = computed({
@@ -80,22 +81,21 @@ function resetFilters() {
       title="Archiv"
       description="Ältere Vereinsberichte und Quellen zur Geschichte der Schachfreunde."
       :ui="overviewHero"
-    />
+    >
+      <template #headline>
+        <UBreadcrumb :items="breadcrumbs" aria-label="Brotkrümelnavigation" />
+      </template>
+    </UPageHero>
     <UContainer>
       <UPageBody>
         <div class="space-y-8">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <h2 class="type-functional text-2xl font-semibold text-highlighted">
-                Archiveinträge
-              </h2>
-              <p aria-live="polite" class="text-sm text-muted tabular-nums">
-                <span class="sr-only">Gefundene Einträge: </span>{{ result.total }}
-              </p>
-            </div>
-            <UButton to="/blog" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0">
-              Zurück zum Blog
-            </UButton>
+          <div class="flex items-center gap-2">
+            <h2 class="type-functional text-2xl font-semibold text-highlighted">
+              Archiveinträge
+            </h2>
+            <p aria-live="polite" class="text-sm text-muted tabular-nums">
+              <span class="sr-only">Gefundene Einträge: </span>{{ result.total }}
+            </p>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label="Art des Archiveintrags" class="flex flex-wrap gap-1">
