@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { archiveSourceLink, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
+import { archiveSourceSchema, isArchiveBuild } from '../scripts/historical-archive'
+
+const source = {
+  title: 'SYNTHETISCHER TESTQUELLENHINWEIS',
+  description: 'Unveröffentlichte Testdaten.',
+  date: '1899-07',
+  sourceTitle: 'Erfundene Testausgabe',
+  sourceUrl: 'https://example.invalid/synthetic-mock.pdf',
+  sourcePage: 12,
+}
+
+describe('historical archive', () => {
+  it('only activates for an explicitly selected non-production staging build', () => {
+    expect(isArchiveBuild('staging', undefined)).toBe(true)
+    expect(isArchiveBuild('staging', 'codex/schach-staging')).toBe(true)
+    expect(isArchiveBuild('staging', 'main')).toBe(false)
+    expect(isArchiveBuild('production', 'codex/schach-staging')).toBe(false)
+    expect(isArchiveBuild(undefined, 'codex/schach-staging')).toBe(false)
+  })
+
+  it('keeps publication date precision and does not invent an author', () => {
+    expect(archiveSourceSchema.parse(source)).not.toHaveProperty('author')
+    expect(formatArchiveDate('1899')).toBe('1899')
+    expect(formatArchiveDate('1899-07')).toBe('Juli 1899')
+    expect(formatArchiveDate('1899-07-12')).toBe('12. Juli 1899')
+  })
+
+  it('requires a valid source pointer and appends the one-based page number', () => {
+    expect(archiveSourceLink(source.sourceUrl, 12)).toBe('https://example.invalid/synthetic-mock.pdf#page=12')
+    expect(archiveSourceSchema.safeParse({ ...source, sourceUrl: 'https://example.invalid/test.pdf#page=9' }).success).toBe(false)
+    expect(archiveSourceSchema.safeParse({ ...source, sourceUrl: 'http://example.invalid/test.pdf' }).success).toBe(false)
+    expect(archiveSourceSchema.safeParse({ ...source, sourcePage: 0 }).success).toBe(false)
+  })
+
+  it('searches and filters the whole archive before paginating, with a stable chronological order', () => {
+    const catalogue = Array.from({ length: 15 }, (_, index) => ({
+      ...source,
+      title: `Test ${index}`,
+      path: `/blog/archiv/quellen/${String(index).padStart(2, '0')}`,
+      date: index === 14 ? '1901' : source.date,
+      kind: 'quellen' as const,
+    }))
+    expect(filterArchive(catalogue).entries[0]?.date).toBe('1901')
+    expect(filterArchive(catalogue, { page: 2 }).entries).toHaveLength(3)
+    expect(filterArchive(catalogue, { search: 'test 14', year: '1901', kind: 'quellen', page: 100 }).entries[0]?.title).toBe('Test 14')
+    expect(filterArchive(catalogue, { kind: 'berichte' }).total).toBe(0)
+  })
+})

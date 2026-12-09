@@ -1,0 +1,83 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
+
+const reports = new Set([
+  'dvm-u14-2016',
+  'ergebnisse-6-biberach-jugend-pokalturnier',
+  'ergebnisse-7-biber-jugend-cup',
+  'biber-jugend-cup-pokal',
+  'bw-jugendblitzmeisterschaft',
+  'wvmm-2018',
+  'bw-mannschaftsfinale-u16',
+  'ergebnisse-8-biberach-jugend-pokalturnier',
+  'ergebnisse-9-biber-jugend-cup',
+  'lizenzverlangerung-in-ruit',
+  '9-biber-jugend-cup-dank-und-ausblick',
+  'biberach-holt-meistertitel',
+  'jugendopen-untergrombach-2019',
+  'karlsruher-jugend-open-2019',
+  'jugendbundesliga-sued',
+  '11-biber-jugend-cup-2021-ergebnisse',
+  'tg-forchtenberg-1-sf-hn-biberach-2',
+  'sf-hn-biberach-1-sc-ingersheim-1',
+  'vjl-sf-hn-biberach-1-sf-hn-biberach-2',
+  'sf-hn-biberach-1-tsv-willsbach-1',
+  'sf-hn-biberach-2-sv-bad-friedrichshall-1',
+  'bjem-2022',
+  'sf-hn-biberach-2-sc-bt-bad-wimpfen-2',
+  'wjem-2022',
+  'sf-hn-biberach-1-sk-bebenhausen-2',
+])
+
+export const archiveRoutes = { index: '/blog/archiv', sources: '/blog/archiv/quellen', reports: '/blog/archiv/berichte' }
+export function isArchiveBuild(target: string | undefined, branch: string | undefined) {
+  return target === 'staging' && branch !== 'main'
+}
+
+export const archiveEnabled = isArchiveBuild(process.env.SFB_BUILD_TARGET, process.env.WORKERS_CI_BRANCH)
+const disabled = { include: 'archiv/**/*.md', exclude: ['**/*'] }
+
+export const archiveSourceSchema = z.object({
+  title: z.string().trim().min(1),
+  description: z.string().trim().min(1).max(500),
+  date: z.string().regex(/^\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/),
+  sourceTitle: z.string().trim().min(1),
+  sourceUrl: z.url().refine((value) => {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.hash && !url.username && !url.password
+  }),
+  sourcePage: z.number().int().positive(),
+  author: z.string().trim().min(1).optional(),
+  category: z.string().trim().min(1).optional(),
+})
+
+export function archiveCollectionSource(kind: 'sources' | 'reports') {
+  const prefix = archiveRoutes[kind]
+  if (!archiveEnabled) {
+    return { ...disabled, prefix }
+  }
+  if (kind === 'sources') {
+    return { include: 'archiv/quellen/**/*.md', prefix }
+  }
+  const directory = new URL('../content/blog/article/', import.meta.url)
+  const files = readdirSync(fileURLToPath(directory)).filter(file => file.endsWith('.md'))
+  const selected = new Set([...reports].map((slug) => {
+    const matches = files.filter(file => file.replace(/^\d+\./, '').replace(/\.md$/, '') === slug)
+    const file = matches[0]
+    if (matches.length !== 1 || !file) {
+      throw new Error(`Expected one archive report for ${slug}`)
+    }
+    const frontmatter = readFileSync(new URL(file, directory), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]
+    if (!frontmatter || !/^published:\s*false\s*$/m.test(frontmatter)) {
+      throw new Error(`Archive report ${slug} must still be unpublished`)
+    }
+    return file
+  }))
+  return {
+    include: 'blog/article/*.md',
+    exclude: files.filter(file => !selected.has(file)).map(file => `blog/article/${file}`),
+    prefix,
+  }
+}

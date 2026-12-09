@@ -3,6 +3,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
 import { teamOrderKey } from './app/utils/compareTeamStems'
+import { archiveEnabled, archiveRoutes } from './scripts/historical-archive'
 import { assertReviewWorker, isolatedReview, reviewWorkerName } from './scripts/review-build'
 import { readTeamLeagueSources } from './scripts/team-league-sources'
 
@@ -113,8 +114,12 @@ export default defineNuxtConfig({
       ],
     },
   },
-  appConfig: { isolatedReview },
+  appConfig: { isolatedReview, archiveEnabled },
   routeRules: {
+    ...(archiveEnabled && {
+      [archiveRoutes.index]: { prerender: true, robots: false, headers: { 'x-robots-tag': 'noindex, nofollow' } },
+      [`${archiveRoutes.index}/**`]: { robots: false, headers: { 'x-robots-tag': 'noindex, nofollow' } },
+    }),
     '/': { prerender: true },
     '/blog/rss.xml': { prerender: true },
     '/kontakt': { prerender: true },
@@ -157,6 +162,13 @@ export default defineNuxtConfig({
       }
     },
     'pages:extend': (pages) => {
+      if (!archiveEnabled) {
+        for (let index = pages.length - 1; index >= 0; index--) {
+          if (pages[index]?.path.startsWith(archiveRoutes.index)) {
+            pages.splice(index, 1)
+          }
+        }
+      }
       if (process.env.NUXT_MEDIA_PREVIEW !== '1') {
         for (let index = pages.length - 1; index >= 0; index -= 1) {
           if (pages[index]?.path.startsWith('/__media')) {
@@ -290,6 +302,7 @@ export default defineNuxtConfig({
 
   sitemap: {
     zeroRuntime: true,
+    exclude: [archiveRoutes.index, `${archiveRoutes.index}/**`],
   },
 
   studio: isolatedReview

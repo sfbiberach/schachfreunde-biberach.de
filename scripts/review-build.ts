@@ -14,9 +14,9 @@ if (process.env.WORKERS_CI === '1' && !branch) {
 export const isolatedReview = branch === 'codex/schach-ui-integration'
 export const reviewWorkerName = 'schachfreunde-biberach-de'
 
-export function reviewContentSource(directory: string) {
+export function reviewContentSource(directory: string, excludeUnpublished = isolatedReview) {
   const include = `${directory}/**/*.{md,yaml}`
-  if (!isolatedReview) {
+  if (!excludeUnpublished) {
     return include
   }
   const root = fileURLToPath(new URL(`../content/${directory}/`, import.meta.url))

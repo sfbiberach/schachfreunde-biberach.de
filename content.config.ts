@@ -3,6 +3,7 @@ import { defineCollection, defineContentConfig, property } from '@nuxt/content'
 import { defineRobotsSchema } from '@nuxtjs/robots/content'
 import { defineSitemapSchema } from '@nuxtjs/sitemap/content'
 import { z } from 'zod'
+import { archiveCollectionSource, archiveEnabled, archiveSourceSchema } from './scripts/historical-archive'
 import { reviewContentSource } from './scripts/review-build'
 
 const seo = {
@@ -112,7 +113,7 @@ export default defineContentConfig({
 
     article: defineCollection({
       type: 'page',
-      source: reviewContentSource('blog/article'),
+      source: reviewContentSource('blog/article', archiveEnabled || undefined),
       schema: collectionSchemas.article.extend({
         markdownSource: z.string().optional(),
         readingMinutes: property(z.number().int().positive()).editor({ hidden: true }).optional(),
@@ -129,6 +130,18 @@ export default defineContentConfig({
         image: articleImageSchema,
       }),
       indexes: articleCollectionIndexes,
+    }),
+
+    archiveSource: defineCollection({
+      type: 'page',
+      source: archiveCollectionSource('sources'),
+      schema: archiveSourceSchema,
+    }),
+
+    archiveReport: defineCollection({
+      type: 'page',
+      source: archiveCollectionSource('reports'),
+      schema: collectionSchemas.article,
     }),
 
     team: defineCollection({
