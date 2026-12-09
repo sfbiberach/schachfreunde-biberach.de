@@ -4,11 +4,7 @@
 [![Nuxt](https://img.shields.io/badge/Nuxt-18181B?logo=nuxt&logoColor=00DC82)](https://nuxt.com)
 [![Nuxt UI](https://img.shields.io/badge/Nuxt_UI-18181B?logo=nuxt&logoColor=00DC82)](https://ui.nuxt.com)
 
-The official website of **Schachfreunde Heilbronn-Biberach 1978 e. V.**, featuring club news, teams, and tournaments.
-
-Developed by [happydesigns](https://github.com/happydesigns).
-
-Homepage snapshot. [Visit the website](https://www.schachfreunde-biberach.de) for current dates and results.
+The official website of [Schachfreunde Heilbronn-Biberach 1978 e. V.](https://www.schachfreunde-biberach.de), developed by [happydesigns](https://github.com/happydesigns).
 
 [![Homepage of Schachfreunde Heilbronn-Biberach, showing the club overview and its latest posts](.github/assets/readme-homepage.jpg)](https://www.schachfreunde-biberach.de)
 

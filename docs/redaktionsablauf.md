@@ -10,4 +10,8 @@ Dieser Ablauf funktioniert von Hand oder mit dem [Blog-Skill](../plugins/schachf
 
 ## Einreichung per E-Mail
 
-Beiträge können an die betreuende Person geschickt werden. Wer einen persönlichen Dot nutzt, kann die Mail mit einem kurzen Arbeitsauftrag von seinem eigenen ChatGPT-Konto-Postfach weiterleiten. PR, Vorschau und Feedback gehen dann zuerst an diese Person, die sie an den Autor weitergibt. Direkte Einsendung oder Antwort über ein Assistenz-Postfach nur anbieten, wenn es externen Empfang und Versand nachweislich unterstützt.
+Ein eigener Redaktionsalias kann Einsendungen an ein bestehendes Postfach weiterleiten. Ein Filter kennzeichnet die Nachrichten dort für die Redaktion. Der Empfang lässt sich mit einer Testmail von einer anderen Adresse als dem Weiterleitungsziel prüfen.
+
+Eine Automatisierung darf im bestehenden Mailthread antworten, wenn die Redaktion sie dafür freigegeben hat und der Absender als berechtigter Vereinskontakt verifiziert ist. Links zu bereits veröffentlichten Berichten können direkt zurückgeschickt werden. Bei einem neuen Beitrag erhält der Absender nach Prüfung den Pull Request, die funktionierende Vorschau und redaktionelles Feedback. Nicht verifizierte Einsendungen prüft die Redaktion von Hand. Die Mail gibt keinen Beitrag für den Livegang frei.
+
+Ohne Automatisierung kann die Redaktion dieselben Schritte manuell ausführen. Ein Assistenz-Postfach, das nur Mails vom eigenen Konto annimmt, ist kein direkter Eingang für Vereinsmitglieder.
