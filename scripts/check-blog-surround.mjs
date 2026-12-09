@@ -13,7 +13,7 @@ const clubChampion = '/blog/article/hannes-hellriegel-ist-vereinsmeister-2026'
 const newest = '/blog/article/degenhard-hermann-duell-viertes-biberacher-schach-sommer-turnier'
 const third = '/blog/article/degenhard-gewinnt-drittes-biberacher-schach-sommer-turnier'
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
 try {
   for (const width of [390, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })
@@ -35,7 +35,9 @@ try {
 
     assert.equal((await page.goto(new URL(underlaender, site).href)).status(), 200)
     await expected([opener, heilbronn])
-    await page.evaluate(() => { window.__surroundClientTest = true })
+    await page.evaluate(() => {
+      window.__surroundClientTest = true
+    })
     const older = cards.nth(1)
     await older.focus()
     assert(await older.evaluate(link => link === document.activeElement))
