@@ -58,6 +58,9 @@ const parentBreadcrumb = computed(() => props.breadcrumbs?.at(-1))
       >
         <slot name="context" />
       </HArticleHeaderBody>
+      <div v-if="$slots['context-below']" class="mt-3">
+        <slot name="context-below" />
+      </div>
     </UPageHeader>
 
     <UPage>

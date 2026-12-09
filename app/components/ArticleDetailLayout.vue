@@ -128,6 +128,9 @@ const backLink = computed(() => {
       <DetailPageLink v-for="(link, index) in secondaryLinks" :key="index" variant="outline" v-bind="link" />
       <DetailCopyActions v-bind="clipboard" compact class="ms-auto lg:hidden" />
     </template>
+    <template v-if="$slots['context-below']" #context-below>
+      <slot name="context-below" />
+    </template>
 
     <slot />
 
