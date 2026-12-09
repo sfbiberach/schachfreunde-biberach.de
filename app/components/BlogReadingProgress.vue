@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     v-show="!standalone || canReturnToTop"
-    :class="standalone ? 'fixed end-4 bottom-4 z-20 rounded-lg bg-default shadow-sm' : 'border-t border-default pt-2'"
+    :class="standalone ? 'fixed end-4 bottom-4 z-20 rounded-lg bg-default shadow-sm' : 'pt-2'"
   >
     <UButton
       color="neutral"
