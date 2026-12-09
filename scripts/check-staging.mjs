@@ -236,6 +236,56 @@ try {
           console.log(`PASS browser ${width}px: archive search, detail, Markdown and local source citation`)
         }
 
+        if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
+          const teamPath = '/mannschaften/mannschaft-1'
+          const blogPath = '/blog/article/sf-hn-biberach-4-sk-lauffen-4'
+          const archivePath = '/blog/archiv/quellen/stegstreckerpokal-2025-entschieden'
+          const distance = (start, end) => page.evaluate(([start, end]) => {
+            const from = document.querySelector(start)
+            const to = document.querySelector(end)
+            if (!from || !to) {
+              throw new Error(`Missing detail spacing marker: ${start}, ${end}`)
+            }
+            return Math.round(to.getBoundingClientRect().top - from.getBoundingClientRect().bottom)
+          }, [start, end])
+          const description = 'main [data-slot="description"]'
+          const header = 'main [data-slot="root"]:has(> [data-slot="container"] h1)'
+          const paragraph = '.blog-reading-body p'
+          const teamSource = 'main [data-slot="root"]:has(> [data-slot="container"] h1) a[href*="svw-schach.liga.nu"]'
+          const archiveSource = 'a[href$="Nachrichten.pdf#page=9"]'
+
+          await page.goto(origin + teamPath)
+          const teamGap = await distance(description, teamSource)
+          assert(teamGap > 0, 'The team page provides an after-description gap')
+          await page.goto(origin + blogPath)
+          const readingGap = await distance(header, paragraph)
+          await page.goto(origin + archivePath)
+          assert.equal(await distance(description, archiveSource), teamGap)
+          assert.equal(await distance(header, paragraph), readingGap)
+
+          if (width === 390) {
+            await page.setViewportSize({ width: 320, height: 900 })
+            const wrap = await page.locator(archiveSource).evaluate((link) => {
+              const label = link.querySelector('[data-slot="label"]')
+              if (!label) {
+                throw new Error('Missing archive source label')
+              }
+              label.textContent = 'SehrLangeQuellenbezeichnungOhneTrennzeichen'.repeat(4)
+              const range = document.createRange()
+              range.selectNodeContents(label)
+              return {
+                width: document.documentElement.scrollWidth,
+                lines: range.getClientRects().length,
+                contained: link.getBoundingClientRect().right <= document.documentElement.clientWidth,
+              }
+            })
+            assert.equal(wrap.width, 320)
+            assert(wrap.lines > 1 && wrap.contained, 'The long Page Link wraps instead of widening the page')
+            await page.setViewportSize({ width, height: 900 })
+          }
+          console.log(`PASS browser ${width}px: shared detail spacing and bounded source links`)
+        }
+
         assert.equal((await page.goto(`${origin}/kontakt`)).status(), 200)
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
         console.log(`PASS browser ${width}px: /#training, calendar agenda, /blog navigation, /kontakt`)

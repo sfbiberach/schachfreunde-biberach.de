@@ -69,23 +69,21 @@ const toc = computed(() => {
 
 <template>
   <NuxtLayout v-if="entry">
-    <UContainer>
-      <UPageHeader :title="entry.item.title" :description="entry.item.description" :ui="{ headline: 'flex flex-col items-start gap-y-8 max-sm:mb-4 max-sm:gap-y-4' }">
-        <template #headline>
-          <UBreadcrumb :items="breadcrumbs" class="hidden max-w-full lg:block" />
-          <UButton to="/blog/archiv" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0 lg:hidden">
-            Zum historischen Archiv
-          </UButton>
-          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted">
-            <template v-if="entry.kind === 'quellen'">
-              <template v-if="!entry.item.archiveArticle">
-                <span>Quellenhinweis</span>
-                <span aria-hidden="true">·</span>
-              </template>
-            </template>
-            <time :datetime="entry.item.date">{{ formatArchiveDate(entry.item.date) }}</time>
-          </div>
-        </template>
+    <DetailPageFrame :header="{ title: entry.item.title, description: entry.item.description }" compact-headline>
+      <template #headline>
+        <UBreadcrumb :items="breadcrumbs" class="hidden max-w-full lg:block" />
+        <UButton to="/blog/archiv" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0 lg:hidden">
+          Zum historischen Archiv
+        </UButton>
+        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted">
+          <template v-if="entry.kind === 'quellen' && !entry.item.archiveArticle">
+            <span>Quellenhinweis</span>
+            <span aria-hidden="true">·</span>
+          </template>
+          <time :datetime="entry.item.date">{{ formatArchiveDate(entry.item.date) }}</time>
+        </div>
+      </template>
+      <template v-if="entry.kind === 'quellen' || authors?.length" #context>
         <DetailPageLink
           v-if="entry.kind === 'quellen' && entry.item.sourceUrl"
           :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
@@ -105,24 +103,23 @@ const toc = computed(() => {
             <UUser v-for="author in authors" :key="author.name" v-bind="withBlogAuthorAvatar(author)" />
           </template>
         </div>
-      </UPageHeader>
+      </template>
 
-      <UPage>
-        <UPageBody class="pb-20">
-          <div class="blog-reading-body min-w-0 overflow-x-auto">
-            <ContentRenderer :value="entry.item" />
-          </div>
-        </UPageBody>
-        <template v-if="entry.kind === 'berichte'" #right>
-          <HToc v-if="toc" :links="toc.links" :title="toc.title" />
-        </template>
-      </UPage>
+      <div class="blog-reading-body min-w-0 wrap-anywhere">
+        <ContentRenderer :value="entry.item" />
+      </div>
 
-      <ArticleRelatedNavigation
-        title="Weitere Beiträge aus dem Archiv"
-        to="/blog/archiv"
-        :articles="neighbours"
-      />
-    </UContainer>
+      <template v-if="entry.kind === 'berichte'" #right>
+        <HToc v-if="toc" :links="toc.links" :title="toc.title" />
+      </template>
+
+      <template #after>
+        <ArticleRelatedNavigation
+          title="Weitere Beiträge aus dem Archiv"
+          to="/blog/archiv"
+          :articles="neighbours"
+        />
+      </template>
+    </DetailPageFrame>
   </NuxtLayout>
 </template>

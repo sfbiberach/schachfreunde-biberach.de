@@ -96,93 +96,87 @@ const backLink = computed(() => {
 </script>
 
 <template>
-  <UContainer>
-    <UPageHeader
-      v-if="hasHeader && header"
-      v-bind="header"
-      :id="isBlog ? 'blog-article-header' : undefined"
-      :tabindex="isBlog ? -1 : undefined"
-      :ui="{
-        headline: ['all:flex flex-col gap-y-8 items-start', isBlog && 'max-sm:mb-4 max-sm:gap-y-4'].filter(Boolean).join(' '),
-        links: 'hidden lg:flex',
-      }"
-    >
-      <template #headline>
-        <HBreadcrumbs
-          :items="breadcrumbsBase"
-          :current="currentBreadcrumb"
-          class="hidden lg:block"
+  <DetailPageFrame
+    :header="hasHeader && header ? header : undefined"
+    :header-id="isBlog ? 'blog-article-header' : undefined"
+    :compact-headline="isBlog"
+    :context-page="headerBody"
+    :context-collection="collection"
+    :context-mobile-only="!hasContext && !$slots.authors"
+  >
+    <template #headline>
+      <HBreadcrumbs
+        :items="breadcrumbsBase"
+        :current="currentBreadcrumb"
+        class="hidden lg:block"
+      />
+      <nav v-if="parentBreadcrumb?.to" aria-label="Brotkrümelnavigation" class="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-muted lg:hidden">
+        <ULink :to="parentBreadcrumb.to" class="shrink-0 hover:text-highlighted hover:underline">
+          {{ parentBreadcrumb.label }}
+        </ULink>
+        <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0" aria-hidden="true" />
+        <span class="min-w-0 truncate" aria-current="page">{{ currentBreadcrumb.label }}</span>
+      </nav>
+      <slot name="metadata">
+        <HArticleHeadlineMeta :page="page" :collection="collection" />
+      </slot>
+    </template>
+    <template #actions>
+      <DetailCopyActions v-bind="clipboard" />
+    </template>
+    <template #context>
+      <slot name="authors" />
+      <DetailPageLink v-for="(link, index) in secondaryLinks" :key="index" variant="outline" v-bind="link" />
+      <DetailCopyActions v-bind="clipboard" compact class="ms-auto lg:hidden" />
+    </template>
+
+    <slot />
+
+    <footer v-if="hasBackButton || hasSeparator" class="mt-16 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-default pt-6 sm:gap-x-4">
+      <HBackButton v-if="hasBackButton && backLink" v-bind="backLink" class="max-sm:gap-1 max-sm:px-1.5" />
+      <div v-if="hasSeparator" class="hidden flex-wrap items-center gap-1 text-sm text-muted sm:flex">
+        <HSeparatorButtons
+          :stem="page.stem" :extension="page.extension"
+          :buttons="config.separator?.buttons?.filter(button => hasSeparator && (!isBlog || button.action === 'github-edit')).map(button => ({ ...button, size: 'sm', class: 'px-1.5' }))"
         />
-        <nav v-if="parentBreadcrumb?.to" aria-label="Brotkrümelnavigation" class="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-muted lg:hidden">
-          <ULink :to="parentBreadcrumb.to" class="shrink-0 hover:text-highlighted hover:underline">
-            {{ parentBreadcrumb.label }}
-          </ULink>
-          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0" aria-hidden="true" />
-          <span class="min-w-0 truncate" aria-current="page">{{ currentBreadcrumb.label }}</span>
-        </nav>
-        <slot name="metadata">
-          <HArticleHeadlineMeta :page="page" :collection="collection" />
-        </slot>
-      </template>
-      <template #links>
-        <DetailCopyActions v-bind="clipboard" />
-      </template>
-      <HArticleHeaderBody :page="headerBody" :collection="collection" class="max-sm:gap-x-1" :class="{ 'lg:hidden': !hasContext && !$slots.authors }">
-        <slot name="authors" />
-        <DetailPageLink v-for="(link, index) in secondaryLinks" :key="index" variant="outline" v-bind="link" />
-        <DetailCopyActions v-bind="clipboard" compact class="ms-auto lg:hidden" />
-      </HArticleHeaderBody>
-    </UPageHeader>
+        <UButton v-if="isBlog && hasSeparator" :to="reportLink" target="_blank" label="Fehler melden" icon="i-ph-warning-circle" color="neutral" variant="link" size="sm" class="px-1.5" />
+      </div>
+      <div v-if="mobileActions.length" class="ms-auto flex max-w-full sm:hidden">
+        <UDropdownMenu :items="mobileActions" :content="{ align: 'end' }">
+          <UButton
+            type="button"
+            label="Weitere Aktionen"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            trailing-icon="i-lucide-chevron-down"
+            class="min-h-9 px-1.5 whitespace-normal"
+          />
+        </UDropdownMenu>
+      </div>
+    </footer>
 
-    <UPage>
-      <UPageBody class="space-y-0 pb-20">
-        <slot />
+    <template v-if="isBlog || showToc" #right>
+      <HToc
+        v-if="showToc"
+        :links="page?.body?.toc?.links"
+        :title="page?.body?.toc?.title"
+      />
+      <slot v-else name="reading-aside" />
+    </template>
 
-        <footer v-if="hasBackButton || hasSeparator" class="mt-16 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-default pt-6 sm:gap-x-4">
-          <HBackButton v-if="hasBackButton && backLink" v-bind="backLink" class="max-sm:gap-1 max-sm:px-1.5" />
-          <div v-if="hasSeparator" class="hidden flex-wrap items-center gap-1 text-sm text-muted sm:flex">
-            <HSeparatorButtons
-              :stem="page.stem" :extension="page.extension"
-              :buttons="config.separator?.buttons?.filter(button => hasSeparator && (!isBlog || button.action === 'github-edit')).map(button => ({ ...button, size: 'sm', class: 'px-1.5' }))"
-            />
-            <UButton v-if="isBlog && hasSeparator" :to="reportLink" target="_blank" label="Fehler melden" icon="i-ph-warning-circle" color="neutral" variant="link" size="sm" class="px-1.5" />
-          </div>
-          <div v-if="mobileActions.length" class="ms-auto flex max-w-full sm:hidden">
-            <UDropdownMenu :items="mobileActions" :content="{ align: 'end' }">
-              <UButton
-                type="button"
-                label="Weitere Aktionen"
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                trailing-icon="i-lucide-chevron-down"
-                class="min-h-9 px-1.5 whitespace-normal"
-              />
-            </UDropdownMenu>
-          </div>
-        </footer>
-      </UPageBody>
+    <template #after>
+      <slot name="reading-tools" :show-toc="showToc" />
 
-      <template v-if="isBlog || showToc" #right>
-        <HToc
-          v-if="showToc"
-          :links="page?.body?.toc?.links"
-          :title="page?.body?.toc?.title"
-        />
-        <slot v-else name="reading-aside" />
-      </template>
-    </UPage>
+      <slot name="related" />
 
-    <slot name="reading-tools" :show-toc="showToc" />
-
-    <slot name="related" />
-
-    <HSurround
-      v-if="!isBlog && hasSurround"
-      :collection="collection"
-      v-bind="config.surround"
-      :query="config.query"
-      class="mt-0! border-t border-default pt-12 pb-24"
-    />
-  </UContainer>
+      <HSurround
+        v-if="!isBlog && hasSurround"
+        :collection="collection"
+        v-bind="config.surround"
+        :query="config.query"
+        class="mt-0! border-t border-default pt-12 pb-24"
+      />
+    </template>
+  </DetailPageFrame>
 </template>
