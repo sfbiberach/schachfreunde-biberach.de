@@ -118,6 +118,12 @@ for (const file of files) {
       errors.push(...archive.error.issues.map(issue => `${contentPath}: ${issue.path.join('.')}: ${issue.message}.`))
     }
     const body = source.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '').replace(/<!--[\s\S]*?-->/g, '').trim()
+    if (document.archiveArticle === true && document.archiveOriginal !== true) {
+      errors.push(`${contentPath}: compare the complete article with its original source before setting archiveOriginal.`)
+    }
+    if (document.archiveArticle !== true && body) {
+      errors.push(`${contentPath}: archive source notices must not contain article prose.`)
+    }
     if (document.archiveArticle === true && !body) {
       errors.push(`${contentPath}: archive articles must contain an article body.`)
     }

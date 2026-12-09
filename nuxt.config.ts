@@ -166,6 +166,14 @@ export default defineNuxtConfig({
       if (collection.name === 'team' && typeof content.stem === 'string') {
         content.teamOrder = teamOrderKey(content.stem)
       }
+      if (collection.name === 'archiveSource') {
+        const source = typeof file.body === 'string'
+          ? file.body.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '').replace(/<!--[\s\S]*?-->/g, '').trim()
+          : ''
+        if (content.archiveArticle === true ? !source || content.archiveOriginal !== true : !!source) {
+          throw new Error(`Invalid archive source ${file.path}: publish only verified original text, or a source notice without prose.`)
+        }
+      }
       const isPublishedArticle = collection.name === 'article' && content.published === true
       const isArchiveArticle = collection.name === 'archiveReport'
         || (collection.name === 'archiveSource' && content.archiveArticle === true)

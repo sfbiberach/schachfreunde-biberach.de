@@ -3,6 +3,7 @@ title: "Stegstreckerpokal 2025 entschieden"
 description: "Rudolf Marschall gewann den Stegstreckerpokal 2025 mit 4,5 Punkten und blieb ungeschlagen."
 date: "2025-12-18"
 archiveArticle: true
+archiveOriginal: true
 sourceTitle: "Vereinsbericht in den Biberacher Nachrichten, 18. Dezember 2025, S. 9–10"
 sourceUrl: "https://www.heilbronn.de/fileadmin/daten/stadtheilbronn/formulare/rathaus/aktuelles/mitteilungsblaetter/biberacher_nachrichten/2025/2025-51-52-Biberacher-Nachrichten.pdf"
 sourcePage: 9

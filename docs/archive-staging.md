@@ -26,3 +26,17 @@ routing or previews. Leave the live deployment and its branch mapping alone.
 After a build, check /blog/archiv on the staging host, verify the default
 article filter and the separate source notices, and confirm the live Worker
 version did not change.
+
+## Archive text verification
+
+Archive articles from external sources are transcriptions, not reconstructions.
+Compare the original title, complete text (including continuations), section order
+and any author credit against the linked source. Preserve wording and attach a
+precise source citation. The club has confirmed republication of its own reports
+from Biberacher Nachrichten on Test and GitHub, not unrelated contributions.
+
+Only set both `archiveArticle: true` and `archiveOriginal: true` after that check.
+Unverified items are source notices with no Markdown body; the source link and
+date remain accessible. Keep unsupported entries out of the public archive until
+the original can be recovered. Previously published Vereinsblog reports use their
+existing collection, not the external-source import workflow.
