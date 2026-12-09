@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { archiveSourceLink, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
+import { archiveArticleSurround, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
 import { archiveSourceSchema, isArchiveBuild } from '../scripts/historical-archive'
 
 const source = {
@@ -48,6 +48,31 @@ describe('historical archive', () => {
     ]
     expect(filterArchive(catalogue, { kind: 'artikel' }).entries.map(item => item.path)).toEqual(['/original', '/reconstructed'])
     expect(filterArchive(catalogue, { kind: 'quellen' }).entries.map(item => item.path)).toEqual(['/source'])
+  })
+
+  it('labels provenance separately from whether the entry is readable', () => {
+    expect(archiveOriginLabel({ kind: 'berichte' })).toBe('Vereinsblog')
+    expect(archiveOriginLabel({ kind: 'quellen', sourceTitle: 'Vereinsbericht in den Biberacher Nachrichten, S. 9' })).toBe('Biberacher Nachrichten')
+  })
+
+  it('shows only supplied author names and supports multiple archive bylines', () => {
+    expect(archiveSourceAuthors({})).toEqual([])
+    expect(archiveSourceAuthors({ author: 'A' })).toEqual(['A'])
+    expect(archiveSourceAuthors({ authors: ['A', 'B'] })).toEqual(['A', 'B'])
+    expect(archiveSourceSchema.parse({ ...source, authors: ['A', 'B'] }).authors).toEqual(['A', 'B'])
+  })
+
+  it('links only readable neighbours in the same stable order as the archive list', () => {
+    const catalogue = [
+      { ...source, path: '/first', date: '1900', kind: 'berichte' as const },
+      { ...source, path: '/notice', date: '1900', kind: 'quellen' as const },
+      { ...source, path: '/middle', kind: 'quellen' as const, archiveArticle: true },
+      { ...source, path: '/last', date: '1800', kind: 'berichte' as const },
+    ]
+    expect(archiveArticleSurround(catalogue, '/middle').map(item => item?.path ?? null)).toEqual(['/first', '/last'])
+    expect(archiveArticleSurround(catalogue, '/first').map(item => item?.path ?? null)).toEqual([null, '/middle'])
+    expect(archiveArticleSurround(catalogue, '/last').map(item => item?.path ?? null)).toEqual(['/middle', null])
+    expect(archiveArticleSurround(catalogue, '/notice')).toEqual([null, null])
   })
 
   it('searches and filters the whole archive before paginating, with a stable chronological order', () => {

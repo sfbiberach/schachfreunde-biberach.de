@@ -213,20 +213,21 @@ try {
           await page.getByRole('heading', { level: 1, name: '7. Biber-Jugend-Cup 2017: Ergebnisse' }).waitFor()
           await page.getByRole('heading', { name: 'Altersklasse U8' }).waitFor()
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
-          await page.getByRole('link', { name: 'Zum historischen Archiv' }).click()
+          await page.getByRole('link', { name: 'Alle Archiveinträge' }).click()
           if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
             await search.fill('Der erste Biber-Jugend-Cup')
             await page.getByRole('link', { name: 'Der erste Biber-Jugend-Cup', exact: true }).click()
             await page.getByRole('heading', { level: 1, name: 'Der erste Biber-Jugend-Cup' }).waitFor()
-            assert.match(await page.getByRole('link', { name: /PDF öffnen/ }).getAttribute('href'), /2011\.pdf#page=26$/)
+            assert.match(await page.getByRole('link', { name: /, S\./ }).getAttribute('href'), /2011\.pdf#page=26$/)
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
           }
           if (process.env.SFB_TEST_ARCHIVE_SOURCE === '1') {
             await search.fill('SYNTHETISCHER ARCHIVTEST')
             await page.getByRole('link', { name: 'SYNTHETISCHER ARCHIVTEST' }).click()
             await page.getByRole('heading', { level: 1, name: 'SYNTHETISCHER ARCHIVTEST' }).waitFor()
-            assert.equal(await page.getByRole('link', { name: /PDF öffnen/ }).getAttribute('href'), 'https://example.invalid/synthetic-mock.pdf#page=12')
-            await page.getByText('Autorenschaft nicht belegt').waitFor()
+            assert.equal(await page.getByRole('link', { name: /, S\./ }).getAttribute('href'), 'https://example.invalid/synthetic-mock.pdf#page=12')
+            assert.equal(await page.getByText('Autorenschaft nicht belegt').count(), 0)
+            assert.equal(await page.getByRole('navigation', { name: 'Weitere Archivartikel' }).count(), 0)
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
           }
           console.log(`PASS browser ${width}px: archive search, detail, Markdown and local source citation`)

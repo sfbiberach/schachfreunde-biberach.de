@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { archiveArticleSurround, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
+
 definePageMeta({ heroWash: 'detail' })
 const route = useRoute()
 const { data: entry } = await useAsyncData(
@@ -23,6 +25,34 @@ const { data: authors } = await useAsyncData(
   () => `historical-archive:byline:${route.path}`,
   () => entry.value?.kind === 'berichte' ? resolveUsers(entry.value.item.authors ?? [], {}, userCollection) : Promise.resolve([]),
 )
+const sourceAuthors = computed(() => entry.value?.kind === 'quellen' ? archiveSourceAuthors(entry.value.item) : [])
+const sourceLabel = computed(() => {
+  const value = entry.value
+  if (value?.kind !== 'quellen') {
+    return ''
+  }
+  const { sourceTitle, sourcePage, sourceEndPage } = value.item
+  const label = archiveOriginLabel({ kind: value.kind, sourceTitle })
+  if (!sourcePage) {
+    return label
+  }
+  const range = sourceEndPage && sourceEndPage > sourcePage ? `–${sourceEndPage}` : ''
+  return `${label}, S. ${sourcePage}${range}`
+})
+const { data: surround } = await useAsyncData(
+  () => 'historical-archive:article-navigation',
+  async () => {
+    const [sources, reports] = await Promise.all([
+      queryArchiveCollection('archiveSource').select('path', 'title', 'description', 'date', 'archiveArticle').where('archiveArticle', '=', true).all(),
+      queryArchiveCollection('archiveReport').select('path', 'title', 'description', 'date').where('published', '=', false).all(),
+    ])
+    return [
+      ...sources.map(item => ({ ...item, kind: 'quellen' as const })),
+      ...reports.map(item => ({ ...item, kind: 'berichte' as const })),
+    ]
+  },
+)
+const neighbours = computed(() => entry.value && surround.value ? archiveArticleSurround(surround.value, entry.value.item.path) : [])
 useSeoMeta({ title: () => entry.value?.item.title, robots: 'noindex, nofollow' })
 const breadcrumbs = computed(() => [
   { label: 'Blog', to: '/blog', icon: 'i-lucide-newspaper' },
@@ -47,22 +77,29 @@ const toc = computed(() => {
             Zum historischen Archiv
           </UButton>
           <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted">
-            <span class="font-medium text-primary">{{ entry.kind === 'berichte' ? 'Vereinsbericht' : entry.item.archiveArticle ? 'Archivartikel' : 'Quellenhinweis' }}</span>
-            <template v-if="entry.item.category">
-              <span aria-hidden="true">·</span>
-              <span>{{ entry.item.category }}</span>
+            <template v-if="entry.kind === 'quellen'">
+              <ULink
+                :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
+                :title="entry.item.sourceTitle"
+                class="font-medium text-primary hover:underline"
+              >
+                {{ sourceLabel }}
+              </ULink>
+              <template v-if="!entry.item.archiveArticle">
+                <span aria-hidden="true">·</span>
+                <span>Quellenhinweis</span>
+              </template>
             </template>
+            <span v-else class="font-medium text-primary">Vereinsblog</span>
             <span aria-hidden="true">·</span>
             <time :datetime="entry.item.date">{{ formatArchiveDate(entry.item.date) }}</time>
           </div>
         </template>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+        <div v-if="sourceAuthors.length || authors?.length" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted" aria-label="Autorenschaft">
           <template v-if="entry.kind === 'quellen'">
-            <span v-if="entry.item.author">{{ entry.item.author }}</span>
-            <span v-else>Autorenschaft nicht belegt</span>
+            <span v-for="author in sourceAuthors" :key="author">{{ author }}</span>
           </template>
           <template v-else>
-            <span v-if="!authors?.length">Autorenschaft nicht belegt</span>
             <UUser v-for="author in authors" :key="author.name" v-bind="withBlogAuthorAvatar(author)" />
           </template>
         </div>
@@ -73,34 +110,16 @@ const toc = computed(() => {
           <div class="blog-reading-body min-w-0 overflow-x-auto">
             <ContentRenderer :value="entry.item" />
           </div>
-          <UPageCard
-            v-if="entry.kind === 'quellen'"
-            title="Originalquelle"
-            :description="entry.item.sourceTitle"
-            icon="i-lucide-file-text"
-            variant="subtle"
-            class="max-w-prose"
-          >
-            <template #footer>
-              <UButton
-                :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
-                color="neutral"
-                variant="outline"
-                trailing-icon="i-lucide-external-link"
-              >
-                <template v-if="entry.item.sourcePage">
-                  PDF öffnen · {{ entry.item.sourceEndPage && entry.item.sourceEndPage > entry.item.sourcePage ? `Seiten ${entry.item.sourcePage}–${entry.item.sourceEndPage}` : `Seite ${entry.item.sourcePage}` }}
-                </template>
-                <template v-else>
-                  Original öffnen
-                </template>
-              </UButton>
-            </template>
-          </UPageCard>
           <footer class="mt-16 border-t border-default pt-6">
             <UButton to="/blog/archiv" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0">
-              Zum historischen Archiv
+              Alle Archiveinträge
             </UButton>
+            <nav v-if="neighbours.some(Boolean)" aria-label="Weitere Archivartikel" class="mt-4">
+              <UContentSurround
+                :surround="neighbours"
+                :ui="{ linkTitle: 'whitespace-normal overflow-visible', linkDescription: 'line-clamp-none empty:hidden' }"
+              />
+            </nav>
           </footer>
         </UPageBody>
         <template v-if="entry.kind === 'berichte'" #right>

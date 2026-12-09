@@ -52,6 +52,7 @@ export const archiveSourceSchema = z.object({
   archiveArticle: z.boolean().optional(),
   topics: z.array(z.string().trim().min(1)).optional(),
   author: z.string().trim().min(1).optional(),
+  authors: z.array(z.string().trim().min(1)).min(1).optional(),
   category: z.string().trim().min(1).optional(),
 }).superRefine((entry, context) => {
   if (/\.pdf$/i.test(URL.parse(entry.sourceUrl)?.pathname ?? '') && !entry.sourcePage) {

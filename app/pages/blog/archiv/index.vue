@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ArchiveItem } from '~/utils/historicalArchive'
+import { archiveOriginLabel, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Historisches Archiv', robots: 'noindex, nofollow' })
@@ -7,7 +8,7 @@ const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
 
 const { data: entries } = await useAsyncData('historical-archive:list', async () => {
   const [sources, reports] = await Promise.all([
-    queryArchiveCollection('archiveSource').select('path', 'title', 'description', 'date', 'category', 'author', 'sourceTitle', 'topics', 'archiveArticle').all(),
+    queryArchiveCollection('archiveSource').select('path', 'title', 'description', 'date', 'category', 'author', 'authors', 'sourceTitle', 'topics', 'archiveArticle').all(),
     queryArchiveCollection('archiveReport').select('path', 'title', 'description', 'date', 'category').all(),
   ])
   return [
@@ -41,7 +42,8 @@ const result = computed(() => filterArchive(entries.value ?? [], {
 }))
 const cards = computed(() => result.value.entries.map(item => ({
   ...item,
-  previewLabel: item.kind === 'berichte' ? 'Vereinsbericht' : item.archiveArticle ? 'Archivartikel' : 'Quellenhinweis',
+  previewLabel: archiveOriginLabel(item),
+  previewType: item.kind === 'quellen' && !item.archiveArticle ? 'Quellenhinweis' : undefined,
   previewDate: formatArchiveDate(item.date),
 })))
 const hasFilters = computed(() => year.value !== 'all' || kind.value !== 'all' || !!search.value)

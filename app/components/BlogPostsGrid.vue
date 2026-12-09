@@ -12,6 +12,7 @@ defineProps<{
     category?: string
     authors?: string[]
     resolvedAuthors?: UserProps[]
+    previewType?: string
     previewLabel?: string
     previewDate?: string
   }[]
@@ -40,8 +41,9 @@ function formatPreviewDate(date: string) {
       :ui="{ title: 'type-editorial line-clamp-2', description: 'line-clamp-3' }"
     >
       <template v-if="showReadingTime && (article.previewLabel || article.category || article.date || article.readingMinutes)" #badge>
-        <span class="inline-flex min-w-0 items-baseline gap-x-1.5 text-muted">
+        <span class="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-muted">
           <span v-if="article.previewLabel || article.category" class="text-sm">{{ article.previewLabel || (article.category && (config.categories?.[article.category]?.label || article.category)) }}</span>
+          <span v-if="article.previewType" class="text-xs">{{ article.previewType }}</span>
           <span v-if="(article.previewLabel || article.category) && (article.date || article.readingMinutes)" aria-hidden="true" class="text-xs">·</span>
           <ArticlePreviewMeta :has-date="!!article.date" :reading-minutes="article.readingMinutes" class="text-xs">
             <time v-if="article.date" :datetime="article.date">
