@@ -19,6 +19,8 @@
 - Schreibe selbst verfasste Passagen so, wie ein Vereinsmitglied sie natürlich formulieren würde. Vermeide KI-typische Floskeln, formelhafte Übergänge und übermäßig polierte Satzmuster.
 - Häufe Doppelpunkte, Gedankenstriche, Klammern, Aufzählungen und rhetorische Satzfragmente nicht. Nutze sie nur, wenn sie im jeweiligen Satz natürlich wirken.
 
+- Verwende Fettdruck sparsam und nur, wenn er beim Überfliegen hilft. Bei reiner Korrektur bleiben vorhandene Hervorhebungen unverändert.
+
 ## Typografie und Schreibweisen
 
 - Schreibe Uhrzeiten als `10 Uhr`.
