@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { dirname, extname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse as parseYaml } from 'yaml'
+import { archiveSourceSchema } from './historical-archive.ts'
 
 const projectDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const contentDir = resolve(projectDir, 'content')
@@ -109,6 +110,14 @@ const files = await findContentFiles()
 
 for (const file of files) {
   const contentPath = relative(contentDir, file).replace(/\\/g, '/')
+  if (/^archiv\/quellen\/[^/]+\.md$/.test(contentPath)) {
+    const document = parseContentFile(file, await readFile(file, 'utf8')) || {}
+    const archive = archiveSourceSchema.safeParse(document)
+    if (!archive.success) {
+      errors.push(...archive.error.issues.map(issue => `${contentPath}: ${issue.path.join('.')}: ${issue.message}.`))
+    }
+    continue
+  }
   const collectionName = resolveCollection(contentPath)
 
   if (!collectionName) {

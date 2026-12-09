@@ -5,8 +5,10 @@ import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
 import { teamOrderKey } from './app/utils/compareTeamStems'
 import { archiveEnabled, archiveRoutes } from './scripts/historical-archive'
 import { assertReviewWorker, isolatedReview, reviewWorkerName } from './scripts/review-build'
+import { assertStagingWorker, readStagingConfig } from './scripts/staging-build'
 import { readTeamLeagueSources } from './scripts/team-league-sources'
 
+const staging = readStagingConfig(process.env)
 const productionBuild = process.env.WORKERS_CI === '1' && process.env.WORKERS_CI_BRANCH === 'main'
 
 function requireBindingId(variable: string, format: RegExp) {
@@ -32,10 +34,12 @@ const runtimeReplacements: Record<string, string> = isolatedReview
       'cloudflareEnv?.NUXT_OG_IMAGE_SECRET': 'undefined',
       'c.ogImage?.secret': 'undefined',
     }
-  : {
-      'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
-      'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
-    }
+  : staging
+    ? {}
+    : {
+        'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
+        'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
+      }
 
 const nitro = {
   minify: true,
@@ -54,7 +58,7 @@ const nitro = {
   cloudflare: {
     deployConfig: true,
     nodeCompat: true,
-    wrangler: isolatedReview
+    wrangler: staging?.wrangler ?? (isolatedReview
       ? { name: reviewWorkerName }
       : {
           ...(productionBuild && { name: 'schachfreunde-biberach-de' }),
@@ -70,7 +74,7 @@ const nitro = {
               id: requireBindingId('SFB_PRODUCTION_KV_NAMESPACE_ID', /^[\da-f]{32}$/i),
             }),
           }],
-        },
+        }),
   },
   virtual: {
     '#team-league-sources': async () => {
@@ -114,11 +118,14 @@ export default defineNuxtConfig({
       ],
     },
   },
-  appConfig: { isolatedReview, archiveEnabled },
+  ...(staging ? { site: { url: staging.origin, indexable: false } } : {}),
+  appConfig: { isolatedReview, staging: Boolean(staging), archiveEnabled },
   routeRules: {
+    ...(staging ? { '/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } } } : {}),
     ...(archiveEnabled && {
-      [archiveRoutes.index]: { prerender: true, robots: false, headers: { 'x-robots-tag': 'noindex, nofollow' } },
-      [`${archiveRoutes.index}/**`]: { robots: false, headers: { 'x-robots-tag': 'noindex, nofollow' } },
+      [archiveRoutes.index]: { prerender: true, robots: false },
+      [`${archiveRoutes.sources}/**`]: { prerender: false, robots: false },
+      [`${archiveRoutes.reports}/**`]: { prerender: false, robots: false },
     }),
     '/': { prerender: true },
     '/blog/rss.xml': { prerender: true },
@@ -136,6 +143,12 @@ export default defineNuxtConfig({
 
   hooks: {
     'nitro:build:before': (nitro) => {
+      if (staging) {
+        if (nitro.options.preset !== 'cloudflare-module') {
+          throw new Error('Staging requires the Cloudflare Worker preset')
+        }
+        nitro.hooks.hook('compiled', () => assertStagingWorker(staging, nitro.options.output.serverDir))
+      }
       if (isolatedReview) {
         if (nitro.options.preset !== 'cloudflare-module') {
           throw new Error('The isolated review requires the Cloudflare Worker preset')
@@ -248,6 +261,7 @@ export default defineNuxtConfig({
     runtimeCacheStorage: 'cache',
     security: {
       ...(isolatedReview ? { secret: false } : {}),
+      ...(staging ? { secret: staging.signingKey, strict: true } : {}),
       maxDimension: 1350,
       maxDpr: 1,
       renderTimeout: 10_000,
@@ -305,7 +319,7 @@ export default defineNuxtConfig({
     exclude: [archiveRoutes.index, `${archiveRoutes.index}/**`],
   },
 
-  studio: isolatedReview
+  studio: isolatedReview || staging
     ? false
     : {
         repository: {

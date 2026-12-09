@@ -13,7 +13,7 @@ const reports = new Set([
   'bw-mannschaftsfinale-u16',
   'ergebnisse-8-biberach-jugend-pokalturnier',
   'ergebnisse-9-biber-jugend-cup',
-  'lizenzverlangerung-in-ruit',
+  'lizenzverlängerung-in-ruit',
   '9-biber-jugend-cup-dank-und-ausblick',
   'biberach-holt-meistertitel',
   'jugendopen-untergrombach-2019',
@@ -33,11 +33,10 @@ const reports = new Set([
 
 export const archiveRoutes = { index: '/blog/archiv', sources: '/blog/archiv/quellen', reports: '/blog/archiv/berichte' }
 export function isArchiveBuild(target: string | undefined, branch: string | undefined) {
-  return target === 'staging' && branch !== 'main'
+  return target === 'staging' && !branch
 }
 
-export const archiveEnabled = isArchiveBuild(process.env.SFB_BUILD_TARGET, process.env.WORKERS_CI_BRANCH)
-const disabled = { include: 'archiv/**/*.md', exclude: ['**/*'] }
+export const archiveEnabled = !process.env.WORKERS_CI && isArchiveBuild(process.env.SFB_BUILD_TARGET, process.env.WORKERS_CI_BRANCH)
 
 export const archiveSourceSchema = z.object({
   title: z.string().trim().min(1),
@@ -45,18 +44,27 @@ export const archiveSourceSchema = z.object({
   date: z.string().regex(/^\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/),
   sourceTitle: z.string().trim().min(1),
   sourceUrl: z.url().refine((value) => {
-    const url = new URL(value)
-    return url.protocol === 'https:' && !url.hash && !url.username && !url.password
+    const url = URL.parse(value)
+    return url?.protocol === 'https:' && !url.hash && !url.username && !url.password
   }),
-  sourcePage: z.number().int().positive(),
+  sourcePage: z.number().int().positive().optional(),
+  sourceEndPage: z.number().int().positive().optional(),
+  topics: z.array(z.string().trim().min(1)).optional(),
   author: z.string().trim().min(1).optional(),
   category: z.string().trim().min(1).optional(),
+}).superRefine((entry, context) => {
+  if (/\.pdf$/i.test(URL.parse(entry.sourceUrl)?.pathname ?? '') && !entry.sourcePage) {
+    context.addIssue({ code: 'custom', path: ['sourcePage'], message: 'A PDF requires an opening page' })
+  }
+  if (entry.sourceEndPage && (!entry.sourcePage || entry.sourceEndPage < entry.sourcePage)) {
+    context.addIssue({ code: 'custom', path: ['sourceEndPage'], message: 'The final page cannot precede the opening page' })
+  }
 })
 
 export function archiveCollectionSource(kind: 'sources' | 'reports') {
   const prefix = archiveRoutes[kind]
   if (!archiveEnabled) {
-    return { ...disabled, prefix }
+    throw new Error('Archive collections can only be loaded by staging')
   }
   if (kind === 'sources') {
     return { include: 'archiv/quellen/**/*.md', prefix }

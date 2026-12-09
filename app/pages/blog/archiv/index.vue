@@ -6,17 +6,14 @@ useSeoMeta({ title: 'Historisches Archiv', robots: 'noindex, nofollow' })
 
 const { data: entries } = await useAsyncData('historical-archive:list', async () => {
   const [sources, reports] = await Promise.all([
-    queryCollection('archiveSource').select('path', 'title', 'description', 'date', 'category', 'author', 'sourceTitle').all(),
-    queryCollection('archiveReport').select('path', 'title', 'description', 'date', 'category').all(),
+    queryArchiveCollection('archiveSource').select('path', 'title', 'description', 'date', 'category', 'author', 'sourceTitle', 'topics').all(),
+    queryArchiveCollection('archiveReport').select('path', 'title', 'description', 'date', 'category').all(),
   ])
   return [
     ...sources.map(item => ({ ...item, kind: 'quellen' as const })),
     ...reports.map(item => ({ ...item, kind: 'berichte' as const })),
   ] satisfies ArchiveItem[]
 })
-if (import.meta.prerender) {
-  prerenderRoutes((entries.value ?? []).map(item => item.path))
-}
 
 const year = ref('')
 const kind = ref('')

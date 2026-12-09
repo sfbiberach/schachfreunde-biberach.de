@@ -1,0 +1,272 @@
+import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
+import { readdir, readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import process from 'node:process'
+import { load } from 'cheerio'
+import { chromium } from 'playwright'
+
+const origin = 'https://schachfreunde-biberach-de-staging.sf-hnbiberach.workers.dev'
+const server = resolve('.output/server')
+const config = JSON.parse(await readFile(resolve(server, 'wrangler.json'), 'utf8'))
+assert.equal(config.name, 'schachfreunde-biberach-de-staging')
+assert.equal(config.workers_dev, true)
+assert.equal(config.assets.run_worker_first, true)
+assert.equal(config.main, 'staging-entry.mjs')
+assert.equal(config.preview_urls, false)
+assert.equal(config.routes, undefined)
+
+const require = createRequire(import.meta.url)
+const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve('wrangler/package.json'))('miniflare')
+const group = await readFile('tests/fixtures/nuliga-group.html', 'utf8')
+const team = await readFile('tests/fixtures/nuliga-team.html', 'utf8')
+const groupWithClubTeams = group.replace(/^.+SF HN-Biberach 1.+$/m, row =>
+  [1, 2, 3, 4].map(n => row.replace('teamtable=101', `teamtable=${100 + n}`).replace('SF HN-Biberach 1', `SF HN-Biberach ${n}`)).join('\n'))
+const calendar = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'PRODID:-//SFB//Staging smoke test//DE',
+  'BEGIN:VEVENT',
+  'UID:staging-agenda-fixture',
+  `DTSTART;VALUE=DATE:${new Date(Date.now() + 86400000).toISOString().slice(0, 10).replaceAll('-', '')}`,
+  'SUMMARY:Lokaler Testtermin',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n')
+let calendarReads = 0
+let leagueReads = 0
+const worker = new Miniflare(convertV4MiniflareOptions({
+  name: config.name,
+  cf: false,
+  port: 0,
+  modulesRoot: server,
+  modules: [config.main, ...(await readdir(server, { recursive: true }))
+    .filter(file => file !== config.main && /\.(?:mjs|js|wasm)$/.test(file))]
+    .map(path => ({ path: resolve(server, path), type: path.endsWith('.wasm') ? 'CompiledWasm' : 'ESModule' })),
+  compatibilityDate: config.compatibility_date,
+  compatibilityFlags: config.compatibility_flags,
+  assets: {
+    binding: 'ASSETS',
+    directory: resolve(server, config.assets.directory),
+    routerConfig: { has_user_worker: true, invoke_user_worker_ahead_of_assets: true },
+  },
+  d1Databases: { DB: 'local-staging-db' },
+  kvNamespaces: { NULIGA_CACHE: 'local-staging-kv' },
+  outboundService(request) {
+    const url = new URL(request.url)
+    if (url.hostname === 'calendar.google.com') {
+      calendarReads++
+      return new Response(calendar, { headers: { 'content-type': 'text/calendar' } })
+    }
+    if (url.hostname !== 'svw-schach.liga.nu') {
+      return new Response(null, { status: 503 })
+    }
+    leagueReads++
+    const fixture = url.pathname.endsWith('/groupPage')
+      ? groupWithClubTeams
+      : team.replaceAll('SF HN-Biberach 1', `SF HN-Biberach ${Number(url.searchParams.get('teamtable')) - 100}`)
+    return new Response(fixture.replaceAll('group=4211', `group=${url.searchParams.get('group')}`), {
+      headers: { 'content-type': 'text/html' },
+    })
+  },
+}))
+const request = (path, init) => worker.dispatchFetch(`${origin}${path}`, { redirect: 'manual', ...init })
+
+try {
+  for (const host of ['www.schachfreunde-biberach.de', 'old-schachfreunde-biberach-de-staging.sf-hnbiberach.workers.dev']) {
+    for (const path of ['/', '/favicon.ico', '/api/club-pulse']) {
+      const rejected = await worker.dispatchFetch(`https://${host}${path}`)
+      assert.equal(rejected.status, 404, `${host}${path}`)
+      assert.equal(rejected.headers.get('x-robots-tag'), 'noindex, nofollow')
+    }
+  }
+  assert.equal(leagueReads, 0)
+  const staticAsset = await request('/pwa-64x64.png')
+  assert.equal(staticAsset.status, 200)
+  assert.equal(staticAsset.headers.get('x-robots-tag'), 'noindex, nofollow')
+  console.log('PASS only the stable staging host serves HTML, assets and APIs; noindex on static assets')
+  const db = await worker.getD1Database('DB')
+  assert.equal((await db.prepare('SELECT name FROM sqlite_master WHERE name LIKE \'_content_%\'').all()).results.length, 0)
+  const pulse = await request('/api/club-pulse')
+  assert.equal(pulse.status, 200, (await pulse.clone().text()).slice(0, 220))
+  assert.equal((await pulse.json()).availableTeams, 6)
+  assert((await db.prepare('SELECT count(*) AS total FROM _content_team').first()).total >= 6)
+  const kv = await worker.getKVNamespace('NULIGA_CACHE')
+  assert((await kv.list()).keys.length > 0)
+  const reads = leagueReads
+  assert(reads > 0)
+  assert.equal((await request('/api/club-pulse')).status, 200)
+  assert.equal(leagueReads, reads)
+
+  const home = await request('/')
+  assert.equal(home.status, 200)
+  assert.match(home.headers.get('x-robots-tag') || '', /noindex/i)
+  const html = load(await home.text())
+  assert.match(html('meta[name="robots"]').attr('content') || '', /noindex/i)
+  assert.equal(new URL(html('link[rel="canonical"]').attr('href')).origin, origin)
+  assert.match((await request('/api/club-pulse')).headers.get('x-robots-tag') || '', /noindex/i)
+  assert.equal((await request('/__nuxt_studio/auth/session')).status, 404)
+  assert.equal((await request('/__nuxt_studio/auth/github')).status, 404)
+  assert.equal((await request('/api/calendar-preview', { method: 'POST', headers: { origin: 'https://other.example' } })).status, 404)
+  assert.equal(calendarReads, 0)
+  const agenda = await request('/api/calendar-preview', { method: 'POST', headers: { origin } })
+  assert.equal(agenda.status, 200)
+  assert.equal((await agenda.json()).events[0].title, 'Lokaler Testtermin')
+  assert.equal(calendarReads, 1)
+  const signingKey = process.env.SFB_STAGING_OG_IMAGE_SECRET
+  assert(signingKey, 'Reuse the same disposable signing key supplied to the local staging build')
+  const [sample] = JSON.parse(await readFile('docs/legacy-team-og-assets.json', 'utf8'))
+  const ogRuntime = new URL('./runtime/shared/urlEncoding.js', import.meta.resolve('nuxt-og-image'))
+  const { buildOgImageUrl, parseOgImageUrl } = await import(ogRuntime.href)
+  const fixture = parseOgImageUrl(sample.path)
+  const signed = buildOgImageUrl(fixture.options, fixture.extension, false, undefined, signingKey).url
+  const foreignKey = buildOgImageUrl(fixture.options, fixture.extension, false, undefined, `${signingKey}-different`).url
+  const image = await request(signed)
+  assert.equal(image.status, 200)
+  assert.match(image.headers.get('content-type') || '', /^image\/png/)
+  await image.arrayBuffer()
+  assert.equal((await request(foreignKey)).status, 403)
+  console.log('PASS staging-signed PNG, different key rejected')
+  console.log('PASS empty local D1 bootstrapped snapshot; six league fixtures, isolated KV reuse, noindex, Studio disabled, same-origin calendar')
+
+  const archiveIndex = await request('/blog/archiv')
+  assert.equal(archiveIndex.status, 200)
+  assert.equal(archiveIndex.headers.get('x-robots-tag'), 'noindex, nofollow')
+  const archiveReport = await request('/blog/archiv/berichte/ergebnisse-7-biber-jugend-cup')
+  assert.equal(archiveReport.status, 200)
+  assert.match(await archiveReport.text(), /Altersklasse U8/)
+  assert.equal((await request('/blog/archiv/berichte/erwachsenen-schachkurs-am-27-10')).status, 404)
+  assert.equal((await request('/blog/article/ergebnisse-7-biber-jugend-cup')).status, 404)
+  let archiveReports = []
+  if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
+    const pdf = await request('/blog/archiv/quellen/ausgabe-2011-04-11')
+    assert.equal(pdf.status, 200)
+    assert.match(await pdf.text(), /2011\.pdf#page=26/)
+    const web = await request('/blog/archiv/quellen/unterlaender-schachtage-2022')
+    assert.equal(web.status, 200)
+    assert.match(await web.text(), /https:\/\/www\.unterlaender-schachtage\.de\/aktuelles\//)
+    const sourceCount = await db.prepare('SELECT count(*) AS total FROM _content_archiveSource').first()
+    const reportCount = await db.prepare('SELECT count(*) AS total FROM _content_archiveReport').first()
+    assert.equal(sourceCount.total, 579)
+    assert.equal(reportCount.total, 25)
+    const { results: archiveSources } = await db.prepare('SELECT path, title, date FROM _content_archiveSource ORDER BY path').all()
+    archiveReports = (await db.prepare('SELECT path, title, date FROM _content_archiveReport ORDER BY path').all()).results
+    const routes = [...archiveSources, ...archiveReports]
+    for (let index = 0; index < routes.length; index += 6) {
+      await Promise.all(routes.slice(index, index + 6).map(async (item) => {
+        const response = await request(item.path)
+        assert.equal(response.status, 200, item.path)
+        assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow', item.path)
+        const $ = load(await response.text())
+        assert.equal($('h1').first().text().trim(), item.title, item.path)
+        assert.equal($('time').first().attr('datetime'), item.date, item.path)
+      }))
+    }
+    console.log(`PASS ${routes.length} archive routes, actual title, publication date, and noindex`)
+  }
+  for (const path of ['/sitemap.xml', '/api/search.json', '/blog/rss.xml']) {
+    assert(!((await (await request(path)).text()).includes('/blog/archiv')), `Archive exposed through ${path}`)
+  }
+
+  const browser = await chromium.launch({
+    executablePath: process.env.SFB_TEST_CHROMIUM || undefined,
+    args: ['--no-sandbox'],
+  })
+  try {
+    for (const width of [390, 1440]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } })
+      await page.route('**/*', async (route) => {
+        const url = new URL(route.request().url())
+        if (url.origin !== origin) {
+          return route.fulfill({ status: 200, contentType: 'text/html', body: '' })
+        }
+        const res = await request(url.pathname + url.search, {
+          method: route.request().method(),
+          headers: route.request().headers(),
+          body: route.request().postDataBuffer() || undefined,
+        })
+        const headers = Object.fromEntries(res.headers)
+        delete headers['content-encoding']
+        delete headers['content-length']
+        await route.fulfill({ status: res.status, headers, body: Buffer.from(await res.arrayBuffer()) })
+      })
+      try {
+        assert.equal((await page.goto(`${origin}/#training`)).status(), 200)
+        await page.getByText('Lokaler Testtermin', { exact: true }).waitFor()
+        assert.equal(await page.locator('iframe[src^="https://calendar.google.com/calendar/embed"]').count(), 0)
+        assert.equal(calendarReads, 1)
+        assert.equal(await page.getByRole('button', { name: 'Nuxt Studio öffnen' }).count(), 0)
+        await page.getByRole('link', { name: 'Aktuelles', exact: true }).first().click()
+        await page.waitForURL(`${origin}/blog`)
+        await page.getByRole('heading', { name: 'Blog', exact: true }).waitFor()
+        const archive = page.getByRole('link', { name: 'Historisches Archiv', exact: true })
+        await archive.waitFor()
+        {
+          await archive.click()
+          await page.getByRole('heading', { name: 'Historisches Archiv', exact: true }).waitFor()
+          await page.getByRole('navigation', { name: 'Archivseiten' }).waitFor()
+          const search = page.getByRole('searchbox', { name: 'Archiv durchsuchen' })
+          await search.fill('7. Biber-Jugend-Cup 2017')
+          await page.getByText('1 Eintrag', { exact: true }).waitFor()
+          await page.getByRole('link', { name: '7. Biber-Jugend-Cup 2017: Ergebnisse' }).click()
+          await page.getByRole('heading', { level: 1, name: '7. Biber-Jugend-Cup 2017: Ergebnisse' }).waitFor()
+          await page.getByRole('heading', { name: 'Altersklasse U8' }).waitFor()
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+          await page.getByRole('link', { name: 'Zum historischen Archiv' }).click()
+          if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
+            await search.fill('Der erste Biber-Jugend-Cup')
+            await page.getByRole('link', { name: 'Der erste Biber-Jugend-Cup', exact: true }).click()
+            await page.getByRole('heading', { level: 1, name: 'Der erste Biber-Jugend-Cup' }).waitFor()
+            assert.match(await page.getByRole('link', { name: /PDF öffnen/ }).getAttribute('href'), /2011\.pdf#page=26$/)
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+          }
+          if (process.env.SFB_TEST_ARCHIVE_SOURCE === '1') {
+            await search.fill('SYNTHETISCHER ARCHIVTEST')
+            await page.getByRole('link', { name: 'SYNTHETISCHER ARCHIVTEST' }).click()
+            await page.getByRole('heading', { level: 1, name: 'SYNTHETISCHER ARCHIVTEST' }).waitFor()
+            assert.equal(await page.getByRole('link', { name: /PDF öffnen/ }).getAttribute('href'), 'https://example.invalid/synthetic-mock.pdf#page=12')
+            await page.getByText('Autorenschaft nicht belegt').waitFor()
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+          }
+          console.log(`PASS browser ${width}px: archive search, detail, Markdown and local source citation`)
+        }
+
+        assert.equal((await page.goto(`${origin}/kontakt`)).status(), 200)
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+        console.log(`PASS browser ${width}px: /#training, calendar agenda, /blog navigation, /kontakt`)
+        if (width === 390 && archiveReports.length) {
+          const imageFailures = []
+          for (const item of archiveReports) {
+            assert.equal((await page.goto(new URL(item.path, origin).href)).status(), 200, item.path)
+            await page.getByRole('heading', { level: 1, name: item.title }).waitFor()
+            assert(await page.locator('.blog-reading-body').textContent(), item.path)
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, item.path)
+            const images = page.locator('.blog-reading-body img')
+            for (const image of await images.all()) {
+              await image.scrollIntoViewIfNeeded()
+              const broken = await image.evaluate((img) => {
+                const shown = img.currentSrc || img.src
+                return shown && new URL(shown).origin === location.origin && img.complete && !img.naturalWidth ? shown : ''
+              })
+              if (broken) {
+                imageFailures.push(`${item.path}: ${broken}`)
+              }
+            }
+          }
+          assert.deepEqual(imageFailures, [], 'Broken same-origin embedded archive images')
+          console.log(`PASS 390px mobile layout and same-origin images on ${archiveReports.length} native archived reports`)
+        }
+      }
+      finally {
+        await page.close()
+      }
+    }
+  }
+  finally {
+    await browser.close()
+  }
+}
+finally {
+  await worker.dispose()
+}

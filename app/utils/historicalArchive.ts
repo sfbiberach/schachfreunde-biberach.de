@@ -1,3 +1,5 @@
+import type { CollectionQueryBuilder, Collections, PageCollectionItemBase } from '@nuxt/content'
+
 export type ArchiveKind = 'quellen' | 'berichte'
 
 export interface ArchiveItem {
@@ -9,6 +11,27 @@ export interface ArchiveItem {
   category?: string | null
   author?: string | null
   sourceTitle?: string | null
+  topics?: string[] | null
+}
+
+interface ArchiveCollectionRows {
+  archiveSource: PageCollectionItemBase & Pick<ArchiveItem, 'date' | 'author' | 'category' | 'topics'> & {
+    sourceTitle: string
+    sourceUrl: string
+    sourcePage?: number
+    sourceEndPage?: number
+  }
+  archiveReport: Omit<Collections['article'], 'date'> & { date: string }
+}
+
+// Nuxt intentionally generates no archive collection types for production.
+// Keep the staging-only types at the boundary, and never query outside staging.
+export function queryArchiveCollection<K extends keyof ArchiveCollectionRows>(collection: K) {
+  if (!useAppConfig().archiveEnabled) {
+    throw createError({ statusCode: 404, statusMessage: 'Archiv nicht verfügbar' })
+  }
+  const query = queryCollection as unknown as (name: K) => CollectionQueryBuilder<ArchiveCollectionRows[K]>
+  return query(collection)
 }
 
 const longDate = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'UTC' })
@@ -23,8 +46,8 @@ export function formatArchiveDate(value: string) {
   return date.length === 7 ? monthDate.format(new Date(date)) : longDate.format(new Date(date))
 }
 
-export function archiveSourceLink(url: string, page: number) {
-  return `${url}#page=${page}`
+export function archiveSourceLink(url: string, page?: number) {
+  return page ? `${url}#page=${page}` : url
 }
 
 export function filterArchive(items: ArchiveItem[], { year = '', kind = '', search = '', page = 1 }: {
@@ -35,7 +58,7 @@ export function filterArchive(items: ArchiveItem[], { year = '', kind = '', sear
 } = {}) {
   const words = search.toLocaleLowerCase('de-DE').trim().split(/\s+/).filter(Boolean)
   const filtered = items.filter((item) => {
-    const searchable = [item.title, item.description, item.sourceTitle, item.category, item.author].filter(Boolean).join(' ').toLocaleLowerCase('de-DE')
+    const searchable = [item.title, item.description, item.sourceTitle, item.category, item.author, ...(item.topics ?? [])].filter(Boolean).join(' ').toLocaleLowerCase('de-DE')
     return (!year || item.date.startsWith(year)) && (!kind || item.kind === kind) && words.every(word => searchable.includes(word))
   }).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path))
   const currentPage = Math.min(Math.max(1, Math.trunc(page) || 1), Math.ceil(filtered.length / pageSize) || 1)

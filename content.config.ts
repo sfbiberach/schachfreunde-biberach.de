@@ -113,7 +113,7 @@ export default defineContentConfig({
 
     article: defineCollection({
       type: 'page',
-      source: reviewContentSource('blog/article', archiveEnabled || undefined),
+      source: reviewContentSource('blog/article'),
       schema: collectionSchemas.article.extend({
         markdownSource: z.string().optional(),
         readingMinutes: property(z.number().int().positive()).editor({ hidden: true }).optional(),
@@ -132,16 +132,18 @@ export default defineContentConfig({
       indexes: articleCollectionIndexes,
     }),
 
-    archiveSource: defineCollection({
-      type: 'page',
-      source: archiveCollectionSource('sources'),
-      schema: archiveSourceSchema,
-    }),
+    ...(archiveEnabled && {
+      archiveSource: defineCollection({
+        type: 'page',
+        source: archiveCollectionSource('sources'),
+        schema: archiveSourceSchema,
+      }),
 
-    archiveReport: defineCollection({
-      type: 'page',
-      source: archiveCollectionSource('reports'),
-      schema: collectionSchemas.article,
+      archiveReport: defineCollection({
+        type: 'page',
+        source: archiveCollectionSource('reports'),
+        schema: collectionSchemas.article.extend({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+      }),
     }),
 
     team: defineCollection({

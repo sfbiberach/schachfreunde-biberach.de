@@ -1,0 +1,105 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { assertStagingWorker, readStagingConfig } from '../scripts/staging-build'
+
+const valid = {
+  SFB_BUILD_TARGET: 'staging',
+  SFB_STAGING_D1_DATABASE_ID: '12345678-1234-4234-8234-123456789abc',
+  SFB_STAGING_KV_NAMESPACE_ID: '0123456789abcdef0123456789abcdef',
+  SFB_PRODUCTION_D1_DATABASE_ID: '87654321-4321-4321-8321-cba987654321',
+  SFB_PRODUCTION_KV_NAMESPACE_ID: 'fedcba9876543210fedcba9876543210',
+  SFB_STAGING_OG_IMAGE_SECRET: 'synthetic-only-not-a-real-signing-key-12345678',
+}
+
+describe('staging build target', () => {
+  it('keeps existing build modes unchanged', () => {
+    expect(readStagingConfig({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' })).toBeUndefined()
+    expect(readStagingConfig({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'codex/schach-ui-integration' })).toBeUndefined()
+  })
+
+  it('selects only the stable Worker URL with no Version URLs', () => {
+    const config = readStagingConfig(valid)
+    expect(config?.wrangler).toEqual({
+      name: 'schachfreunde-biberach-de-staging',
+      workers_dev: true,
+      preview_urls: false,
+      assets: { binding: 'ASSETS', directory: '../public', run_worker_first: true },
+      d1_databases: [{ binding: 'DB', database_id: valid.SFB_STAGING_D1_DATABASE_ID }],
+      kv_namespaces: [{ binding: 'NULIGA_CACHE', id: valid.SFB_STAGING_KV_NAMESPACE_ID }],
+    })
+  })
+
+  it.each([
+    { SFB_BUILD_TARGET: 'stage' },
+    { WORKERS_CI: '1' },
+    { WORKERS_CI_BRANCH: 'main' },
+    { WORKERS_CI_BRANCH: 'codex/schach-ui-integration' },
+    { NUXT_SITE_URL: 'https://www.schachfreunde-biberach.de' },
+    { STUDIO_GITHUB_CLIENT_ID: 'placeholder' },
+    { NUXT_STUDIO_GITHUB_CLIENT_SECRET: 'placeholder' },
+    { NUXT_OG_IMAGE_SECRET: 'placeholder' },
+    { SFB_STAGING_OG_IMAGE_SECRET: '' },
+    { SFB_STAGING_D1_DATABASE_ID: '' },
+    { SFB_STAGING_KV_NAMESPACE_ID: '00000000000000000000000000000000' },
+    { SFB_PRODUCTION_D1_DATABASE_ID: 'not-a-uuid' },
+    { SFB_PRODUCTION_KV_NAMESPACE_ID: '' },
+    { SFB_STAGING_D1_DATABASE_ID: valid.SFB_PRODUCTION_D1_DATABASE_ID },
+    { SFB_STAGING_KV_NAMESPACE_ID: valid.SFB_PRODUCTION_KV_NAMESPACE_ID },
+  ])('rejects unsafe or incomplete configuration %o', (override) => {
+    expect(() => readStagingConfig({ ...valid, ...override })).toThrow()
+  })
+})
+
+describe('generated staging manifest', () => {
+  const staging = readStagingConfig(valid)!
+  const expected = { ...staging.wrangler, main: 'index.mjs' }
+
+  async function withManifest(manifest: object, check: (serverDir: string, manifestPath: string) => Promise<void>) {
+    const root = await mkdtemp(join(tmpdir(), 'sfb-manifest-'))
+    const serverDir = join(root, 'server')
+    const manifestPath = join(serverDir, 'wrangler.json')
+    try {
+      await Promise.all([mkdir(serverDir), mkdir(join(root, 'public'))])
+      await writeFile(manifestPath, JSON.stringify(manifest))
+      await check(serverDir, manifestPath)
+    }
+    finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  }
+
+  it.each(['../public', '..\\public'])('accepts the generated asset directory %s', async (directory) => {
+    const assets = { ...expected.assets, directory }
+    await withManifest({ ...expected, assets }, async (serverDir, manifestPath) => {
+      await assertStagingWorker(staging, serverDir)
+      expect(JSON.parse(await readFile(manifestPath, 'utf8'))).toEqual({
+        ...expected,
+        assets,
+        main: 'staging-entry.mjs',
+      })
+    })
+  })
+
+  it.each([
+    { directory: '../other' },
+    { directory: '..\\private' },
+    { directory: '../public/../public' },
+    { directory: '/public' },
+    { directory: null },
+    { html_handling: 'none' },
+    { binding: 'OTHER_ASSETS' },
+    { run_worker_first: false },
+  ])('rejects unexpected asset configuration %o', async (override) => {
+    await withManifest({ ...expected, assets: { ...expected.assets, ...override } }, async (serverDir) => {
+      await expect(assertStagingWorker(staging, serverDir)).rejects.toThrow('Unexpected staging manifest field: assets')
+    })
+  })
+
+  it('still rejects the production Worker name', async () => {
+    await withManifest({ ...expected, name: 'schachfreunde-biberach-de' }, async (serverDir) => {
+      await expect(assertStagingWorker(staging, serverDir)).rejects.toThrow('Unexpected staging manifest field: name')
+    })
+  })
+})

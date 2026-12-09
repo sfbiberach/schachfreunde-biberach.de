@@ -14,7 +14,7 @@ const source = {
 describe('historical archive', () => {
   it('only activates for an explicitly selected non-production staging build', () => {
     expect(isArchiveBuild('staging', undefined)).toBe(true)
-    expect(isArchiveBuild('staging', 'codex/schach-staging')).toBe(true)
+    expect(isArchiveBuild('staging', 'codex/schach-staging')).toBe(false)
     expect(isArchiveBuild('staging', 'main')).toBe(false)
     expect(isArchiveBuild('production', 'codex/schach-staging')).toBe(false)
     expect(isArchiveBuild(undefined, 'codex/schach-staging')).toBe(false)
@@ -32,12 +32,19 @@ describe('historical archive', () => {
     expect(archiveSourceSchema.safeParse({ ...source, sourceUrl: 'https://example.invalid/test.pdf#page=9' }).success).toBe(false)
     expect(archiveSourceSchema.safeParse({ ...source, sourceUrl: 'http://example.invalid/test.pdf' }).success).toBe(false)
     expect(archiveSourceSchema.safeParse({ ...source, sourcePage: 0 }).success).toBe(false)
+    expect(archiveSourceSchema.safeParse({ ...source, sourcePage: undefined }).success).toBe(false)
+    expect(archiveSourceSchema.safeParse({ ...source, sourceEndPage: 11 }).success).toBe(false)
+    expect(archiveSourceSchema.safeParse({ ...source, sourceEndPage: 14 }).success).toBe(true)
+    const htmlSource = 'https://example.invalid/synthetic-mock.html'
+    expect(archiveSourceSchema.safeParse({ ...source, sourceUrl: htmlSource, sourcePage: undefined }).success).toBe(true)
+    expect(archiveSourceLink(htmlSource)).toBe(htmlSource)
   })
 
   it('searches and filters the whole archive before paginating, with a stable chronological order', () => {
     const catalogue = Array.from({ length: 15 }, (_, index) => ({
       ...source,
       title: `Test ${index}`,
+      topics: index === 14 ? ['Schnellschach'] : [],
       path: `/blog/archiv/quellen/${String(index).padStart(2, '0')}`,
       date: index === 14 ? '1901' : source.date,
       kind: 'quellen' as const,
@@ -45,6 +52,7 @@ describe('historical archive', () => {
     expect(filterArchive(catalogue).entries[0]?.date).toBe('1901')
     expect(filterArchive(catalogue, { page: 2 }).entries).toHaveLength(3)
     expect(filterArchive(catalogue, { search: 'test 14', year: '1901', kind: 'quellen', page: 100 }).entries[0]?.title).toBe('Test 14')
+    expect(filterArchive(catalogue, { search: 'schnellschach' }).total).toBe(1)
     expect(filterArchive(catalogue, { kind: 'berichte' }).total).toBe(0)
   })
 })
