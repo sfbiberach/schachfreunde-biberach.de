@@ -6,7 +6,7 @@ if (appConfig.archiveEnabled && !appConfig.app.search.links?.some(link => link.t
       search: {
         links: [
           ...appConfig.app.search.links ?? [],
-          { label: 'Historisches Archiv', to: '/blog/archiv', icon: 'i-lucide-archive' },
+          { label: 'Archiv', to: '/blog/archiv', icon: 'i-lucide-archive' },
         ],
       },
     },

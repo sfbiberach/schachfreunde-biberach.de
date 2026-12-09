@@ -61,7 +61,7 @@ const neighbours = computed(() => entry.value && surround.value ? archiveArticle
 useSeoMeta({ title: () => entry.value?.item.title, robots: 'noindex, nofollow' })
 const breadcrumbs: BreadcrumbItem[] = [
   { label: 'Blog', to: '/blog', icon: 'i-lucide-newspaper' },
-  { label: 'Historisches Archiv', to: '/blog/archiv' },
+  { label: 'Archiv', to: '/blog/archiv' },
 ]
 </script>
 

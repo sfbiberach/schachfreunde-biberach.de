@@ -3,7 +3,7 @@ import type { ArchiveItem } from '~/utils/historicalArchive'
 import { archiveOriginLabel, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
-useSeoMeta({ title: 'Historisches Archiv', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Archiv', robots: 'noindex, nofollow' })
 const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
 
 const { data: entries } = await useAsyncData('historical-archive:list', async () => {
@@ -61,7 +61,7 @@ function resetFilters() {
 <template>
   <NuxtLayout>
     <UPageHero
-      title="Historisches Archiv"
+      title="Archiv"
       description="Ältere Vereinsberichte und Quellen zur Geschichte der Schachfreunde."
       :ui="overviewHero"
     />
