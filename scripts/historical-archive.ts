@@ -32,11 +32,13 @@ const reports = new Set([
 ])
 
 export const archiveRoutes = { index: '/blog/archiv', sources: '/blog/archiv/quellen', reports: '/blog/archiv/berichte' }
-export function isArchiveBuild(target: string | undefined, branch: string | undefined) {
-  return target === 'staging' && !branch
+export const stagingCiBranch = 'staging/archive'
+
+export function isArchiveBuild(target: string | undefined, branch: string | undefined, workersCi?: string) {
+  return target === 'staging' && (workersCi === '1' ? branch === stagingCiBranch : !workersCi && !branch)
 }
 
-export const archiveEnabled = !process.env.WORKERS_CI && isArchiveBuild(process.env.SFB_BUILD_TARGET, process.env.WORKERS_CI_BRANCH)
+export const archiveEnabled = isArchiveBuild(process.env.SFB_BUILD_TARGET, process.env.WORKERS_CI_BRANCH, process.env.WORKERS_CI)
 
 export const archiveSourceSchema = z.object({
   title: z.string().trim().min(1),

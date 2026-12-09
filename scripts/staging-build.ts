@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { isArchiveBuild } from './historical-archive'
 
 const stageOrigin = 'https://schachfreunde-biberach-de-staging.sf-hnbiberach.workers.dev'
 const stageWorker = 'schachfreunde-biberach-de-staging'
@@ -20,7 +21,7 @@ export function readStagingConfig(env: NodeJS.ProcessEnv) {
     return
   }
   assert.equal(env.SFB_BUILD_TARGET, 'staging', 'Unknown explicit SFB_BUILD_TARGET')
-  assert(!env.WORKERS_CI && !env.WORKERS_CI_BRANCH, 'Build staging separately from existing Workers Builds')
+  assert(isArchiveBuild(env.SFB_BUILD_TARGET, env.WORKERS_CI_BRANCH, env.WORKERS_CI), 'Staging build allowed only locally or on the dedicated staging branch')
   assert(!env.NUXT_SITE_URL || env.NUXT_SITE_URL === stageOrigin, 'Use the fixed staging origin')
   assert(!Object.keys(env).some(key =>
     (key === 'NUXT_OG_IMAGE_SECRET' || /^(?:NUXT_)?STUDIO_/.test(key)) && env[key],

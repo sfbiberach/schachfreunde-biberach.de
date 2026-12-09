@@ -13,6 +13,10 @@ const source = {
 
 describe('historical archive', () => {
   it('only activates for an explicitly selected non-production staging build', () => {
+    expect(isArchiveBuild('staging', 'staging/archive', '1')).toBe(true)
+    expect(isArchiveBuild('staging', 'staging/archive')).toBe(false)
+    expect(isArchiveBuild('staging', 'main', '1')).toBe(false)
+    expect(isArchiveBuild(undefined, 'staging/archive', '1')).toBe(false)
     expect(isArchiveBuild('staging', undefined)).toBe(true)
     expect(isArchiveBuild('staging', 'codex/schach-staging')).toBe(false)
     expect(isArchiveBuild('staging', 'main')).toBe(false)

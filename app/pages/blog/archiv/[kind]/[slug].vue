@@ -120,7 +120,7 @@ const toc = computed(() => {
 
       <ArticleRelatedNavigation
         title="Weitere Beiträge aus dem Archiv"
-        :to="{ path: '/blog/archiv', query: { art: 'artikel' } }"
+        to="/blog/archiv"
         :articles="neighbours"
       />
     </UContainer>

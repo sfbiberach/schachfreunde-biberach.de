@@ -18,8 +18,7 @@ const { data: entries } = await useAsyncData('historical-archive:list', async ()
 })
 
 const year = ref('all')
-const route = useRoute()
-const kind = ref(route.query.art === 'artikel' ? 'artikel' : 'all')
+const kind = ref('artikel')
 const search = ref('')
 const page = ref(1)
 watch([year, kind, search], () => {
@@ -47,11 +46,11 @@ const cards = computed(() => result.value.entries.map(item => ({
   previewType: item.kind === 'quellen' && !item.archiveArticle ? 'Quellenhinweis' : undefined,
   previewDate: formatArchiveDate(item.date),
 })))
-const hasFilters = computed(() => year.value !== 'all' || kind.value !== 'all' || !!search.value)
+const hasFilters = computed(() => year.value !== 'all' || kind.value !== 'artikel' || !!search.value)
 
 function resetFilters() {
   year.value = 'all'
-  kind.value = 'all'
+  kind.value = 'artikel'
   search.value = ''
 }
 </script>

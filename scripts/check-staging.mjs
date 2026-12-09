@@ -202,7 +202,7 @@ try {
         await page.getByRole('heading', { name: 'Blog', exact: true }).waitFor()
         const archive = page.getByRole('link', { name: 'Historisches Archiv', exact: true })
         assert.equal(await archive.count(), 0)
-        await page.getByRole('button', { name: 'Suche', exact: true }).click()
+        await page.getByRole('button', { name: /^(Such|Search)/i }).click()
         await archive.waitFor()
         {
           await archive.click()
@@ -224,6 +224,7 @@ try {
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
           }
           if (process.env.SFB_TEST_ARCHIVE_SOURCE === '1') {
+            await page.getByRole('button', { name: 'Quellenhinweise', exact: true }).click()
             await search.fill('SYNTHETISCHER ARCHIVTEST')
             await page.getByRole('link', { name: 'SYNTHETISCHER ARCHIVTEST' }).click()
             await page.getByRole('heading', { level: 1, name: 'SYNTHETISCHER ARCHIVTEST' }).waitFor()

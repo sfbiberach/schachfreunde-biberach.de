@@ -1,0 +1,5 @@
+{
+  // Worker Builds checks this name before the generated configuration exists.
+  // The actual deployment must use the generated, verified staging manifest.
+  "name": "schachfreunde-biberach-de-staging"
+}
