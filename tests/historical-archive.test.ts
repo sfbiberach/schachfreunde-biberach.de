@@ -44,6 +44,12 @@ describe('historical archive', () => {
     expect(archiveSourceLink(htmlSource)).toBe(htmlSource)
   })
 
+  it('keeps a readable article with a print citation, but never a source notice without a URL', () => {
+    const printCitation = { ...source, sourceUrl: undefined }
+    expect(archiveSourceSchema.safeParse(printCitation).success).toBe(false)
+    expect(archiveSourceSchema.safeParse({ ...printCitation, archiveArticle: true }).success).toBe(true)
+  })
+
   it('distinguishes readable archive articles from retained source notices', () => {
     const catalogue = [
       { ...source, path: '/source', kind: 'quellen' as const },

@@ -48,7 +48,7 @@ export const archiveSourceSchema = z.object({
   sourceUrl: z.url().refine((value) => {
     const url = URL.parse(value)
     return url?.protocol === 'https:' && !url.hash && !url.username && !url.password
-  }),
+  }).optional(),
   sourcePage: z.number().int().positive().optional(),
   sourceEndPage: z.number().int().positive().optional(),
   archiveArticle: z.boolean().optional(),
@@ -57,7 +57,10 @@ export const archiveSourceSchema = z.object({
   authors: z.array(z.string().trim().min(1)).min(1).optional(),
   category: z.string().trim().min(1).optional(),
 }).superRefine((entry, context) => {
-  if (/\.pdf$/i.test(URL.parse(entry.sourceUrl)?.pathname ?? '') && !entry.sourcePage) {
+  if (!entry.sourceUrl && entry.archiveArticle !== true) {
+    context.addIssue({ code: 'custom', path: ['sourceUrl'], message: 'A source notice requires a working source URL' })
+  }
+  if (entry.sourceUrl && /\.pdf$/i.test(URL.parse(entry.sourceUrl)?.pathname ?? '') && !entry.sourcePage) {
     context.addIssue({ code: 'custom', path: ['sourcePage'], message: 'A PDF requires an opening page' })
   }
   if (entry.sourceEndPage && (!entry.sourcePage || entry.sourceEndPage < entry.sourcePage)) {

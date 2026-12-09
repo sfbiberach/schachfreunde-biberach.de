@@ -129,7 +129,7 @@ const backLink = computed(() => {
       </template>
       <HArticleHeaderBody :page="headerBody" :collection="collection" class="max-sm:gap-x-1" :class="{ 'lg:hidden': !hasContext && !$slots.authors }">
         <slot name="authors" />
-        <UButton v-for="(link, index) in secondaryLinks" :key="index" color="neutral" variant="outline" v-bind="link" class="max-sm:px-2" />
+        <DetailPageLink v-for="(link, index) in secondaryLinks" :key="index" variant="outline" v-bind="link" />
         <DetailCopyActions v-bind="clipboard" compact class="ms-auto lg:hidden" />
       </HArticleHeaderBody>
     </UPageHeader>

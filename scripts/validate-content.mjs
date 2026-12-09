@@ -111,10 +111,15 @@ const files = await findContentFiles()
 for (const file of files) {
   const contentPath = relative(contentDir, file).replace(/\\/g, '/')
   if (/^archiv\/quellen\/[^/]+\.md$/.test(contentPath)) {
-    const document = parseContentFile(file, await readFile(file, 'utf8')) || {}
+    const source = await readFile(file, 'utf8')
+    const document = parseContentFile(file, source) || {}
     const archive = archiveSourceSchema.safeParse(document)
     if (!archive.success) {
       errors.push(...archive.error.issues.map(issue => `${contentPath}: ${issue.path.join('.')}: ${issue.message}.`))
+    }
+    const body = source.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '').replace(/<!--[\s\S]*?-->/g, '').trim()
+    if (document.archiveArticle === true && !body) {
+      errors.push(`${contentPath}: archive articles must contain an article body.`)
     }
     continue
   }

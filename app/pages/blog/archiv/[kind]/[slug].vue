@@ -86,17 +86,17 @@ const toc = computed(() => {
             <time :datetime="entry.item.date">{{ formatArchiveDate(entry.item.date) }}</time>
           </div>
         </template>
-        <UButton
-          v-if="entry.kind === 'quellen'"
+        <DetailPageLink
+          v-if="entry.kind === 'quellen' && entry.item.sourceUrl"
           :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
+          :label="sourceLabel"
           :title="entry.item.sourceTitle"
-          color="neutral"
-          variant="link"
-          trailing-icon="i-lucide-external-link"
-          class="w-fit px-0 text-muted hover:text-highlighted"
-        >
+          icon="i-lucide-file-text"
+          target="_blank"
+        />
+        <p v-else-if="entry.kind === 'quellen'" class="text-sm text-muted">
           {{ sourceLabel }}
-        </UButton>
+        </p>
         <div v-if="sourceAuthors.length || authors?.length" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted" aria-label="Autorenschaft">
           <template v-if="entry.kind === 'quellen'">
             <span v-for="author in sourceAuthors" :key="author">{{ author }}</span>
