@@ -34,6 +34,8 @@ pnpm skill:eval:integration -- --label luna-integration --model gpt-5.6-luna --r
 
 Use `--dry-run` to construct and verify the sanitized Git seed without starting a model. Integration cases forbid network access, package commands, commits, pushes, PRs, and Nuxt Studio changes. They cover exact corrections, new articles, omitted optional metadata, genuine blockers, and preservation of pre-existing user changes.
 
+Two editorial integration cases cover a long tournament report with a result table, inspired by PR #37, and a short note with a binding official title. The long-report fixture expects an attainable short headline, real H2 sections and a matching TOC, while protecting source paragraphs, table values and URL. The short note must keep its long official title and must not gain filler headings. These checks are specific to their fixtures; 65 characters is **not** a production publishing limit. Run just these cases with `--case edit-long-tournament-report --case keep-official-title-on-short-note`. The assertions themselves have deterministic unit tests; the historical routing scores do not measure editorial taste.
+
 The integration runner preserves the user Codex configuration because the Windows sandbox profile is required for effective `workspace-write`; it still overrides model, reasoning, service tier, and approval policy for the run. Do not add `--ignore-user-config` to this runner on Windows, because that can silently downgrade nested sessions to read-only. Prefer uncached input tokens for candidate comparisons because the inherited configuration can add large but mostly cached context.
 
 ## Checked-in comparison

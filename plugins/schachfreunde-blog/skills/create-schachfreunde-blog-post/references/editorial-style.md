@@ -27,6 +27,12 @@
 - Verwende deutsche Anführungszeichen und konsistente Gedankenstriche.
 - Bewahre Eigennamen, Vereinsnamen, Wertungszahlen und Ergebniswerte exakt.
 
+## Titel und Gliederung
+
+- Setze im Seitentitel das wichtigste Ergebnis oder den Anlass nach vorn. Ziele auf etwa **65 Zeichen einschließlich Leerzeichen**, nicht auf eine feste Obergrenze. Lass entbehrliche Ausgabenummern, Wiederholungen und Wertungen weg; ergänze den Kontext in `description` oder in der Turnierzuordnung. Ein etwas längerer Titel ist besser, wenn er sonst mehrdeutig wird. Einen ausdrücklich vorgegebenen verbindlichen Titel übernimmst du unverändert. Ändere bei bereits veröffentlichten Beiträgen weder Slug noch URL, nur weil sich der Titel ändert.
+- Wenn ein Bericht ungefähr **350 Wörter Fließtext oder sieben Absätze** erreicht, prüfe, ob zwei bis vier aussagekräftige `##`-Zwischenüberschriften beim Überfliegen helfen. Zahlen sind Orientierung: Ein kurzer Text braucht keine Alibi-Überschriften, ein komplizierter kürzerer Text darf sie haben. Tabellen, Code und Bildunterschriften zählen beim Richtwert nicht mit.
+- Setze Überschriften vor echte Wechsel im Text, zum Beispiel beim Übergang vom Turnierverlauf zum Ergebnis. Ein fettgedrucktes Wort oder ein aufklappbarer Tabellenkopf ersetzt keine Überschrift. Aktiviere `toc` bei einer Struktur, die beim Navigieren hilft. Bei Fertigtext darfst du so gliedern, ohne Absätze umzuschreiben oder umzustellen.
+
 ## Redaktionelle Bearbeitung
 
 - Korrigiere Rechtschreibung, Grammatik, Zeichensetzung und erkennbare Tippfehler.
