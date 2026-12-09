@@ -1,0 +1,28 @@
+# Schachfreunde archive staging
+
+The public Git branch staging/archive is linked only to the separate
+schachfreunde-biberach-de-staging Worker. Do not merge this branch into main
+or use it to configure the live Worker.
+
+Cloudflare Workers Builds runs:
+
+- Build: node scripts/staging-workers-build.mjs build
+- Deploy: node scripts/staging-workers-build.mjs deploy
+
+Builds are restricted to staging/archive. Preview builds for other branches and
+pull requests are off. Keep the project's root directory at /.
+
+Configure NODE_VERSION and PNPM_VERSION to match the tested project toolchain.
+Configure SFB_STAGING_D1_DATABASE_ID and SFB_STAGING_KV_NAMESPACE_ID with the
+existing test bindings, and SFB_PRODUCTION_D1_DATABASE_ID and
+SFB_PRODUCTION_KV_NAMESPACE_ID only as a deny list. Do not add production
+credentials to the test builder. The build creates a fresh staging signing key.
+
+The root Wrangler file is a name marker for Workers Builds. The launcher
+uses only the verified generated staging manifest. It verifies the Worker
+name, canonical staging entry point, isolated D1 and KV, and no additional
+routing or previews. Leave the live deployment and its branch mapping alone.
+
+After a build, check /blog/archiv on the staging host, verify the default
+article filter and the separate source notices, and confirm the live Worker
+version did not change.
