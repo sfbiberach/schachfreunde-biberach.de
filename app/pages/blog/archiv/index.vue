@@ -24,6 +24,13 @@ const { data: entries } = await useAsyncData('historical-archive:list', async ()
   ] satisfies ArchiveItem[]
 })
 
+if (import.meta.prerender) {
+  if (!entries.value?.some(item => item.kind === 'quellen' && item.archiveArticle)
+    || !entries.value.some(item => item.kind === 'berichte')) {
+    throw new Error('The archive build must contain original source articles and club reports')
+  }
+}
+
 const year = ref('all')
 const kind = ref('artikel')
 const search = ref('')

@@ -40,6 +40,17 @@ export function isArchiveBuild(target: string | undefined, branch: string | unde
 
 export const archiveEnabled = isArchiveBuild(process.env.SFB_BUILD_TARGET, process.env.WORKERS_CI_BRANCH, process.env.WORKERS_CI)
 
+export function archivePrerenderRoutes() {
+  const sourceDir = fileURLToPath(new URL('../content/archiv/quellen/', import.meta.url))
+  const sourcePaths = readdirSync(sourceDir, { recursive: true })
+    .filter(file => file.endsWith('.md'))
+    .map(file => `${archiveRoutes.sources}/${file.slice(0, -3).replaceAll('\\', '/')}`)
+  const reportPaths = [...reports].map(slug =>
+    `${archiveRoutes.reports}/${slug.normalize('NFD').replace(/\p{M}/gu, '')}`,
+  )
+  return [...sourcePaths, ...reportPaths]
+}
+
 export const archiveSourceSchema = z.object({
   title: z.string().trim().min(1),
   description: z.string().trim().min(1).max(500),

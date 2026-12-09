@@ -1,6 +1,8 @@
 import { access, readdir, readFile } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
+import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { load } from 'cheerio'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const contentDir = resolve(rootDir, 'content')
@@ -165,6 +167,42 @@ for (const endpoint of endpoints) {
 
     throw error
   }
+}
+
+if (process.env.SFB_BUILD_TARGET === 'staging') {
+  const index = 'blog/archiv'
+  const source = `${index}/quellen/stegstreckerpokal-2025-entschieden`
+  const report = `${index}/berichte/ergebnisse-7-biber-jugend-cup`
+  const notice = `${index}/quellen/ausgabe-2011-04-11`
+  const indexHtml = load(await readRoute(index))
+  const total = indexHtml('p[aria-live="polite"]').text().match(/Gefundene Einträge:\s*(\d+)/)?.[1]
+  if (!total || Number(total) < 2 || !indexHtml('a[href^="/blog/archiv/berichte/"]').length) {
+    throw new Error('Generated archive index has no usable article cards')
+  }
+  await assertRoute(source, ['Stegstreckerpokal', 'Nachrichten.pdf#page=9'])
+  await assertRoute(report, ['Altersklasse U8'])
+  await assertRoute(notice, ['Quellenhinweis', '2011.pdf#page=26'])
+  for (const route of [index, source, report, notice]) {
+    const $ = load(await readRoute(route))
+    if (!$('meta[name="robots"]').attr('content')?.includes('noindex')) {
+      throw new Error(`Generated archive route /${route} must be noindex`)
+    }
+    await access(resolve(publicDir, route, '_payload.json'))
+  }
+  const payload = await readFile(resolve(publicDir, index, '_payload.json'), 'utf8')
+  const payloadRoutes = JSON.parse(payload).filter(value =>
+    typeof value === 'string' && /^\/blog\/archiv\/(?:quellen|berichte)\/[a-z0-9-]+$/.test(value),
+  )
+  for (const route of [source, report, notice]) {
+    if (!payloadRoutes.includes(`/${route}`)) {
+      throw new Error(`Generated archive index payload omits /${route}`)
+    }
+  }
+  for (const route of payloadRoutes) {
+    await readRoute(route.slice(1))
+    await access(resolve(publicDir, route.slice(1), '_payload.json'))
+  }
+  console.log(`Validated ${total} default archive entries and ${payloadRoutes.length} detail pages, matching payload routes and three representative noindex pages.`)
 }
 
 await assertSearchIndex()

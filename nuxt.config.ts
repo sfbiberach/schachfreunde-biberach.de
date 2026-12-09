@@ -3,7 +3,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
 import { teamOrderKey } from './app/utils/compareTeamStems'
-import { archiveEnabled, archiveRoutes, stagingCiBranch } from './scripts/historical-archive'
+import { archiveEnabled, archivePrerenderRoutes, archiveRoutes, stagingCiBranch } from './scripts/historical-archive'
 import { assertReviewWorker, isolatedReview, reviewWorkerName } from './scripts/review-build'
 import { assertStagingWorker, readStagingConfig } from './scripts/staging-build'
 import { readTeamLeagueSources } from './scripts/team-league-sources'
@@ -27,7 +27,7 @@ const prerender = {
   crawlLinks: true,
   autoSubfolderIndex: false,
   failOnError: true,
-  routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json'],
+  routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json', ...(archiveEnabled ? archivePrerenderRoutes() : [])],
 } satisfies NonNullable<NitroConfig['prerender']>
 
 const runtimeReplacements: Record<string, string> = isolatedReview
@@ -127,8 +127,8 @@ export default defineNuxtConfig({
     ...(staging ? { '/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } } } : {}),
     ...(archiveEnabled && {
       [archiveRoutes.index]: { prerender: true, robots: false },
-      [`${archiveRoutes.sources}/**`]: { prerender: false, robots: false },
-      [`${archiveRoutes.reports}/**`]: { prerender: false, robots: false },
+      [`${archiveRoutes.sources}/**`]: { prerender: true, robots: false },
+      [`${archiveRoutes.reports}/**`]: { prerender: true, robots: false },
     }),
     '/': { prerender: true },
     '/blog/rss.xml': { prerender: true },

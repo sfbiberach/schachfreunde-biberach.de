@@ -80,9 +80,18 @@ export async function assertStagingWorker(staging: NonNullable<ReturnType<typeof
   const entry = `import worker from './index.mjs'
 export default {
   async fetch(request, env, context) {
-    const response = new URL(request.url).origin === ${JSON.stringify(staging.origin)}
-      ? await worker.fetch(request, env, context)
-      : new Response(null, { status: 404 })
+    const { origin, pathname } = new URL(request.url)
+    let response
+    if (origin !== ${JSON.stringify(staging.origin)}) {
+      response = new Response(null, { status: 404 })
+    }
+    else if ((request.method === 'GET' || request.method === 'HEAD')
+      && (pathname === '/blog/archiv' || pathname.startsWith('/blog/archiv/'))) {
+      response = await env.ASSETS.fetch(request)
+    }
+    else {
+      response = await worker.fetch(request, env, context)
+    }
     const headers = new Headers(response.headers)
     headers.set('X-Robots-Tag', 'noindex, nofollow')
     return new Response(response.body, {

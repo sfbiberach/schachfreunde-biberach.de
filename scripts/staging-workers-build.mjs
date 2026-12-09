@@ -27,6 +27,7 @@ function run(...args) {
 
 if (process.argv[2] === 'build') {
   run('build')
+  run('exec', 'node', 'scripts/validate-generated-output.mjs')
   run('exec', 'wrangler', 'deploy', '--config', manifest, '--dry-run')
 }
 else {
