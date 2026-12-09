@@ -100,23 +100,13 @@ const backLink = computed(() => {
     :header="hasHeader && header ? header : undefined"
     :header-id="isBlog ? 'blog-article-header' : undefined"
     :compact-headline="isBlog"
+    :breadcrumbs="breadcrumbsBase"
+    :current-breadcrumb="currentBreadcrumb"
     :context-page="headerBody"
     :context-collection="collection"
     :context-mobile-only="!hasContext && !$slots.authors"
   >
     <template #headline>
-      <HBreadcrumbs
-        :items="breadcrumbsBase"
-        :current="currentBreadcrumb"
-        class="hidden lg:block"
-      />
-      <nav v-if="parentBreadcrumb?.to" aria-label="Brotkrümelnavigation" class="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-muted lg:hidden">
-        <ULink :to="parentBreadcrumb.to" class="shrink-0 hover:text-highlighted hover:underline">
-          {{ parentBreadcrumb.label }}
-        </ULink>
-        <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0" aria-hidden="true" />
-        <span class="min-w-0 truncate" aria-current="page">{{ currentBreadcrumb.label }}</span>
-      </nav>
       <slot name="metadata">
         <HArticleHeadlineMeta :page="page" :collection="collection" />
       </slot>

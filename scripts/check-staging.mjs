@@ -261,6 +261,14 @@ try {
           const readingGap = await distance(header, paragraph)
           await page.goto(origin + archivePath)
           assert.equal(await distance(description, archiveSource), teamGap)
+          const breadcrumbs = page.locator('[data-slot="headline"] nav:visible')
+          await breadcrumbs.getByRole('link', { name: 'Historisches Archiv', exact: true }).waitFor()
+          assert.equal(await breadcrumbs.getByRole('link', { name: 'Historisches Archiv', exact: true }).getAttribute('href'), '/blog/archiv')
+          assert.match(await breadcrumbs.locator('[aria-current="page"]').textContent(), /Rudolf Marschall/)
+          assert.equal(await page.getByText('Zum historischen Archiv', { exact: true }).count(), 0)
+          if (width >= 1024) {
+            assert.equal(await breadcrumbs.getByRole('link', { name: 'Blog', exact: true }).getAttribute('href'), '/blog')
+          }
           assert.equal(await distance(header, paragraph), readingGap)
 
           if (width === 390) {

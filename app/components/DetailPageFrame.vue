@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import type { PageHeaderProps } from '@nuxt/ui'
+import type { BreadcrumbItem, PageHeaderProps } from '@nuxt/ui'
 import type { HArticleHeaderBody } from '#components'
 
 type HeaderContextProps = InstanceType<typeof HArticleHeaderBody>['$props']
 
-defineProps<{
+const props = defineProps<{
+  breadcrumbs?: BreadcrumbItem[]
+  currentBreadcrumb?: BreadcrumbItem
   header?: PageHeaderProps
   headerId?: string
   compactHeadline?: boolean
@@ -12,6 +14,8 @@ defineProps<{
   contextCollection?: HeaderContextProps['collection']
   contextMobileOnly?: boolean
 }>()
+
+const parentBreadcrumb = computed(() => props.breadcrumbs?.at(-1))
 </script>
 
 <template>
@@ -26,7 +30,20 @@ defineProps<{
         links: 'hidden lg:flex',
       }"
     >
-      <template v-if="$slots.headline" #headline>
+      <template v-if="currentBreadcrumb || $slots.headline" #headline>
+        <HBreadcrumbs
+          v-if="currentBreadcrumb"
+          :items="breadcrumbs ?? []"
+          :current="currentBreadcrumb"
+          class="hidden lg:block"
+        />
+        <nav v-if="parentBreadcrumb?.to && currentBreadcrumb" aria-label="Brotkrümelnavigation" class="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-muted lg:hidden">
+          <ULink :to="parentBreadcrumb.to" class="shrink-0 hover:text-highlighted hover:underline">
+            {{ parentBreadcrumb.label }}
+          </ULink>
+          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0" aria-hidden="true" />
+          <span class="min-w-0 truncate" aria-current="page">{{ currentBreadcrumb.label }}</span>
+        </nav>
         <slot name="headline" />
       </template>
       <template v-if="$slots.actions" #links>

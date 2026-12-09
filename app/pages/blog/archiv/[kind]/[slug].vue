@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BreadcrumbItem } from '@nuxt/ui'
 import { archiveArticleSurround, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'detail' })
@@ -54,11 +55,10 @@ const { data: surround } = await useAsyncData(
 )
 const neighbours = computed(() => entry.value && surround.value ? archiveArticleSurround(surround.value, entry.value.item.path) : [])
 useSeoMeta({ title: () => entry.value?.item.title, robots: 'noindex, nofollow' })
-const breadcrumbs = computed(() => [
+const breadcrumbs: BreadcrumbItem[] = [
   { label: 'Blog', to: '/blog', icon: 'i-lucide-newspaper' },
   { label: 'Historisches Archiv', to: '/blog/archiv' },
-  { label: entry.value?.item.title ?? '' },
-])
+]
 const toc = computed(() => {
   const value = entry.value
   return value?.kind === 'berichte' && value.item.toc !== false && value.item.body?.toc?.links?.length
@@ -69,12 +69,13 @@ const toc = computed(() => {
 
 <template>
   <NuxtLayout v-if="entry">
-    <DetailPageFrame :header="{ title: entry.item.title, description: entry.item.description }" compact-headline>
+    <DetailPageFrame
+      :header="{ title: entry.item.title, description: entry.item.description }"
+      :breadcrumbs="breadcrumbs"
+      :current-breadcrumb="{ label: entry.item.title, to: entry.item.path }"
+      compact-headline
+    >
       <template #headline>
-        <UBreadcrumb :items="breadcrumbs" class="hidden max-w-full lg:block" />
-        <UButton to="/blog/archiv" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0 lg:hidden">
-          Zum historischen Archiv
-        </UButton>
         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted">
           <template v-if="entry.kind === 'quellen' && !entry.item.archiveArticle">
             <span>Quellenhinweis</span>
