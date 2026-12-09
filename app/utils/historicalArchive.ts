@@ -8,6 +8,7 @@ export interface ArchiveItem {
   description: string
   date: string
   kind: ArchiveKind
+  archiveArticle?: boolean | null
   category?: string | null
   author?: string | null
   sourceTitle?: string | null
@@ -15,7 +16,7 @@ export interface ArchiveItem {
 }
 
 interface ArchiveCollectionRows {
-  archiveSource: PageCollectionItemBase & Pick<ArchiveItem, 'date' | 'author' | 'category' | 'topics'> & {
+  archiveSource: PageCollectionItemBase & Pick<ArchiveItem, 'date' | 'author' | 'category' | 'topics' | 'archiveArticle'> & {
     sourceTitle: string
     sourceUrl: string
     sourcePage?: number
@@ -59,7 +60,9 @@ export function filterArchive(items: ArchiveItem[], { year = '', kind = '', sear
   const words = search.toLocaleLowerCase('de-DE').trim().split(/\s+/).filter(Boolean)
   const filtered = items.filter((item) => {
     const searchable = [item.title, item.description, item.sourceTitle, item.category, item.author, ...(item.topics ?? [])].filter(Boolean).join(' ').toLocaleLowerCase('de-DE')
-    return (!year || item.date.startsWith(year)) && (!kind || item.kind === kind) && words.every(word => searchable.includes(word))
+    const isArticle = item.kind === 'berichte' || item.archiveArticle === true
+    const matchesKind = !kind || (kind === 'artikel' ? isArticle : item.kind === kind && (kind !== 'quellen' || !isArticle))
+    return (!year || item.date.startsWith(year)) && matchesKind && words.every(word => searchable.includes(word))
   }).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path))
   const currentPage = Math.min(Math.max(1, Math.trunc(page) || 1), Math.ceil(filtered.length / pageSize) || 1)
   return { entries: filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize), total: filtered.length, page: currentPage, pageSize }

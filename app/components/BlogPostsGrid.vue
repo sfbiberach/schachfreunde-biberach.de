@@ -12,6 +12,8 @@ defineProps<{
     category?: string
     authors?: string[]
     resolvedAuthors?: UserProps[]
+    previewLabel?: string
+    previewDate?: string
   }[]
   authors?: Record<string, UserProps>
   showReadingTime?: boolean
@@ -37,13 +39,13 @@ function formatPreviewDate(date: string) {
       variant="subtle"
       :ui="{ title: 'type-editorial line-clamp-2', description: 'line-clamp-3' }"
     >
-      <template v-if="showReadingTime && (article.category || article.date || article.readingMinutes)" #badge>
+      <template v-if="showReadingTime && (article.previewLabel || article.category || article.date || article.readingMinutes)" #badge>
         <span class="inline-flex min-w-0 items-baseline gap-x-1.5 text-muted">
-          <span v-if="article.category" class="text-sm">{{ config.categories?.[article.category]?.label || article.category }}</span>
-          <span v-if="article.category && (article.date || article.readingMinutes)" aria-hidden="true" class="text-xs">·</span>
+          <span v-if="article.previewLabel || article.category" class="text-sm">{{ article.previewLabel || (article.category && (config.categories?.[article.category]?.label || article.category)) }}</span>
+          <span v-if="(article.previewLabel || article.category) && (article.date || article.readingMinutes)" aria-hidden="true" class="text-xs">·</span>
           <ArticlePreviewMeta :has-date="!!article.date" :reading-minutes="article.readingMinutes" class="text-xs">
             <time v-if="article.date" :datetime="article.date">
-              {{ formatPreviewDate(article.date) }}
+              {{ article.previewDate || formatPreviewDate(article.date) }}
               <template v-if="article.dateEnd && article.dateEnd !== article.date">
                 - {{ formatPreviewDate(article.dateEnd) }}
               </template>

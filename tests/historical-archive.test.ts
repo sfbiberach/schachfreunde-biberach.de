@@ -40,6 +40,16 @@ describe('historical archive', () => {
     expect(archiveSourceLink(htmlSource)).toBe(htmlSource)
   })
 
+  it('distinguishes readable archive articles from retained source notices', () => {
+    const catalogue = [
+      { ...source, path: '/source', kind: 'quellen' as const },
+      { ...source, path: '/reconstructed', kind: 'quellen' as const, archiveArticle: true },
+      { ...source, path: '/original', kind: 'berichte' as const },
+    ]
+    expect(filterArchive(catalogue, { kind: 'artikel' }).entries.map(item => item.path)).toEqual(['/original', '/reconstructed'])
+    expect(filterArchive(catalogue, { kind: 'quellen' }).entries.map(item => item.path)).toEqual(['/source'])
+  })
+
   it('searches and filters the whole archive before paginating, with a stable chronological order', () => {
     const catalogue = Array.from({ length: 15 }, (_, index) => ({
       ...source,

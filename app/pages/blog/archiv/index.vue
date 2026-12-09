@@ -3,10 +3,11 @@ import type { ArchiveItem } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Historisches Archiv', robots: 'noindex, nofollow' })
+const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
 
 const { data: entries } = await useAsyncData('historical-archive:list', async () => {
   const [sources, reports] = await Promise.all([
-    queryArchiveCollection('archiveSource').select('path', 'title', 'description', 'date', 'category', 'author', 'sourceTitle', 'topics').all(),
+    queryArchiveCollection('archiveSource').select('path', 'title', 'description', 'date', 'category', 'author', 'sourceTitle', 'topics', 'archiveArticle').all(),
     queryArchiveCollection('archiveReport').select('path', 'title', 'description', 'date', 'category').all(),
   ])
   return [
@@ -15,8 +16,8 @@ const { data: entries } = await useAsyncData('historical-archive:list', async ()
   ] satisfies ArchiveItem[]
 })
 
-const year = ref('')
-const kind = ref('')
+const year = ref('all')
+const kind = ref('all')
 const search = ref('')
 const page = ref(1)
 watch([year, kind, search], () => {
@@ -24,77 +25,118 @@ watch([year, kind, search], () => {
 })
 
 const years = computed(() => [
-  { label: 'Alle Jahre', value: '' },
+  { label: 'Alle Jahre', value: 'all' },
   ...[...new Set((entries.value ?? []).map(item => item.date.slice(0, 4)))].sort().reverse().map(value => ({ label: value, value })),
 ])
 const kinds = [
-  { label: 'Alle Arten', value: '' },
+  { label: 'Alle', value: 'all' },
+  { label: 'Artikel', value: 'artikel' },
   { label: 'Quellenhinweise', value: 'quellen' },
-  { label: 'Vereinsberichte', value: 'berichte' },
 ]
 const result = computed(() => filterArchive(entries.value ?? [], {
-  year: year.value,
-  kind: kind.value,
+  year: year.value === 'all' ? '' : year.value,
+  kind: kind.value === 'all' ? '' : kind.value,
   search: search.value,
   page: page.value,
 }))
+const cards = computed(() => result.value.entries.map(item => ({
+  ...item,
+  previewLabel: item.kind === 'berichte' ? 'Vereinsbericht' : item.archiveArticle ? 'Archivartikel' : 'Quellenhinweis',
+  previewDate: formatArchiveDate(item.date),
+})))
+const hasFilters = computed(() => year.value !== 'all' || kind.value !== 'all' || !!search.value)
+
+function resetFilters() {
+  year.value = 'all'
+  kind.value = 'all'
+  search.value = ''
+}
 </script>
 
 <template>
   <NuxtLayout>
     <UPageHero
       title="Historisches Archiv"
-      description="Frühere Vereinsberichte und Quellen zur Geschichte der Schachfreunde."
-      :ui="useAppConfig().app.overviewHero"
+      description="Ältere Vereinsberichte und Quellen zur Geschichte der Schachfreunde."
+      :ui="overviewHero"
     />
     <UContainer>
       <UPageBody>
-        <UButton to="/blog" color="neutral" variant="link" icon="i-lucide-arrow-left" class="self-start px-0">
-          Zurück zum Blog
-        </UButton>
-        <div class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <UFormField label="Archiv durchsuchen">
-            <UInput v-model="search" type="search" placeholder="Titel oder Stichwort" icon="i-lucide-search" class="w-full" />
-          </UFormField>
-          <UFormField label="Jahr">
-            <USelect v-model="year" :items="years" class="w-full" />
-          </UFormField>
-          <UFormField label="Art">
-            <USelect v-model="kind" :items="kinds" class="w-full" />
-          </UFormField>
-        </div>
-
-        <p aria-live="polite" class="text-sm text-muted">
-          {{ result.total }} {{ result.total === 1 ? 'Eintrag' : 'Einträge' }}
-        </p>
-
-        <ul v-if="result.entries.length" class="divide-y divide-default border-y border-default">
-          <li v-for="item in result.entries" :key="item.path" class="flex flex-col gap-2 py-4">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-              <time :datetime="item.date">{{ formatArchiveDate(item.date) }}</time>
-              <UBadge color="neutral" variant="subtle" size="sm">
-                {{ item.kind === 'quellen' ? 'Quellenhinweis' : 'Vereinsbericht' }}
-              </UBadge>
-              <span v-if="item.category">{{ item.category }}</span>
+        <div class="space-y-8">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="type-functional text-2xl font-semibold text-highlighted">
+                Archiveinträge
+              </h2>
+              <p aria-live="polite" class="text-sm text-muted tabular-nums">
+                <span class="sr-only">Gefundene Einträge: </span>{{ result.total }}
+              </p>
             </div>
-            <ULink :to="item.path" class="w-fit font-semibold text-highlighted hover:underline">
-              {{ item.title }}
-            </ULink>
-            <p class="max-w-prose text-sm text-muted">
-              {{ item.description }}
-            </p>
-          </li>
-        </ul>
-        <p v-else class="rounded-md border border-default px-4 py-6 text-muted">
-          Keine passenden Archiveinträge.
-        </p>
-        <UPagination
-          v-if="result.total > result.pageSize"
-          v-model:page="page"
-          :items-per-page="result.pageSize"
-          :total="result.total"
-          aria-label="Archivseiten"
-        />
+            <UButton to="/blog" color="neutral" variant="link" icon="i-lucide-arrow-left" class="px-0">
+              Zurück zum Blog
+            </UButton>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div role="group" aria-label="Art des Archiveintrags" class="flex flex-wrap gap-1">
+              <UButton
+                v-for="item in kinds"
+                :key="item.value"
+                :color="filterStyle.category.color"
+                :size="filterStyle.size"
+                :ui="filterStyle.category.ui"
+                v-bind="kind === item.value ? filterStyle.category.active : filterStyle.category.inactive"
+                :aria-pressed="kind === item.value"
+                :label="item.label"
+                @click="kind = item.value"
+              />
+            </div>
+            <div class="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:w-auto">
+              <USelect
+                v-model="year"
+                :items="years"
+                :size="filterStyle.size"
+                :ui="{ ...filterStyle.field, value: year === 'all' ? filterStyle.emptyValue : undefined }"
+                aria-label="Jahr"
+                class="min-w-0 sm:w-36"
+              />
+              <UInput
+                v-model="search"
+                :size="filterStyle.size"
+                :ui="filterStyle.field"
+                type="search"
+                aria-label="Archiv durchsuchen"
+                placeholder="Archiv durchsuchen"
+                icon="i-lucide-search"
+                class="min-w-0 sm:w-52"
+              />
+              <div class="flex size-7 shrink-0 items-center justify-center">
+                <UButton
+                  v-if="hasFilters"
+                  :size="filterStyle.size"
+                  color="neutral"
+                  variant="ghost"
+                  square
+                  aria-label="Filter zurücksetzen"
+                  icon="i-lucide-x"
+                  @click="resetFilters"
+                />
+              </div>
+            </div>
+          </div>
+
+          <BlogPostsGrid v-if="cards.length" :articles="cards" show-reading-time />
+          <p v-else role="status" class="py-12 text-center text-muted">
+            Keine passenden Archiveinträge.
+          </p>
+          <UPagination
+            v-if="result.total > result.pageSize"
+            v-model:page="page"
+            :items-per-page="result.pageSize"
+            :total="result.total"
+            aria-label="Archivseiten"
+            class="flex justify-center"
+          />
+        </div>
       </UPageBody>
     </UContainer>
   </NuxtLayout>
