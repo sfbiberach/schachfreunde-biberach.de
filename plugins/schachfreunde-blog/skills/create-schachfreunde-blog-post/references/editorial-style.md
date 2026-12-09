@@ -3,7 +3,7 @@
 ## Fertigtext oder Rohmaterial
 
 - Behandle zusammenhängenden, veröffentlichungsfähigen Fließtext ohne anderslautenden Auftrag als Fertigtext.
-- Bewahre bei einem Fertigtext Wortwahl, Satzbau, Reihenfolge, Absätze, Wiederholungen, Länge und persönliche Stimme.
+- Bewahre bei einem Fertigtext ohne weitergehenden Auftrag Wortwahl, Satzbau, Reihenfolge, Absätze, Wiederholungen, Länge und persönliche Stimme.
 - Korrigiere bei einem Fertigtext ausschließlich Rechtschreibung, Grammatik, Zeichensetzung, Typografie und eindeutige Tippfehler.
 - Ergänze sinnvolle Zwischenüberschriften nur als Gliederung um den unveränderten Text. Ordne Absätze dafür nicht neu an und halte alle Zwischenüberschriften sprachlich sowie typografisch einheitlich.
 - Nimm Straffungen, Umformulierungen oder weitergehende stilistische Verbesserungen nur bei Rohmaterial oder auf ausdrücklichen Wunsch vor.
@@ -15,7 +15,7 @@
 - Bewahre die persönliche Stimme des Autors, sofern sie verständlich und angemessen ist.
 - Formuliere lebendig, aber sachlich. Vermeide Clickbait und erfundene Dramatisierung.
 - Erkläre Schachbegriffe nur, wenn dies für die Zielgruppe hilfreich ist.
-- Verwende kurze bis mittellange Absätze und aussagekräftige, untereinander einheitliche Zwischenüberschriften.
+- Gliedere selbst geschriebene oder ausdrücklich zum Straffen oder Neuabsatz freigegebene Passagen nach Gedanken: Ein Zug und seine Folge oder ein Ergebnis und seine Einordnung gehören meist in denselben Absatz. Bei einem Themen- oder Perspektivwechsel beginnt ein neuer. Eine knappe Pointe oder ein Übergang darf allein stehen. Entscheide nach dem Lesefluss, nicht nach Satzanzahl oder Bildschirmzeilen. Zusätzliche Überschriften ersetzen diese Absatzarbeit nicht.
 - Schreibe selbst verfasste Passagen so, wie ein Vereinsmitglied sie natürlich formulieren würde. Vermeide KI-typische Floskeln, formelhafte Übergänge und übermäßig polierte Satzmuster.
 - Häufe Doppelpunkte, Gedankenstriche, Klammern, Aufzählungen und rhetorische Satzfragmente nicht. Nutze sie nur, wenn sie im jeweiligen Satz natürlich wirken.
 

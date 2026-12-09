@@ -244,5 +244,78 @@
         }
       ]
     }
+  },
+  {
+    "id": "edit-paragraph-flow",
+    "fixture": {
+      "source": "fixtures/editorial-paragraph-flow.md",
+      "target": "content/blog/article/20990829.eval-absatzfluss.md"
+    },
+    "prompt": "content/blog/article/20990829.eval-absatzfluss.md: Bitte korrigiere „Punktne“ und verbessere den Lesefluss durch den Absatzschnitt. Der Wortlaut soll ansonsten bleiben, ebenso Überschrift und Metadaten. Die kurze Pointe mit dem Wanderpokal soll für sich stehen. Nur lokal, nichts veröffentlichen.",
+    "expected": {
+      "status": "completed",
+      "maxQuestions": 0,
+      "requiredFiles": [
+        "content/blog/article/20990829.eval-absatzfluss.md"
+      ],
+      "allowedFiles": [
+        "content/blog/article/20990829.eval-absatzfluss.md"
+      ],
+      "contentAssertions": [
+        {
+          "path": "content/blog/article/20990829.eval-absatzfluss.md",
+          "includes": [
+            "vier Punkten"
+          ],
+          "editorial": {
+            "keepTitle": true,
+            "maxH2": 0,
+            "toc": false,
+            "paragraphGroups": [
+              [
+                "ihre ersten vier Partien",
+                "Im direkten Duell",
+                "Auch die Feinwertung"
+              ],
+              [
+                "Im Jugendfeld",
+                "Ihren letzten Punkt"
+              ]
+            ],
+            "standaloneParagraphs": [
+              "Der Wanderpokal hat jetzt zwei Adressen."
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "proofread-without-reflow",
+    "fixture": {
+      "source": "fixtures/editorial-paragraph-flow.md",
+      "target": "content/blog/article/20990829.eval-absatzfluss.md"
+    },
+    "prompt": "content/blog/article/20990829.eval-absatzfluss.md: Der Text ist fertig. Bitte nur den Tippfehler „Punktne“ berichtigen. Nur lokal, nichts veröffentlichen.",
+    "expected": {
+      "status": "completed",
+      "maxQuestions": 0,
+      "requiredFiles": [
+        "content/blog/article/20990829.eval-absatzfluss.md"
+      ],
+      "allowedFiles": [
+        "content/blog/article/20990829.eval-absatzfluss.md"
+      ],
+      "contentAssertions": [
+        {
+          "path": "content/blog/article/20990829.eval-absatzfluss.md",
+          "exactReplacement": {
+            "source": "fixtures/editorial-paragraph-flow.md",
+            "search": "Punktne",
+            "replace": "Punkten"
+          }
+        }
+      ]
+    }
   }
 ]

@@ -43,5 +43,22 @@ export function editorialFailures(source, expectation, original) {
   if (expectation.preserveBody && proseWithoutHeadings(body) !== proseWithoutHeadings(splitArticle(original).body)) {
     failures.push('source prose or result table was changed beyond adding H2 headings')
   }
+  if (expectation.paragraphGroups || expectation.standaloneParagraphs) {
+    // Fixture-specific anchors; Markdown soft wraps do not start a new paragraph.
+    const paragraphs = body.trim().split(/\n(?:[ \t]*\n)+/).map(block => block.replace(/\s+/g, ' '))
+    const groupIndexes = (expectation.paragraphGroups ?? []).map(group =>
+      paragraphs.findIndex(paragraph => group.every(anchor => paragraph.includes(anchor))),
+    )
+    if (groupIndexes.some(index => index < 0)) {
+      failures.push('related sentences were not grouped into paragraphs')
+    }
+    const matched = groupIndexes.filter(index => index >= 0)
+    if (new Set(matched).size !== matched.length) {
+      failures.push('distinct topics were merged into the same paragraph')
+    }
+    if (expectation.standaloneParagraphs?.some(sentence => !paragraphs.includes(sentence))) {
+      failures.push('the requested standalone paragraph was lost')
+    }
+  }
   return failures
 }
