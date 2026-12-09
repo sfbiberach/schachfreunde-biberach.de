@@ -1,6 +1,6 @@
 ---
-title: "Rudolf Marschall gewinnt den Stegstreckerpokal ungeschlagen"
-description: "Vier Siege und ein Remis reichten zum Turniersieg mit einem halben Punkt Vorsprung."
+title: "Stegstreckerpokal 2025 entschieden"
+description: "Rudolf Marschall gewann den Stegstreckerpokal 2025 mit 4,5 Punkten und blieb ungeschlagen."
 date: "2025-12-18"
 archiveArticle: true
 sourceTitle: "Vereinsbericht in den Biberacher Nachrichten, 18. Dezember 2025, S. 9"
@@ -9,6 +9,14 @@ sourcePage: 9
 category: "Verein"
 ---
 
-Rudolf Marschall hatte seine fünf Partien bereits gespielt, als die Entscheidung im Stegstreckerpokal noch offen war. Vier Siege und ein Remis standen für ihn zu Buche. Ende November warteten noch fünf Partien auf ihre Entscheidung; vor allem die Nachholspiele von Achim Krickel konnten die Spitze noch verändern. So hielt es der [Vereinsbericht vor der Schlussrunde](/blog/article/stegstreckerpokal-spannung) fest.
+Der Stegstreckerpokal der Schachfreunde Heilbronn-Biberach ist beendet und bot bis zuletzt interessante Partien und spannende Entscheidungen. Am Ende setzte sich Rudolf Marschall mit 4,5 Punkten durch und sicherte sich verdient den Turniersieg. Marschall blieb im gesamten Wettbewerb ungeschlagen und gab lediglich ein Remis ab.
 
-Am Ende musste Marschall den ersten Platz nicht teilen. Harald Siegmann schloss das Turnier mit vier Punkten ab, einen halben Punkt hinter dem Sieger. Auf Platz drei folgte Levchenko mit drei Punkten; Krickel wurde mit zwei Punkten Vierter. Marschall blieb als Turniersieger ohne Niederlage.
+Auf dem zweiten Platz folgte Harald Siegmann mit 4,0 Punkten, der ebenfalls ein starkes Turnier spielte und den Sieger bis zum Schluss unter Druck hielt. Dritter wurde Jevhenii Levchenko mit 3,0 Punkten.
+
+Achim Krickel, der vor der Schlussphase noch Außenseiterchancen auf den Gesamtsieg hatte, belegte mit 2,0 Punkten Rang vier. Die Plätze fünf und sechs gingen an Waldemar Warsitz (1,0 Punkt) und Alexander Noe (0,5 Punkte).
+
+Die Schachfreunde Heilbronn-Biberach blicken damit auf einen gelungenen Stegstreckerpokal 2025 zurück, der durch faire Partien und einen spannenden Turnierverlauf überzeugte.
+
+## Ausblick
+
+Die Schachfreunde bitten in dieser Woche traditionell ihre schnellen Denker an die Bretter: Am Freitag findet die Vereinsmeisterschaft 2025 im Vereinsheim ab 20.00 Uhr statt. Es wartet eine Überraschung auf die Teilnehmer.
