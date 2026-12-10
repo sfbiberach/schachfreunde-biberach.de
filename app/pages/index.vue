@@ -349,26 +349,8 @@ function formatContentDate(date?: string | Date) {
 }
 
 .training-section {
-  position: relative;
   background-color: color-mix(in oklab, var(--ui-bg-elevated) 40%, var(--ui-bg));
-}
-
-.training-section::before {
-  --training-edge-ink: color-mix(in oklab, var(--ui-text-highlighted) 6%, transparent);
-
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: 0;
-  width: min(12rem, 42%);
-  height: clamp(2.5rem, 5vw, 4.5rem);
-  background: conic-gradient(
-    var(--training-edge-ink) 25%,
-    transparent 0 50%,
-    var(--training-edge-ink) 0 75%,
-    transparent 0
-  ) left bottom / 3rem 3rem;
-  mask-image: radial-gradient(ellipse at left bottom, black, transparent 70%);
-  pointer-events: none;
-  content: '';
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22192%22%20height%3D%22192%22%20viewBox%3D%220%200%20192%20192%22%3E%3Cfilter%20id%3D%22grain%22%20x%3D%220%25%22%20y%3D%220%25%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.8%22%20numOctaves%3D%223%22%20seed%3D%2212%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%221%200%200%200%200%201%200%200%200%200%201%200%200%200%200%200%200%200%200%20.20%22%2F%3E%3C%2Ffilter%3E%3Cpath%20fill%3D%22%23fff%22%20filter%3D%22url(%23grain)%22%20d%3D%22M0%200h192v192H0z%22%2F%3E%3C%2Fsvg%3E");
+  background-blend-mode: soft-light;
 }
 </style>
