@@ -2,7 +2,7 @@
 import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
-import { useEventListener, useIntervalFn, useSwipe } from '@vueuse/core'
+import { useEventListener, useIntervalFn } from '@vueuse/core'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
@@ -232,35 +232,9 @@ const mobilePulseItems = computed(() => {
   }
   return items
 })
-const mobilePulseIndex = ref(0)
-const mobilePulseItem = computed(() => mobilePulseItems.value[mobilePulseIndex.value] ?? mobilePulseItems.value[0]!)
+const mobilePulseItem = computed(() => mobilePulseItems.value[0]!)
+const mobilePulseDetails = computed(() => mobilePulseItems.value.slice(1))
 const mobilePulseBadge = useTemplateRef<HTMLElement>('mobilePulseBadge')
-let suppressBadgeClickUntil = 0
-
-function cycleMobilePulse(step: number) {
-  const count = mobilePulseItems.value.length
-  mobilePulseIndex.value = (mobilePulseIndex.value % count + step + count) % count
-}
-
-useSwipe(mobilePulseBadge, {
-  threshold: 38,
-  onSwipeStart() {
-    suppressBadgeClickUntil = 0
-  },
-  onSwipeEnd(event, direction) {
-    if (event.type === 'touchend' && (direction === 'left' || direction === 'right')) {
-      suppressBadgeClickUntil = Date.now() + 350
-      cycleMobilePulse(direction === 'left' ? 1 : -1)
-    }
-  },
-})
-
-function preventSwipeNavigation(event: MouseEvent) {
-  if (event.detail && Date.now() < suppressBadgeClickUntil) {
-    event.preventDefault()
-    event.stopPropagation()
-  }
-}
 
 function formatContentDate(date?: string | Date) {
   if (!date) {
@@ -290,42 +264,66 @@ function formatContentDate(date?: string | Date) {
           ref="mobilePulseBadge"
           role="group"
           aria-label="Club-Pulse"
-          class="flex min-h-11 min-w-0 touch-pan-y items-center gap-1"
-          @keydown.left.prevent="cycleMobilePulse(-1)"
-          @keydown.right.prevent="cycleMobilePulse(1)"
+          class="inline-flex min-h-11 max-w-full items-center gap-1"
         >
-          <div class="min-w-0" aria-live="polite">
-            <UButton
-              :to="mobilePulseItem.to"
-              :prefetch="false"
-              :aria-label="[mobilePulseItem.label, mobilePulseItem.score, mobilePulseItem.away].filter(Boolean).join(' ')"
-              color="primary"
-              variant="soft"
-              size="xs"
-              trailing-icon="i-lucide-arrow-right"
-              class="min-h-7 max-w-full rounded-full px-2.5 no-underline hover:no-underline"
-              @click.capture="preventSwipeNavigation"
-            >
-              <span class="min-w-0 truncate">{{ mobilePulseItem.label }}</span>
-              <template v-if="mobilePulseItem.score">
-                <span class="shrink-0 font-semibold tabular-nums">{{ mobilePulseItem.score }}</span>
-                <span class="min-w-0 truncate">{{ mobilePulseItem.away }}</span>
-              </template>
-            </UButton>
-          </div>
           <UButton
-            v-if="mobilePulseItems.length > 1"
-            type="button"
-            aria-label="Nächster Vereinshinweis"
-            title="Nächster Vereinshinweis"
-            icon="i-lucide-chevron-right"
-            color="neutral"
-            variant="ghost"
+            :to="mobilePulseItem.to"
+            :prefetch="false"
+            color="primary"
+            variant="soft"
             size="xs"
-            square
-            class="min-h-11 min-w-11 justify-center rounded-full no-underline hover:no-underline"
-            @click="cycleMobilePulse(1)"
-          />
+            trailing-icon="i-lucide-arrow-right"
+            class="min-h-7 min-w-0 rounded-full px-2.5 no-underline hover:no-underline"
+          >
+            <span class="min-w-0 truncate">{{ mobilePulseItem.label }}</span>
+          </UButton>
+          <UPopover
+            v-if="mobilePulseDetails.length"
+            :reference="mobilePulseBadge ?? undefined"
+            :content="{ 'align': 'start', 'side': 'bottom', 'sideOffset': 4, 'collisionPadding': 16, 'aria-label': 'Weitere Vereinshinweise' }"
+            :ui="{ content: 'w-max max-w-[calc(100vw-2rem)] rounded-lg p-1.5' }"
+          >
+            <template #default="{ open }">
+              <UButton
+                type="button"
+                aria-label="Weitere Vereinshinweise"
+                title="Weitere Vereinshinweise"
+                icon="i-lucide-chevron-down"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                square
+                class="min-h-11 min-w-11 shrink-0 justify-center rounded-full"
+                :ui="{ leadingIcon: open ? 'rotate-180' : '' }"
+              />
+            </template>
+            <template #content="{ close }">
+              <ul class="grid sm:grid-flow-col sm:auto-cols-auto sm:gap-1">
+                <li v-for="item in mobilePulseDetails" :key="item.id" class="min-w-0">
+                  <UButton
+                    :to="item.to"
+                    :prefetch="false"
+                    :icon="item.id === 'training' ? 'i-lucide-clock-3' : 'i-lucide-chart-no-axes-column'"
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    class="min-h-11 w-full justify-start gap-2 text-start no-underline hover:no-underline"
+                    :ui="{ leadingIcon: 'text-primary' }"
+                    @click="close()"
+                  >
+                    <span class="min-w-0 wrap-anywhere">
+                      <span class="sr-only">{{ item.id === 'training' ? 'Training: ' : 'Spielergebnis: ' }}</span>
+                      {{ item.label }}
+                      <template v-if="item.score">
+                        <span class="mx-0.5 font-semibold whitespace-nowrap tabular-nums">{{ item.score }}</span>
+                        {{ item.away }}
+                      </template>
+                    </span>
+                  </UButton>
+                </li>
+              </ul>
+            </template>
+          </UPopover>
         </div>
       </template>
       <template #title>
