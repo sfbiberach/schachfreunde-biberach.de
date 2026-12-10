@@ -282,11 +282,10 @@ const pulseIconInfo = {
 const selectedPulseId = ref<MobilePulseItem['id']>()
 const resultPopoverOpen = ref(false)
 const resultPopoverContent = {
-  'align': 'start',
-  'side': 'bottom',
-  'sideOffset': 5,
-  'collisionPadding': 12,
-  'aria-label': 'Spielergebnisse',
+  align: 'start',
+  side: 'bottom',
+  sideOffset: 5,
+  collisionPadding: 12,
 } as const
 
 onMounted(() => {
@@ -578,12 +577,12 @@ function formatContentDate(date?: string | Date) {
               </p>
             </div>
           </div>
-          <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <div class="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
             <h2 class="type-section text-2xl font-semibold text-highlighted">
               Aktuelle Beiträge
             </h2>
-            <div class="ms-auto flex shrink-0 items-center gap-3">
-              <UButton to="/blog" label="Zum Blog" color="neutral" variant="ghost" size="sm" :prefetch="false" />
+            <div class="flex items-center gap-3">
+              <UButton to="/blog" label="Zum Blog" color="neutral" variant="ghost" size="sm" class="hidden sm:inline-flex" :prefetch="false" />
               <UFieldGroup size="sm" role="group" aria-label="Aktuelle Beiträge durchblättern">
                 <UButton
                   type="button"
