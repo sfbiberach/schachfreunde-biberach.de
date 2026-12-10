@@ -18,6 +18,7 @@ const { data: page } = await useAsyncData('landing', () => queryCollection('land
 // Nuxt Content's inherited component schema is structurally compatible, but its
 // generated nested component props are deliberately broader than Nuxt UI's types.
 const heroProps = computed(() => page.value?.hero as PageSectionProps | undefined)
+const sectionTitleClass = 'type-display text-3xl sm:text-4xl lg:text-5xl'
 const { data: currentContent } = await useAsyncData('landing-current-content', async () => {
   const [tournaments, articles] = await Promise.all([
     queryCollection('tournament')
@@ -229,7 +230,7 @@ const mobilePulseItems = computed(() => {
       ? `Training · ${mobileTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`))} · ${formatTrainingHour(training.youthTime)}/${formatTrainingHour(training.adultTime)} Uhr`
       : 'Trainingszeiten',
     compactLabel: training
-      ? `Training · ${compactTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`))} · ${formatTrainingHour(training.youthTime)}/${formatTrainingHour(training.adultTime)}`
+      ? `Training · ${compactTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`)).replace(',', '')} · ${formatTrainingHour(training.youthTime)}/${formatTrainingHour(training.adultTime)}`
       : undefined,
   })
   if (match && score) {
@@ -326,7 +327,7 @@ function formatContentDate(date?: string | Date) {
           tag="ul"
           name="pulse-icon"
           aria-label="Club-Pulse"
-          class="inline-flex min-h-11 max-w-full items-center gap-0.5"
+          class="inline-flex min-h-11 max-w-full items-center sm:gap-0.5"
         >
           <li
             v-for="item in mobilePulseItems"
@@ -555,7 +556,7 @@ function formatContentDate(date?: string | Date) {
       class="training-section scroll-mt-24"
       :ui="{
         container: 'py-12 sm:py-16 lg:py-20 gap-10 sm:gap-12',
-        title: 'type-display text-2xl sm:text-3xl lg:text-4xl',
+        title: sectionTitleClass,
       }"
     >
       <template #title>
@@ -600,7 +601,7 @@ function formatContentDate(date?: string | Date) {
         class="rounded-none overflow-visible"
         :ui="{
           container: 'px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0 gap-10 sm:gap-12 lg:gap-16',
-          title: 'type-display text-3xl sm:text-4xl lg:text-5xl',
+          title: sectionTitleClass,
         }"
         :links="[
           {
