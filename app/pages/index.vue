@@ -235,6 +235,36 @@ const mobilePulseItems = computed(() => {
 const mobilePulseItem = computed(() => mobilePulseItems.value[0]!)
 const mobilePulseDetails = computed(() => mobilePulseItems.value.slice(1))
 const mobilePulseBadge = useTemplateRef<HTMLElement>('mobilePulseBadge')
+const mobilePulsePopoverContent = {
+  'align': 'start',
+  'side': 'bottom',
+  'sideOffset': 4,
+  'collisionPadding': 16,
+  'aria-label': 'Weitere Vereinshinweise',
+} as const
+
+// Keep the comparison switch on staging only; the prerendered homepage stays canonical.
+const route = useRoute()
+const { staging } = useAppConfig()
+const pulsePreviewReady = ref(false)
+const showPulseIcons = computed(() => staging && pulsePreviewReady.value && route.query['club-pulse'] === 'icons')
+const iconPulseId = ref<MobilePulseItem['id']>()
+const mobilePulseIconList = useTemplateRef<HTMLElement>('mobilePulseIconList')
+const pulseIconInfo = {
+  tournament: { icon: 'i-lucide-calendar-days', label: 'Turnier' },
+  training: { icon: 'i-lucide-clock-3', label: 'Training' },
+  result: { icon: 'i-lucide-chart-no-axes-column', label: 'Spielergebnis' },
+}
+
+onMounted(() => { pulsePreviewReady.value = true })
+
+async function selectPulseIcon(id: MobilePulseItem['id'], event: MouseEvent) {
+  iconPulseId.value = id
+  if (event.detail === 0) {
+    await nextTick()
+    mobilePulseIconList.value?.querySelector('a')?.focus()
+  }
+}
 
 function formatContentDate(date?: string | Date) {
   if (!date) {
@@ -259,7 +289,54 @@ function formatContentDate(date?: string | Date) {
       class="relative overflow-hidden"
     >
       <template #headline>
+        <ul
+          v-if="showPulseIcons"
+          id="mobile-club-pulse-icons"
+          ref="mobilePulseIconList"
+          aria-label="Club-Pulse"
+          class="inline-flex min-h-11 max-w-full items-center gap-0.5"
+        >
+          <li
+            v-for="item in mobilePulseItems"
+            :key="item.id"
+            class="min-w-0"
+            :class="{ 'shrink-0': item.id !== (iconPulseId ?? mobilePulseItem.id) }"
+          >
+            <div v-if="item.id === (iconPulseId ?? mobilePulseItem.id)" class="min-w-0">
+              <UButton
+                :to="item.to"
+                :prefetch="false"
+                :aria-label="[pulseIconInfo[item.id].label, item.label, item.score, item.away].filter(Boolean).join(' ')"
+                :icon="pulseIconInfo[item.id].icon"
+                color="primary"
+                variant="soft"
+                size="xs"
+                class="min-h-7 max-w-full rounded-full px-2.5 no-underline hover:no-underline"
+              >
+                <span class="min-w-0 truncate">{{ item.label }}</span>
+                <template v-if="item.score">
+                  <span class="shrink-0 font-semibold tabular-nums">{{ item.score }}</span>
+                  <span class="min-w-0 truncate">{{ item.away }}</span>
+                </template>
+              </UButton>
+            </div>
+            <UButton
+              v-else
+              type="button"
+              :aria-label="pulseIconInfo[item.id].label + ' anzeigen'"
+              :title="pulseIconInfo[item.id].label + ' anzeigen'"
+              :icon="pulseIconInfo[item.id].icon"
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              square
+              class="min-h-11 min-w-11 justify-center rounded-full"
+              @click="selectPulseIcon(item.id, $event)"
+            />
+          </li>
+        </ul>
         <div
+          v-else
           id="mobile-club-pulse"
           ref="mobilePulseBadge"
           role="group"
@@ -280,7 +357,7 @@ function formatContentDate(date?: string | Date) {
           <UPopover
             v-if="mobilePulseDetails.length"
             :reference="mobilePulseBadge ?? undefined"
-            :content="{ 'align': 'start', 'side': 'bottom', 'sideOffset': 4, 'collisionPadding': 16, 'aria-label': 'Weitere Vereinshinweise' }"
+            :content="mobilePulsePopoverContent"
             :ui="{ content: 'w-max max-w-[calc(100vw-2rem)] rounded-lg p-1.5' }"
           >
             <template #default="{ open }">
