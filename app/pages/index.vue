@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
-import type { TrainingSchedule } from '~~/shared/types/training'
 import { useEventListener, useIntervalFn } from '@vueuse/core'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
@@ -94,10 +93,6 @@ const tournamentHighlight = computed(() => {
   }
 })
 
-const nextTraining = computed(() => page.value?.training
-  ? getNextTraining(page.value.training as TrainingSchedule, new Date(landingNow.value))
-  : null)
-
 const activeHighlights = computed(() => (page.value?.highlights || []).filter(highlight =>
   (!highlight.visibleFrom || highlight.visibleFrom <= today.value)
   && (!highlight.visibleUntil || highlight.visibleUntil >= today.value)
@@ -113,12 +108,6 @@ const recentArticles = computed(() => {
 
 const pulseRefreshStarted = ref(false)
 const pulseRefreshing = computed(() => !pulseRefreshStarted.value || pulseStatus.value === 'pending')
-const pulseConfirmedEmpty = computed(() => pulseStatus.value === 'success'
-  && !!pulseResponse.value?.availableTeams
-  && pulseResponse.value.availableTeams === pulseResponse.value.configuredTeams
-  && !pulseResponse.value.recentMatches.length)
-const pageScope = getCurrentScope()
-
 function refreshTrainingClock() {
   landingNow.value = Date.now()
 }
@@ -175,30 +164,6 @@ const mobileDateFormatter = new Intl.DateTimeFormat('de-DE', {
   month: 'long',
   timeZone: 'UTC',
 })
-const resultWindowFormatter = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-const mobileResultWindow = computed(() => pulse.value?.resultWindow)
-const resultWindowLabel = computed(() => {
-  const window = mobileResultWindow.value
-  return window && resultWindowFormatter.formatRange(new Date(`${window.from}T12:00:00Z`), new Date(`${window.to}T12:00:00Z`))
-})
-const mobileResultsExpanded = ref(false)
-const mobileResultsPreviewSize = 2
-const mobileResults = computed(() => mobileResultWindow.value?.matches ?? [])
-const visibleMobileResults = computed(() => mobileResultsExpanded.value
-  ? mobileResults.value
-  : mobileResults.value.slice(0, mobileResultsPreviewSize))
-const hiddenMobileResultCount = computed(() => Math.max(0, mobileResults.value.length - mobileResultsPreviewSize))
-const resultWindowMayBePartial = computed(() => pulse.value && pulse.value.availableTeams < pulse.value.configuredTeams)
-
-watch(() => mobileResultWindow.value?.from, () => {
-  mobileResultsExpanded.value = false
-})
-
 const upcomingTournamentDate = computed(() => {
   const tournament = tournamentHighlight.value
   if (!tournament) {
@@ -210,10 +175,6 @@ const upcomingTournamentDate = computed(() => {
     ? mobileDateFormatter.formatRange(start, new Date(`${tournament.dateEnd}T12:00:00Z`))
     : mobileDateFormatter.format(start)
 })
-
-function normalizeMatchScore(result?: string) {
-  return result?.replace(/([,.]0)(?=\s*:|\s*$)/gu, '')
-}
 
 function scrollToTraining() {
   const section = document.getElementById('training')
@@ -287,76 +248,17 @@ function formatContentDate(date?: string | Date) {
         :today="today"
         :pulse="pulse"
         :tournament="tournamentHighlight"
-        :training="nextTraining"
         :refreshing="pulseRefreshing"
-        :pending="pulseStatus === 'pending'"
-        :confirmed-empty="pulseConfirmedEmpty"
       />
       <Chessboard class="-z-10" />
       <template #bottom>
         <UContainer id="vereinsleben" as="section" aria-label="Aktuelle Beiträge" class="pb-14 sm:pb-16 lg:pb-18">
-          <section
-            v-if="mobileResults.length"
-            id="mobile-match-results"
-            aria-labelledby="mobile-match-results-title"
+          <ClubPulseResults
+            layout="mobile"
+            :window="pulse?.resultWindow"
+            :partial="!!pulse && pulse.availableTeams < pulse.configuredTeams"
             class="mb-9 lg:hidden"
-          >
-            <header class="mb-1 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <h2 id="mobile-match-results-title" class="type-section text-lg leading-6 font-semibold text-highlighted">
-                  Spielergebnisse
-                </h2>
-                <p class="type-functional text-xs text-muted">
-                  {{ resultWindowLabel }}
-                </p>
-              </div>
-              <UButton
-                v-if="hiddenMobileResultCount"
-                type="button"
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                :trailing-icon="mobileResultsExpanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-                :aria-expanded="mobileResultsExpanded"
-                aria-controls="mobile-match-results-list"
-                class="min-h-11 shrink-0"
-                @click="mobileResultsExpanded = !mobileResultsExpanded"
-              >
-                {{ mobileResultsExpanded ? 'Weniger' : `Alle ${mobileResults.length}` }}
-              </UButton>
-            </header>
-            <ul id="mobile-match-results-list" class="type-functional grid gap-y-0.5 sm:grid-cols-2 sm:gap-x-6">
-              <li v-for="{ match, team } in visibleMobileResults" :key="`${team.season}/${match.id}`" class="min-w-0">
-                <ULink
-                  :to="team.path"
-                  :prefetch="false"
-                  :aria-label="`${match.home} ${normalizeMatchScore(match.result)} ${match.away}`"
-                  class="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md px-1 py-1 text-[13px] leading-5 no-underline hover:bg-elevated/50 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-                >
-                  <span
-                    class="min-w-0"
-                    :class="[
-                      mobileResultsExpanded ? 'wrap-anywhere' : 'truncate',
-                      match.home === team.name ? 'font-semibold text-highlighted' : 'text-toned',
-                    ]"
-                  >{{ match.home }}</span>
-                  <UBadge color="neutral" variant="subtle" size="sm" class="shrink-0 font-semibold whitespace-nowrap tabular-nums">
-                    {{ normalizeMatchScore(match.result) }}
-                  </UBadge>
-                  <span
-                    class="min-w-0"
-                    :class="[
-                      mobileResultsExpanded ? 'wrap-anywhere' : 'truncate',
-                      match.away === team.name ? 'font-semibold text-highlighted' : 'text-toned',
-                    ]"
-                  >{{ match.away }}</span>
-                </ULink>
-              </li>
-            </ul>
-            <p v-if="resultWindowMayBePartial" class="mt-2 text-xs text-muted">
-              Nicht alle Mannschaftsdaten sind derzeit verfügbar.
-            </p>
-          </section>
+          />
           <div v-if="activeHighlights.length" class="mb-8">
             <h2 class="type-section mb-3 text-xl font-semibold text-highlighted">
               Im Fokus

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ClubPulseResponse, ClubPulseTeamMatch } from '~~/shared/types/clubPulse'
-import type { NextTraining } from '~~/shared/types/training'
 
 interface TournamentHighlight {
   title: string
@@ -13,11 +12,8 @@ interface TournamentHighlight {
 const props = defineProps<{
   pulse?: ClubPulseResponse | null
   tournament?: TournamentHighlight | null
-  training?: NextTraining | null
   today: string
   refreshing?: boolean
-  pending?: boolean
-  confirmedEmpty?: boolean
 }>()
 
 const calendarDateFormatter = new Intl.DateTimeFormat('de-DE', {
@@ -26,38 +22,8 @@ const calendarDateFormatter = new Intl.DateTimeFormat('de-DE', {
   year: 'numeric',
   timeZone: 'UTC',
 })
-const trainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-})
-
-const recentMatch = computed(() => props.pulse?.recentMatches[0])
-const showResultSkeleton = useDelayedPending(() => !!props.pending && !recentMatch.value)
-const recentScore = computed(() => splitLeagueScore(recentMatch.value?.match.result))
 const upcomingMatch = computed(() => props.pulse?.upcomingMatches[0])
 const cardUi = { container: 'block sm:p-4 lg:block' }
-
-const outcome = computed(() => {
-  if (!recentMatch.value || !recentScore.value) {
-    return
-  }
-  return getMatchOutcome(recentMatch.value.match, recentMatch.value.team.name)
-})
-
-const outcomeLabel = computed(() => {
-  if (outcome.value === 'win') {
-    return 'Sieg'
-  }
-  if (outcome.value === 'draw') {
-    return 'Remis'
-  }
-  if (outcome.value === 'loss') {
-    return 'Niederlage'
-  }
-  return 'Ergebnis'
-})
 
 const tournamentCountdown = computed(() => {
   if (!props.tournament) {
@@ -91,10 +57,6 @@ function formatTournamentRange(tournament: TournamentHighlight) {
 
 function formatFixture(match: ClubPulseTeamMatch) {
   return `${match.match.home} – ${match.match.away}`
-}
-
-function formatTrainingDate(date: string) {
-  return trainingDateFormatter.format(new Date(`${date}T12:00:00Z`))
 }
 </script>
 
@@ -174,146 +136,12 @@ function formatTrainingDate(date: string) {
       </span>
     </UPageCard>
 
-    <UPageCard v-else variant="ghost" :ui="cardUi" class="mt-8 rounded-xl border border-primary/20 bg-primary/8">
-      <span class="text-xs font-semibold uppercase tracking-widest text-primary">Nächster Trainingsabend</span>
-      <h2 class="type-featured mt-5 text-2xl font-bold text-highlighted sm:text-3xl">
-        {{ training ? formatTrainingDate(training.date) : 'Freitag ist Schachabend.' }}
-      </h2>
-      <p class="mt-3 max-w-lg text-sm leading-6 text-muted">
-        Kinder und Jugendliche starten um {{ training?.youthTime || '18:00' }} Uhr, Erwachsene um {{ training?.adultTime || '20:15' }} Uhr. Zum Kennenlernen kannst du einfach vorbeikommen.
-      </p>
-      <p v-if="training?.notice" class="mt-3 text-sm font-medium text-primary">
-        {{ training.notice }}
-      </p>
-      <UButton to="/#training" color="neutral" variant="link" trailing-icon="i-ph-arrow-right" class="mt-4 px-0">
-        Termine & Trainingszeiten
-      </UButton>
-    </UPageCard>
-
-    <div class="mt-4 grid min-w-0 gap-4 @[32rem]/club-pulse:grid-cols-2 @[32rem]/club-pulse:gap-3">
-      <UPageCard
-        to="/#training"
-        variant="subtle"
-        aria-label="Nächstes Training"
-        :ui="cardUi"
-        class="min-w-0 border-x border-transparent wrap-anywhere"
-      >
-        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
-          <UIcon name="i-ph-clock-duotone" class="size-4 text-primary" aria-hidden="true" />
-          Nächstes Training
-        </div>
-        <p class="mt-3 font-semibold text-highlighted">
-          {{ training ? formatTrainingDate(training.date) : 'Freitag' }}
-        </p>
-        <p class="mt-1 text-sm text-muted">
-          {{ training?.youthTime || '18:00' }} / {{ training?.adultTime || '20:15' }} Uhr
-        </p>
-        <p v-if="training?.notice" class="mt-2 text-xs font-medium text-primary">
-          {{ training.notice }}
-        </p>
-      </UPageCard>
-
-      <UPageCard
-        v-if="recentMatch"
-        :to="recentMatch.team.path"
-        variant="subtle"
-        aria-label="Letztes Ergebnis"
-        :ui="cardUi"
-        class="min-w-0 border-x border-transparent wrap-anywhere"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
-            <UIcon name="i-ph-chart-line-up-duotone" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span class="min-w-0">Letztes Ergebnis</span>
-          </span>
-          <UBadge color="neutral" variant="subtle" size="sm" class="shrink-0 whitespace-nowrap">
-            {{ outcomeLabel }}
-          </UBadge>
-        </div>
-        <table v-if="recentScore" class="mt-3 w-full text-sm">
-          <thead class="sr-only">
-            <tr>
-              <th scope="col">
-                Mannschaft
-              </th>
-              <th scope="col">
-                Punkte
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="side in (['home', 'away'] as const)" :key="side">
-              <th
-                scope="row"
-                class="py-0.5 pe-3 text-start"
-                :class="recentMatch.match[side] === recentMatch.team.name ? 'font-semibold text-highlighted' : 'font-normal text-muted'"
-              >
-                {{ recentMatch.match[side] }}
-                <span v-if="recentMatch.match[side] === recentMatch.team.name" class="sr-only"> (Vereinsmannschaft)</span>
-              </th>
-              <td class="w-px py-0.5 text-end font-semibold whitespace-nowrap text-highlighted tabular-nums">
-                {{ recentScore[side] }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <div v-else class="mt-3 space-y-1 text-sm">
-          <p class="font-semibold text-highlighted">
-            {{ recentMatch.team.title }}
-          </p>
-          <p class="text-muted">
-            {{ formatFixture(recentMatch) }}
-          </p>
-          <p v-if="recentMatch.match.result" class="font-semibold text-highlighted">
-            {{ recentMatch.match.result }}
-          </p>
-        </div>
-      </UPageCard>
-
-      <UPageCard
-        v-else-if="confirmedEmpty && !refreshing"
-        to="/mannschaften"
-        variant="subtle"
-        aria-label="Mannschaften"
-        :ui="cardUi"
-        class="min-w-0 border-x border-transparent wrap-anywhere"
-      >
-        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
-          <UIcon name="i-ph-users-three-duotone" class="size-4 text-primary" aria-hidden="true" />
-          Mannschaften
-        </div>
-        <p class="mt-3 font-semibold text-highlighted">
-          {{ pulse?.configuredTeams }} Teams im Spielbetrieb
-        </p>
-        <p class="mt-1 text-sm text-muted">
-          Erwachsene und Jugend
-        </p>
-      </UPageCard>
-
-      <UPageCard
-        v-else
-        variant="subtle"
-        :ui="cardUi"
-        class="min-w-0 border-x border-transparent"
-      >
-        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted" :class="{ 'min-h-5': refreshing }">
-          <UIcon name="i-ph-chart-line-up-duotone" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-          Letztes Ergebnis
-        </div>
-        <div v-if="refreshing" class="mt-3" aria-hidden="true">
-          <!-- Reserve two text-sm score rows, including their vertical cell padding. -->
-          <div v-for="row in 2" :key="row" class="flex h-6 items-center justify-between gap-3">
-            <template v-if="showResultSkeleton">
-              <USkeleton class="h-3 w-36 min-w-0 motion-reduce:animate-none" />
-              <USkeleton class="h-3 w-5 shrink-0 motion-reduce:animate-none" />
-            </template>
-          </div>
-        </div>
-        <p v-else role="status" class="mt-3 text-sm text-muted">
-          Ergebnisse derzeit nicht verfügbar.
-        </p>
-      </UPageCard>
-    </div>
+    <ClubPulseResults
+      layout="desktop"
+      :window="pulse?.resultWindow"
+      :partial="!!pulse && pulse.availableTeams < pulse.configuredTeams"
+      class="mt-4 rounded-xl border border-default bg-elevated/45 px-3 py-2.5"
+    />
   </section>
 </template>
 
