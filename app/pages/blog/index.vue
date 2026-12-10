@@ -21,8 +21,11 @@ const header = computed(() => resolvePageHeader(pageData.value))
       :title="header.title"
       :description="header.description"
       :ui="overviewHero"
-      :links="archiveEnabled ? [{ label: 'Chronik', to: '/chronik', color: 'neutral', variant: 'outline' }] : undefined"
-    />
+    >
+      <template v-if="archiveEnabled" #links>
+        <DetailPageLink label="Chronik" to="/chronik" icon="i-lucide-archive" />
+      </template>
+    </UPageHero>
 
     <UContainer v-if="pageData">
       <UPageBody>

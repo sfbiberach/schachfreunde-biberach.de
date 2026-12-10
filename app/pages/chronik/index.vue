@@ -133,8 +133,11 @@ async function loadMore(event: MouseEvent) {
       title="Chronik"
       description="Originalberichte aus dem Vereinsblog, den Biberacher Nachrichten und weiteren Quellen."
       :ui="overviewHero"
-      :links="[{ label: 'Blog', to: '/blog', color: 'neutral', variant: 'outline' }]"
-    />
+    >
+      <template #links>
+        <DetailPageLink label="Blog" to="/blog" icon="i-ph-newspaper" />
+      </template>
+    </UPageHero>
     <UContainer>
       <UPageBody>
         <ChronicleTimeline :items="chronicleMilestones" class="mb-12 sm:mb-16" />

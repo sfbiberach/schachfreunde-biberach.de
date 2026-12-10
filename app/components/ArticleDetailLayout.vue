@@ -113,7 +113,7 @@ const backLink = computed(() => {
     :current-breadcrumb="currentBreadcrumb"
     :context-page="headerBody"
     :context-collection="collection"
-    :context-mobile-only="!hasContext && !$slots.authors"
+    :context-mobile-only="!hasContext && !$slots.byline"
   >
     <template #headline>
       <slot name="metadata">
@@ -124,12 +124,9 @@ const backLink = computed(() => {
       <DetailCopyActions v-bind="clipboard" />
     </template>
     <template #context>
-      <slot name="authors" />
+      <slot name="byline" />
       <DetailPageLink v-for="(link, index) in secondaryLinks" :key="index" variant="outline" v-bind="link" />
       <DetailCopyActions v-bind="clipboard" compact class="ms-auto lg:hidden" />
-    </template>
-    <template v-if="$slots['context-below']" #context-below>
-      <slot name="context-below" />
     </template>
 
     <slot />
