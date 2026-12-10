@@ -46,7 +46,7 @@ if (props.readable) {
     :editorial-actions="editorialActions"
     :link-origin="linkOrigin"
   >
-    <div ref="articleBody" class="blog-reading-body min-w-0 wrap-anywhere">
+    <div ref="articleBody" class="blog-reading-body min-w-0 wrap-anywhere [&_table]:wrap-normal [&_th]:whitespace-nowrap">
       <ContentRenderer :value="page" />
     </div>
 

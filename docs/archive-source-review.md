@@ -4,22 +4,14 @@ Die Jahres-PDFs der Vereinswebsite wurden mit den vorhandenen Archiveinträgen a
 
 In einem weiteren Durchgang wurden 62 Ausgaben nach einem Abgleich mit den Jahres-PDFs übernommen. Ausgaben ohne eigene Überschrift tragen das im Original angegebene Datum als Titel. Termine und Ergebnisse erscheinen als Markdown-Tabellen; ergänzte Spaltenüberschriften dienen nur der Darstellung. Das Foto im Bericht vom 3. Juli 2003 bleibt im verlinkten Original-PDF. Die Vereinsmeldung vom 2. August 2007 ist auch im Original nur einen Satz lang.
 
+Weitere 13 Ausgaben wurden nach PDF-Abgleich ergänzt. Die drei ausdrücklich als Online-Fassungen markierten Vereinsbeiträge von 2008 stehen jeweils nur einmal, jetzt unter ihrem eigenen Datum statt als Fortsetzung der jüngeren Ausgabe. Der Jahrgang 2013 druckt zweimal „4. März 2013“ über unterschiedlichen Texten; das Archiv übernimmt in beiden Fällen die gedruckte Datumsangabe ohne Behauptung über den Erscheinungstag.
+
+Fotos bleiben in den verlinkten Original-PDFs. Die Bildseiten sind: 9. März 2009, Seite 36; 23. November 2009, Seite 9; 7. Dezember 2009, Seite 3; 12. Juli 2010, Seite 28; 18. Januar 2011, Seite 39; 26. April 2011, Seite 25. Die eingebettete Grafik vom 14. Januar 2014 ist ein Smiley und bleibt ebenfalls im PDF (Seite 45).
+
 Die folgenden Einträge bleiben Quellenhinweise. Die Liste dokumentiert den konkreten Prüfschritt, nicht die Behauptung, dass kein Original existiert.
 
 | Eintrag | Grund |
 | --- | --- |
-| [2008-05-29](../content/archiv/quellen/ausgabe-2008-05-29.md) | Keine eindeutige Datumsüberschrift in der Jahres-PDF erkannt. |
-| [2008-08-07](../content/archiv/quellen/ausgabe-2008-08-07.md) | Keine eindeutige Datumsüberschrift in der Jahres-PDF erkannt. |
-| [2008-10-16](../content/archiv/quellen/ausgabe-2008-10-16.md) | Keine eindeutige Datumsüberschrift in der Jahres-PDF erkannt. |
-| [2009-03-09](../content/archiv/quellen/ausgabe-2009-03-09.md) | Bild oder Tabelle im Quellabschnitt: Inhalt und Lesereihenfolge prüfen. |
-| [2009-11-23](../content/archiv/quellen/ausgabe-2009-11-23.md) | Bild oder Tabelle im Quellabschnitt: Inhalt und Lesereihenfolge prüfen. |
-| [2009-11-29](../content/archiv/quellen/ausgabe-2009-11-29.md) | Einrückung oder Tabelle: Spalten und Lesereihenfolge am PDF prüfen. |
-| [2009-12-07](../content/archiv/quellen/ausgabe-2009-12-07.md) | Bild oder Tabelle im Quellabschnitt: Inhalt und Lesereihenfolge prüfen. |
-| [2010-07-12](../content/archiv/quellen/ausgabe-2010-07-12.md) | Bild oder Tabelle im Quellabschnitt: Inhalt und Lesereihenfolge prüfen. |
-| [2011-01-18](../content/archiv/quellen/ausgabe-2011-01-18.md) | Bild oder Tabelle im Quellabschnitt: Inhalt und Lesereihenfolge prüfen. |
-| [2011-04-26](../content/archiv/quellen/ausgabe-2011-04-26.md) | Bild oder Tabelle im Quellabschnitt: Inhalt und Lesereihenfolge prüfen. Einrückung oder Tabelle: Spalten und Lesereihenfolge am PDF prüfen. |
-| [2013-03-04-1](../content/archiv/quellen/ausgabe-2013-03-04-1.md) | Keine eindeutige Datumsüberschrift in der Jahres-PDF erkannt. |
-| [2013-03-04-2](../content/archiv/quellen/ausgabe-2013-03-04-2.md) | Keine eindeutige Datumsüberschrift in der Jahres-PDF erkannt. |
 | [2013-04-15](../content/archiv/quellen/ausgabe-2013-04-15.md) | Datumsüberschrift nennt eine andere Publikation; Zuordnung und Wiederveröffentlichung klären. |
 | [2013-04-22](../content/archiv/quellen/ausgabe-2013-04-22.md) | Datumsüberschrift nennt eine andere Publikation; Zuordnung und Wiederveröffentlichung klären. Bild oder Tabelle im Quellabschnitt: Inhalt und Lesereihenfolge prüfen. Einrückung oder Tabelle: Spalten und Lesereihenfolge am PDF prüfen. |
 | [2013-05-05](../content/archiv/quellen/ausgabe-2013-05-05.md) | Datumsüberschrift nennt eine andere Publikation; Zuordnung und Wiederveröffentlichung klären. |
@@ -41,7 +33,6 @@ Die folgenden Einträge bleiben Quellenhinweise. Die Liste dokumentiert den konk
 | [2013-09-30](../content/archiv/quellen/ausgabe-2013-09-30.md) | Datumsüberschrift nennt eine andere Publikation; Zuordnung und Wiederveröffentlichung klären. |
 | [2013-10-14](../content/archiv/quellen/ausgabe-2013-10-14.md) | Datumsüberschrift nennt eine andere Publikation; Zuordnung und Wiederveröffentlichung klären. |
 | [2013-10-21](../content/archiv/quellen/ausgabe-2013-10-21.md) | Datumsüberschrift nennt eine andere Publikation; Zuordnung und Wiederveröffentlichung klären. |
-| [2014-01-14](../content/archiv/quellen/ausgabe-2014-01-14.md) | Bild oder Tabelle im Quellabschnitt: Inhalt und Lesereihenfolge prüfen. |
 | [aufstieg-verbandsliga-nord-2023](../content/archiv/quellen/aufstieg-verbandsliga-nord-2023.md) | Wiederveröffentlichung für diese externe Publikation nicht bestätigt. |
 | [dritte-steigt-in-die-c-klasse-auf-2005](../content/archiv/quellen/dritte-steigt-in-die-c-klasse-auf-2005.md) | Bereits in der [Originalausgabe vom 2005-03-03](../content/archiv/quellen/ausgabe-2005-03-03.md) enthalten; nicht als zweiten Volltext erfassen. |
 | [gerfried-rauschenbusch-2016](../content/archiv/quellen/gerfried-rauschenbusch-2016.md) | Wiederveröffentlichung für diese externe Publikation nicht bestätigt. |
