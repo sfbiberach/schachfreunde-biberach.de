@@ -63,7 +63,7 @@ function step(direction: -1 | 1) {
     >
       <li v-for="(item, index) in items" :key="item.path" class="w-[86%] shrink-0 snap-start sm:w-1/2 lg:w-1/4">
         <div class="relative flex h-3 items-center ps-3" aria-hidden="true">
-          <span class="absolute inset-x-0 border-t border-default" :class="{ 'start-3': index === 0, 'end-[calc(100%-1rem)]': index === items.length - 1 }" />
+          <span class="absolute inset-x-0 border-t border-default" :class="index === 0 && 'start-3'" />
           <span class="relative size-2.5 rounded-full ring-4 ring-(--ui-bg)" :class="index === 0 ? 'bg-primary' : 'bg-accented'" />
         </div>
         <NuxtLink
