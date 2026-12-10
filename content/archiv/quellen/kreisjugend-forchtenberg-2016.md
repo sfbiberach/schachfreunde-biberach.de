@@ -12,7 +12,7 @@ archiveArticle: true
 archiveOriginal: true
 ---
 
-29. - 30. Oktober 2016
+29\. - 30. Oktober 2016
 
 Kreisjugendeinzelmeisterschaft (KJEM) des Kreises HN-Hohenlohe in Forchtenberg
 
