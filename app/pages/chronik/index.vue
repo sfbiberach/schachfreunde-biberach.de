@@ -12,7 +12,6 @@ const route = useRoute()
 const router = useRouter()
 const results = useTemplateRef<HTMLElement>('results')
 const resultWindow = useTemplateRef<HTMLElement>('resultWindow')
-const topicFilter = useTemplateRef('topicFilter')
 const searchInput = useTemplateRef('searchInput')
 const timeline = chronicleMilestones.toReversed()
 useArticleSearchShortcut('/chronik', () => searchInput.value?.inputRef)
@@ -153,7 +152,7 @@ async function resetFilters(event: MouseEvent) {
   await updateFilters({ year: undefined, topic: undefined, q: undefined })
   await nextTick()
   if (restoreFocus && document.activeElement === document.body) {
-    topicFilter.value?.$el?.focus()
+    searchInput.value?.inputRef?.focus()
   }
 }
 
@@ -207,7 +206,6 @@ async function loadMore(event: MouseEvent) {
           <ArticleFilterToolbar v-model="order">
             <template #facets>
               <USelectMenu
-                ref="topicFilter"
                 v-model="topic"
                 :items="topics"
                 value-key="value"
