@@ -109,6 +109,8 @@ const recentArticles = computed(() => {
 })
 
 const desktopHero = useMediaQuery('(min-width: 64rem)')
+const mobilePulseOpen = ref(false)
+const mobileRecentMatch = computed(() => pulse.value?.recentMatches[0])
 const heroReady = ref(false)
 const pulseRefreshStarted = ref(false)
 const pulseRefreshing = computed(() => !pulseRefreshStarted.value || pulseStatus.value === 'pending')
@@ -147,7 +149,7 @@ onMounted(() => {
 })
 
 watchEffect(() => {
-  if (heroReady.value && desktopHero.value && !pulseRefreshStarted.value) {
+  if (heroReady.value && (desktopHero.value || mobilePulseOpen.value) && !pulseRefreshStarted.value) {
     pulseRefreshStarted.value = true
     void refreshPulse()
   }
@@ -208,11 +210,8 @@ function formatContentDate(date?: string | Date) {
       :ui="{
         ...heroProps?.ui,
         title: [heroProps?.ui?.title, 'type-display'].join(' '),
-        container: [heroProps?.ui?.container, 'pt-7! sm:pt-10! lg:pt-24! pb-6! lg:pb-8!'].join(' '),
-        headline: 'mb-4 lg:hidden',
-        description: 'mt-3 lg:mt-6',
-        body: 'hidden lg:block',
-        footer: 'mt-5 lg:mt-8',
+        container: [heroProps?.ui?.container, 'pt-10! sm:pt-12! lg:pt-24! pb-10! lg:pb-8!'].join(' '),
+        headline: 'mb-5 lg:hidden',
       }"
       class="relative overflow-hidden"
     >
@@ -222,11 +221,11 @@ function formatContentDate(date?: string | Date) {
           id="mobile-club-pulse"
           :to="tournamentHighlight.path"
           :prefetch="false"
-          class="group inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-elevated/60 px-3 py-2 text-sm text-default ring ring-inset ring-default transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="group inline-flex min-h-11 max-w-full items-center gap-2 rounded-sm py-1 text-sm text-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
           <UIcon name="i-lucide-calendar-days" class="size-4 shrink-0 text-primary" aria-hidden="true" />
           <span class="min-w-0 wrap-anywhere">
-            <span class="font-semibold text-highlighted">{{ tournamentHighlight.title }}</span>
+            <span class="font-semibold text-highlighted group-hover:underline">{{ tournamentHighlight.title }}</span>
             <span class="text-muted"> · {{ upcomingTournamentDate }}</span>
           </span>
           <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted group-hover:text-highlighted" aria-hidden="true" />
@@ -240,19 +239,62 @@ function formatContentDate(date?: string | Date) {
         <span v-html="page.hero?.title" />
       </template>
       <template #description>
-        <span class="lg:hidden">Schach in Heilbronn-Biberach für Kinder, Jugendliche und Erwachsene.</span>
-        <span class="hidden lg:inline" v-html="page.hero?.description" />
+        <span v-html="page.hero?.description" />
       </template>
 
-      <template #links>
-        <UButton to="#training" label="Training und Termine" class="min-h-11 lg:hidden" />
-        <UButton
-          v-for="link in heroProps?.links"
-          :key="link.label"
-          size="lg"
-          v-bind="link"
-          class="hidden lg:inline-flex"
-        />
+      <template #footer>
+        <div v-if="heroProps?.links?.length" class="flex flex-wrap gap-x-6 gap-y-3">
+          <UButton
+            v-for="link in heroProps.links"
+            :key="link.label"
+            size="lg"
+            v-bind="link"
+          />
+        </div>
+
+        <UCollapsible v-model:open="mobilePulseOpen" class="mt-6 sm:mt-8 lg:hidden">
+          <UButton
+            type="button"
+            label="Mehr aus dem Verein"
+            color="neutral"
+            variant="link"
+            trailing-icon="i-lucide-chevron-down"
+            class="group min-h-11 px-0"
+            :ui="{ trailingIcon: 'transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none' }"
+          />
+
+          <template #content>
+            <ul class="mt-2 space-y-3 border-s border-default ps-3 text-sm" aria-label="Club-Pulse">
+              <li>
+                <ULink to="#training" class="block rounded-sm focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="block font-semibold text-highlighted hover:underline">Training</span>
+                  <span v-if="nextTraining" class="text-muted">
+                    Freitag · Jugend {{ nextTraining.youthTime }} Uhr · Erwachsene {{ nextTraining.adultTime }} Uhr
+                  </span>
+                  <span v-else class="text-muted">Trainingszeiten und Termine</span>
+                </ULink>
+              </li>
+              <li v-if="mobileRecentMatch">
+                <ULink :to="mobileRecentMatch.team.path" class="block rounded-sm focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="block font-semibold text-highlighted hover:underline">Letztes Ergebnis</span>
+                  <span class="text-muted">{{ mobileRecentMatch.match.home }} – {{ mobileRecentMatch.match.away }}</span>
+                  <span v-if="mobileRecentMatch.match.result" class="ms-2 font-semibold whitespace-nowrap text-highlighted tabular-nums">
+                    {{ mobileRecentMatch.match.result }}
+                  </span>
+                </ULink>
+              </li>
+              <li v-else-if="pulseRefreshing" role="status" class="text-muted">
+                Ergebnis wird geladen …
+              </li>
+              <li v-else>
+                <ULink to="/mannschaften" class="block rounded-sm focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="block font-semibold text-highlighted hover:underline">Mannschaften</span>
+                  <span class="text-muted">Spielpläne und Ergebnisse</span>
+                </ULink>
+              </li>
+            </ul>
+          </template>
+        </UCollapsible>
       </template>
 
       <ClubPulse
@@ -367,14 +409,6 @@ function formatContentDate(date?: string | Date) {
 
       <HomeCalendarPreview :today="today" />
     </UPageSection>
-
-    <UPageSection
-      v-if="heroProps?.features?.length"
-      title="Vereinsleben"
-      :features="heroProps.features"
-      :ui="{ container: 'gap-5 py-10', title: 'type-display text-left text-2xl', body: 'mt-0', features: 'gap-4' }"
-      class="lg:hidden"
-    />
 
     <USeparator />
 
