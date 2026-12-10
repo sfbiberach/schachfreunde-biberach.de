@@ -39,11 +39,11 @@ function matchScore(result?: string) {
     <div
       class="type-functional grid gap-3"
       :class="resultDays.length > 1 && (layout === 'desktop'
-        ? '@[27rem]/club-pulse:grid-cols-2 @[27rem]/club-pulse:gap-x-5'
+        ? '@[24rem]/club-pulse:grid-cols-2 @[24rem]/club-pulse:gap-x-6'
         : 'sm:grid-cols-2 sm:gap-x-6')"
     >
       <div v-for="[date, entries] in resultDays" :key="date" class="min-w-0">
-        <h2 class="mb-1 text-sm font-semibold text-highlighted">
+        <h2 class="text-sm font-semibold text-highlighted" :class="layout === 'desktop' ? 'mb-2' : 'mb-1'">
           <time :datetime="date">{{ formatter.format(new Date(`${date}T12:00:00Z`)) }}</time>
         </h2>
         <ul class="divide-y divide-default/70">
@@ -52,17 +52,35 @@ function matchScore(result?: string) {
               :to="team.path"
               :prefetch="false"
               :aria-label="`${match.home} ${matchScore(match.result)} ${match.away}`"
-              class="flex w-full min-w-0 items-center gap-1.5 rounded-sm px-1 py-1.5 text-xs leading-5 no-underline hover:bg-elevated/50 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              class="w-full min-w-0 items-center rounded-sm px-1 no-underline hover:bg-elevated/50 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              :class="layout === 'desktop'
+                ? 'grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2 text-sm leading-5'
+                : 'flex gap-1.5 py-1.5 text-xs leading-5'"
             >
-              <span class="min-w-0 wrap-anywhere" :class="match.home === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
-                {{ displayTeam(match.home) }}
-              </span>
-              <UBadge color="neutral" variant="subtle" size="sm" class="shrink-0 font-semibold whitespace-nowrap tabular-nums">
-                {{ matchScore(match.result) }}
-              </UBadge>
-              <span class="min-w-0 wrap-anywhere" :class="match.away === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
-                {{ displayTeam(match.away) }}
-              </span>
+              <template v-if="layout === 'desktop'">
+                <span class="min-w-0 wrap-anywhere">
+                  <span class="block" :class="match.home === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
+                    {{ displayTeam(match.home) }}
+                  </span>
+                  <span class="block" :class="match.away === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
+                    {{ displayTeam(match.away) }}
+                  </span>
+                </span>
+                <span class="font-semibold whitespace-nowrap text-highlighted tabular-nums" data-match-score>
+                  {{ matchScore(match.result) }}
+                </span>
+              </template>
+              <template v-else>
+                <span class="min-w-0 wrap-anywhere" :class="match.home === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
+                  {{ displayTeam(match.home) }}
+                </span>
+                <UBadge color="neutral" variant="subtle" size="sm" class="shrink-0 font-semibold whitespace-nowrap tabular-nums">
+                  {{ matchScore(match.result) }}
+                </UBadge>
+                <span class="min-w-0 wrap-anywhere" :class="match.away === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
+                  {{ displayTeam(match.away) }}
+                </span>
+              </template>
             </ULink>
           </li>
         </ul>
