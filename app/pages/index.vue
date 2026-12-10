@@ -17,7 +17,13 @@ const contentDateFormatter = new Intl.DateTimeFormat('de-DE', {
 const { data: page } = await useAsyncData('landing', () => queryCollection('landing').path('/').first())
 // Nuxt Content's inherited component schema is structurally compatible, but its
 // generated nested component props are deliberately broader than Nuxt UI's types.
-const heroProps = computed(() => page.value?.hero as PageSectionProps | undefined)
+const heroProps = computed(() => {
+  const hero = page.value?.hero as PageSectionProps | undefined
+  return hero && {
+    ...hero,
+    links: hero.links?.map(link => link.to === '#training' ? { ...link, onClick: scrollToTraining } : link),
+  }
+})
 const { data: currentContent } = await useAsyncData('landing-current-content', async () => {
   const [tournaments, articles] = await Promise.all([
     queryCollection('tournament')
@@ -268,6 +274,23 @@ async function selectPulseIcon(id: MobilePulseItem['id'], event: MouseEvent) {
   }
 }
 
+function scrollToTraining(event: MouseEvent) {
+  // Keep the real fragment for open-in-new-tab, copying, and use without JavaScript.
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
+    return
+  }
+  const section = document.getElementById('training')
+  if (!section) {
+    return
+  }
+  event.preventDefault()
+  section.focus({ preventScroll: true })
+  section.scrollIntoView({
+    block: 'start',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  })
+}
+
 function formatContentDate(date?: string | Date) {
   if (!date) {
     return ''
@@ -308,6 +331,7 @@ function formatContentDate(date?: string | Date) {
               <UButton
                 :to="item.to"
                 :prefetch="false"
+                :on-click="item.id === 'training' ? scrollToTraining : undefined"
                 :aria-label="[pulseIconInfo[item.id].label, item.label, item.score, item.away].filter(Boolean).join(' ')"
                 :icon="pulseIconInfo[item.id].icon"
                 color="primary"
@@ -348,6 +372,7 @@ function formatContentDate(date?: string | Date) {
           <UButton
             :to="mobilePulseItem.to"
             :prefetch="false"
+            :on-click="mobilePulseItem.id === 'training' ? scrollToTraining : undefined"
             color="primary"
             variant="soft"
             size="xs"
@@ -388,7 +413,7 @@ function formatContentDate(date?: string | Date) {
                     size="xs"
                     class="min-h-11 w-full justify-start gap-2 text-start no-underline hover:no-underline"
                     :ui="{ leadingIcon: 'text-primary' }"
-                    @click="close()"
+                    @click="event => { if (item.id === 'training') scrollToTraining(event); close() }"
                   >
                     <span class="min-w-0 wrap-anywhere">
                       <span class="sr-only">{{ item.id === 'training' ? 'Training: ' : 'Spielergebnis: ' }}</span>
@@ -513,7 +538,16 @@ function formatContentDate(date?: string | Date) {
       }"
     >
       <template #title>
-        <span id="home-training-title">Training und Termine</span>
+        <a
+          id="home-training-title"
+          href="#training"
+          class="group relative inline-block rounded-sm outline-primary/25 no-underline hover:no-underline focus-visible:outline-3"
+        >
+          <span class="absolute start-0 top-1/2 hidden -translate-x-8 -translate-y-1/2 rounded-md bg-elevated p-1 text-primary opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 lg:flex">
+            <UIcon name="i-lucide-hash" class="size-4" aria-hidden="true" />
+          </span>
+          Training und Termine
+        </a>
       </template>
 
       <template #description>
