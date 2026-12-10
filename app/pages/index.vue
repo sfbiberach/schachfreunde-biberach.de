@@ -314,8 +314,8 @@ function formatContentDate(date?: string | Date) {
                 {{ resultWindowLabel }}
               </p>
             </header>
-            <ul id="mobile-match-results-list" class="type-functional divide-y divide-default/70 border-y border-default/70">
-              <li v-for="{ match, team } in visibleMobileResults" :key="`${team.season}/${match.id}`">
+            <ul id="mobile-match-results-list" class="type-functional grid border-t border-default/70 sm:grid-cols-2 sm:gap-x-6">
+              <li v-for="{ match, team } in visibleMobileResults" :key="`${team.season}/${match.id}`" class="border-b border-default/70">
                 <ULink
                   :to="team.path"
                   :prefetch="false"
