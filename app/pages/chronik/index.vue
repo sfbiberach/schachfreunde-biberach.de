@@ -3,7 +3,7 @@ import type { LocationQueryRaw } from 'vue-router'
 import type { ArchiveItem } from '~/utils/historicalArchive'
 import { parseArticleOrder } from '~/utils/articleOrder'
 import { chronicleMilestones } from '~/utils/chronicleMilestones'
-import { archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveTopics, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
+import { archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveTopicGroups, archiveTopics, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Chronik', robots: 'noindex, nofollow' })
@@ -13,6 +13,9 @@ const router = useRouter()
 const results = useTemplateRef<HTMLElement>('results')
 const resultWindow = useTemplateRef<HTMLElement>('resultWindow')
 const topicFilter = useTemplateRef('topicFilter')
+const searchInput = useTemplateRef('searchInput')
+const timeline = chronicleMilestones.toReversed()
+useArticleSearchShortcut('/chronik', () => searchInput.value?.inputRef)
 const loadAnnouncement = ref('')
 const scope = getCurrentScope()
 
@@ -60,10 +63,15 @@ if (import.meta.prerender) {
   }
 }
 
-const topics = computed(() => [
-  { label: 'Alle Themen', value: 'all' },
-  ...archiveTopics(entries.value ?? []).map(value => ({ label: value, value })),
-])
+const topics = computed(() => {
+  const current = queryText('topic')
+  const legacy = current && !archiveTopicGroups.some(item => item.value === current) && archiveTopics(entries.value ?? []).includes(current)
+  return [
+    { label: 'Alle Themen', value: 'all' },
+    ...archiveTopicGroups,
+    ...(legacy ? [{ label: current, value: current }] : []),
+  ]
+})
 const topic = computed({
   get: () => topics.value.some(item => item.value === queryText('topic')) ? queryText('topic') : 'all',
   set: value => void updateFilters({ topic: value === 'all' ? undefined : value, year: undefined }),
@@ -74,11 +82,10 @@ const filtered = computed(() => filterArchive(entries.value ?? [], {
   order: order.value,
 }))
 const years = computed(() => [
-  { label: 'Zum Jahr springen', value: 'all' },
   ...[...new Set(filtered.value.map(item => item.date.slice(0, 4)))].sort().reverse().map(value => ({ label: value, value })),
 ])
 const year = computed({
-  get: () => years.value.some(item => item.value === queryText('year')) ? queryText('year') : 'all',
+  get: () => years.value.find(item => item.value === queryText('year'))?.value,
   set: value => void jumpToYear(value),
 })
 const jumpIndex = computed(() => filtered.value.findIndex(item => item.date.slice(0, 4) === year.value))
@@ -100,10 +107,10 @@ const cards = computed(() => filtered.value.slice(range.value.start, range.value
   previewDate: formatArchiveDate(item.date),
   readingMinutes: item.readingMinutes ?? undefined,
 })))
-const hasFilters = computed(() => year.value !== 'all' || topic.value !== 'all' || !!search.value)
+const hasFilters = computed(() => !!year.value || topic.value !== 'all' || !!search.value)
 
-async function jumpToYear(value: string) {
-  const requestedYear = value === 'all' ? '' : value
+async function jumpToYear(value?: string) {
+  const requestedYear = value ?? ''
   const failure = await updateFilters({ year: requestedYear || undefined })
   await nextTick()
   if (failure || !scope?.active || queryText('year') !== requestedYear || !requestedYear || !resultWindow.value) {
@@ -138,7 +145,7 @@ async function loadEarlier(event: MouseEvent) {
   if (!canLoadEarlier.value && restoreFocus && document.activeElement === document.body) {
     anchor?.focus({ preventScroll: true })
   }
-  loadAnnouncement.value = `${start - range.value.start} frühere Beiträge hinzugefügt.`
+  loadAnnouncement.value = `${start - range.value.start} Beiträge davor hinzugefügt.`
 }
 
 async function resetFilters(event: MouseEvent) {
@@ -186,7 +193,7 @@ async function loadMore(event: MouseEvent) {
     </UPageHero>
     <UContainer>
       <UPageBody>
-        <ChronicleTimeline :items="chronicleMilestones" class="mb-12 sm:mb-16" />
+        <ChronicleTimeline :items="timeline" class="mb-12 sm:mb-16" />
         <div class="space-y-8">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h2 class="type-functional text-2xl font-semibold text-highlighted">
@@ -198,47 +205,55 @@ async function loadMore(event: MouseEvent) {
             <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
           </div>
           <ArticleFilterToolbar v-model="order">
-            <template #actions>
-              <UButton
-                v-if="hasFilters"
-                :size="filterStyle.size"
-                color="neutral"
-                variant="ghost"
-                square
-                aria-label="Filter zurücksetzen"
-                icon="i-lucide-x"
-                @click="resetFilters"
-              />
-            </template>
             <template #facets>
-              <USelect
+              <USelectMenu
                 ref="topicFilter"
                 v-model="topic"
                 :items="topics"
+                value-key="value"
+                :search-input="{ 'placeholder': 'Themen suchen …', 'aria-label': 'Themen suchen' }"
                 :size="filterStyle.size"
                 :ui="{ ...filterStyle.field, value: topic === 'all' ? filterStyle.emptyValue : undefined }"
                 aria-label="Thema"
-                class="min-w-0 sm:w-48"
+                class="min-w-0 sm:w-44"
               />
               <USelect
                 v-model="year"
                 :items="years"
                 :size="filterStyle.size"
-                :ui="{ ...filterStyle.field, value: year === 'all' ? filterStyle.emptyValue : undefined }"
+                :ui="filterStyle.field"
+                placeholder="Jahr wählen"
                 aria-label="Zum Jahr springen"
                 class="min-w-0 sm:w-32"
               />
             </template>
             <UInput
+              ref="searchInput"
               v-model="search"
               :size="filterStyle.size"
-              :ui="filterStyle.field"
+              :ui="{ ...filterStyle.field, base: [filterStyle.field.base, '[&::-webkit-search-cancel-button]:appearance-none'], trailing: 'pe-1' }"
               type="search"
               aria-label="Chronik durchsuchen"
+              aria-keyshortcuts="/"
               placeholder="Chronik durchsuchen"
               icon="i-lucide-search"
-              class="w-full min-w-0 sm:w-64"
-            />
+              class="w-full min-w-0"
+            >
+              <template #trailing>
+                <UTooltip v-if="hasFilters" text="Filter zurücksetzen">
+                  <UButton
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    square
+                    aria-label="Filter zurücksetzen"
+                    icon="i-lucide-x"
+                    @click="resetFilters"
+                  />
+                </UTooltip>
+                <UKbd v-else aria-hidden="true" value="/" class="me-1" />
+              </template>
+            </UInput>
           </ArticleFilterToolbar>
 
           <div

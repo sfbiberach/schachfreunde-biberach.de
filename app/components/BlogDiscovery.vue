@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useEventListener } from '@vueuse/core'
 import { compareArticleOrder, parseArticleOrder } from '~/utils/articleOrder'
 
 const route = useRoute()
@@ -8,24 +7,7 @@ const { config } = useVariant('article')
 const appConfig = useAppConfig()
 const searchInput = useTemplateRef('searchInput')
 const categoryGroup = useTemplateRef('categoryGroup')
-useEventListener('keydown', (event: KeyboardEvent) => {
-  if (router.currentRoute.value.path !== '/blog' || event.key !== '/' || event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
-    return
-  }
-  const target = event.target
-  if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="dialog"], dialog, [role="menu"]'))) {
-    return
-  }
-  if (document.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="dialog"][aria-modal="true"]')) {
-    return
-  }
-  const input = searchInput.value?.inputRef
-  if (!input?.getClientRects().length) {
-    return
-  }
-  event.preventDefault()
-  input.focus()
-})
+useArticleSearchShortcut('/blog', () => searchInput.value?.inputRef)
 
 const filterStyle = appConfig.app.blogFilters
 

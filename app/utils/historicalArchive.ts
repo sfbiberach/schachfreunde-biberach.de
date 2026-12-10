@@ -115,6 +115,36 @@ export function archiveTopics(items: Pick<ArchiveItem, 'category' | 'topics'>[])
   return [...new Set(items.flatMap(entryTopics))].sort((a, b) => a.localeCompare(b, 'de-DE'))
 }
 
+export const archiveTopicGroups = [
+  { label: 'Mannschaften', value: 'mannschaften' },
+  { label: 'Jugend', value: 'jugend' },
+  { label: 'Turniere', value: 'turniere' },
+  { label: 'Vereinsleben', value: 'vereinsleben' },
+]
+
+function archiveTopicMatches(item: ArchiveItem, topic: string) {
+  const values = entryTopics(item)
+  const isMatch = (pattern: RegExp) => values.some(value => pattern.test(value))
+  const teams = isMatch(/mannschaft|liga\b|kreisklasse|bezirksklasse|^[a-d]-klasse$|aufstieg|team-cup/iu)
+  const youth = isMatch(/jugend|schulschach/iu)
+  const tournaments = isMatch(/turnier|meisterschaft|pokal|cup|open|schachtage|blitz|schnellschach|schach-sommer|simultanschach|schach960/iu)
+  if (topic === 'mannschaften') {
+    return teams
+  }
+  if (topic === 'jugend') {
+    return youth
+  }
+  if (topic === 'turniere') {
+    return tournaments
+  }
+  if (topic === 'vereinsleben') {
+    return isMatch(/^(?:vereinsfest|vereinsabend|vereinsjubiläum|vereinsgeschichte|hauptversammlung|schachtraining|taktiktraining|trainerfortbildung)$/iu)
+      || (!teams && !youth && !tournaments && (item.category === 'Verein' || item.category === 'Vereinsarchiv'))
+  }
+  // Old links can still select a detailed topic without listing all tags in the menu.
+  return values.includes(topic)
+}
+
 export function filterArchive(items: ArchiveItem[], { year = '', kind = '', topic = '', search = '', order = 'newest' }: {
   year?: string
   kind?: string
@@ -127,7 +157,7 @@ export function filterArchive(items: ArchiveItem[], { year = '', kind = '', topi
     const searchable = [item.title, item.description, item.sourceTitle, item.category, ...archiveSourceAuthors(item), ...(item.topics ?? [])].filter(Boolean).join(' ').toLocaleLowerCase('de-DE')
     const isArticle = isReadableArchiveArticle(item)
     const matchesKind = !kind || (kind === 'artikel' ? isArticle : item.kind === kind && (kind !== 'quellen' || !isArticle))
-    return (!year || item.date.startsWith(year)) && matchesKind && (!topic || entryTopics(item).includes(topic)) && words.every(word => searchable.includes(word))
+    return (!year || item.date.startsWith(year)) && matchesKind && (!topic || archiveTopicMatches(item, topic)) && words.every(word => searchable.includes(word))
   }).sort((a, b) => compareArticleOrder(a, b, order))
 }
 

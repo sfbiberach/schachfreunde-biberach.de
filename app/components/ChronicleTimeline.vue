@@ -30,12 +30,12 @@ function step(direction: -1 | 1) {
   <section aria-labelledby="chronicle-timeline-heading" class="min-w-0 space-y-5">
     <div class="flex items-center justify-between gap-3">
       <h2 id="chronicle-timeline-heading" class="type-functional text-2xl font-semibold text-highlighted">
-        Zeitschau
+        Meilensteine
       </h2>
       <UFieldGroup size="sm">
         <UButton
           aria-controls="chronicle-timeline"
-          aria-label="Frühere Stationen"
+          aria-label="Neuere Stationen"
           color="neutral"
           variant="outline"
           icon="i-lucide-chevron-left"
@@ -44,7 +44,7 @@ function step(direction: -1 | 1) {
         />
         <UButton
           aria-controls="chronicle-timeline"
-          aria-label="Spätere Stationen"
+          aria-label="Ältere Stationen"
           color="neutral"
           variant="outline"
           icon="i-lucide-chevron-right"

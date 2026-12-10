@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { archiveArticleSurround, archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, archiveTopics, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
+import { archiveArticleSurround, archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, archiveTopicGroups, archiveTopics, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
 import { archiveSourceSchema, isArchiveBuild } from '../scripts/historical-archive'
 
 const source = {
@@ -68,6 +68,21 @@ describe('historical archive', () => {
     expect(filterArchive(catalogue)).toHaveLength(3)
     expect(filterArchive(catalogue, { topic: 'Jugendschach', year: '2013' }).map(item => item.path)).toEqual(['/post', '/issue'])
     expect(filterArchive(catalogue, { topic: 'Jugendschach', year: '2013', search: 'Blitz' }).map(item => item.path)).toEqual(['/issue'])
+  })
+
+  it('groups detailed topics without losing combined membership or exact text search', () => {
+    const catalogue = [
+      { ...source, path: '/junior', category: 'Vereinsarchiv', topics: ['Jugendvereinsmeisterschaft'], kind: 'quellen' as const },
+      { ...source, path: '/team', category: 'Vereinsarchiv', topics: ['Mannschaftspokal'], kind: 'quellen' as const },
+      { ...source, path: '/life', category: 'Verein', topics: ['Vereinsjubiläum'], kind: 'quellen' as const },
+    ]
+    expect(archiveTopicGroups.map(item => item.label)).toEqual(['Mannschaften', 'Jugend', 'Turniere', 'Vereinsleben'])
+    expect(filterArchive(catalogue, { topic: 'jugend' }).map(item => item.path)).toEqual(['/junior'])
+    expect(filterArchive(catalogue, { topic: 'turniere' }).map(item => item.path)).toEqual(['/junior', '/team'])
+    expect(filterArchive(catalogue, { topic: 'mannschaften' }).map(item => item.path)).toEqual(['/team'])
+    expect(filterArchive(catalogue, { topic: 'vereinsleben' }).map(item => item.path)).toEqual(['/life'])
+    expect(filterArchive(catalogue, { topic: 'Mannschaftspokal' }).map(item => item.path)).toEqual(['/team'])
+    expect(filterArchive(catalogue, { search: 'Jugendvereinsmeisterschaft' }).map(item => item.path)).toEqual(['/junior'])
   })
 
   it('distinguishes readable archive articles from retained source notices', () => {
