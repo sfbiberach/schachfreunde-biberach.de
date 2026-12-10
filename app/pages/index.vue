@@ -260,24 +260,20 @@ const route = useRoute()
 const { staging } = useAppConfig()
 const pulsePreviewReady = ref(false)
 const showPulseIcons = computed(() => staging && pulsePreviewReady.value && route.query['club-pulse'] === 'icons')
-const iconPulseId = ref<MobilePulseItem['id']>()
 const pulseIconInfo = {
   tournament: { icon: 'i-lucide-calendar-days', label: 'Turnier' },
   training: { icon: 'i-lucide-clock-3', label: 'Training' },
   result: { icon: 'i-lucide-chart-no-axes-column', label: 'Spielergebnis' },
 }
+const mobilePulseTabs = computed(() => mobilePulseItems.value.map(item => ({
+  ...item,
+  value: item.id,
+  icon: pulseIconInfo[item.id].icon,
+})))
 
 onMounted(() => {
   pulsePreviewReady.value = true
 })
-
-async function selectPulseIcon(id: MobilePulseItem['id'], event: MouseEvent) {
-  iconPulseId.value = id
-  if (event.detail === 0) {
-    await nextTick()
-    document.querySelector<HTMLElement>('#mobile-club-pulse-icons [data-active-pulse]')?.focus()
-  }
-}
 
 function scrollToTraining() {
   const section = document.getElementById('training')
@@ -321,57 +317,47 @@ function formatContentDate(date?: string | Date) {
       class="relative overflow-hidden"
     >
       <template #headline>
-        <TransitionGroup
+        <UTabs
           v-if="showPulseIcons"
           id="mobile-club-pulse-icons"
-          tag="ul"
-          name="pulse-icon"
           aria-label="Club-Pulse"
-          class="inline-flex min-h-11 max-w-full items-center sm:gap-0.5"
+          :items="mobilePulseTabs"
+          :default-value="mobilePulseItem.id"
+          size="xs"
+          variant="pill"
+          color="primary"
+          :ui="{
+            root: 'min-h-11 min-w-0 flex-row gap-2',
+            list: 'w-auto shrink-0 rounded-full bg-transparent p-0',
+            trigger: 'min-h-11 w-9 rounded-full sm:w-10 data-[state=active]:text-primary',
+            indicator: 'inset-y-2 rounded-full bg-primary/10 shadow-none',
+            label: 'sr-only',
+            content: 'w-auto min-w-0',
+          }"
         >
-          <li
-            v-for="item in mobilePulseItems"
-            :key="item.id"
-            class="min-w-0"
-            :class="{ 'shrink-0': item.id !== (iconPulseId ?? mobilePulseItem.id) }"
-          >
-            <div v-if="item.id === (iconPulseId ?? mobilePulseItem.id)" class="min-w-0">
-              <UButton
-                :to="item.id === 'training' ? undefined : item.to"
-                :prefetch="false"
-                data-active-pulse
-                :aria-label="[item.label, item.score, item.away].filter(Boolean).join(' ')"
-                :icon="pulseIconInfo[item.id].icon"
-                color="primary"
-                variant="soft"
-                size="xs"
-                class="min-h-7 max-w-full rounded-full px-2 no-underline hover:no-underline"
-                :ui="{ leadingIcon: 'size-4' }"
-                @click="item.id === 'training' && scrollToTraining()"
-              >
-                <span class="min-w-0 truncate" :class="{ 'pulse-icon-reveal': iconPulseId }">{{ item.compactLabel ?? item.label }}</span>
-                <template v-if="item.score">
-                  <span class="shrink-0 font-semibold tabular-nums">{{ item.score }}</span>
-                  <span class="min-w-0 truncate">{{ item.away }}</span>
-                </template>
-              </UButton>
-            </div>
+          <template #default="{ item }">
+            {{ pulseIconInfo[item.id].label }}
+          </template>
+          <template #content="{ item }">
             <UButton
-              v-else
-              type="button"
-              :aria-label="`${pulseIconInfo[item.id].label} anzeigen`"
-              :title="`${pulseIconInfo[item.id].label} anzeigen`"
-              :icon="pulseIconInfo[item.id].icon"
-              color="neutral"
+              :to="item.id === 'training' ? undefined : item.to"
+              :prefetch="false"
+              data-active-pulse
+              :aria-label="[item.label, item.score, item.away].filter(Boolean).join(' ')"
+              color="primary"
               variant="link"
               size="xs"
-              square
-              class="min-h-11 min-w-11 justify-center rounded-full"
-              :ui="{ leadingIcon: 'size-4' }"
-              @click="selectPulseIcon(item.id, $event)"
-            />
-          </li>
-        </TransitionGroup>
+              class="min-h-7 max-w-full p-0 no-underline hover:no-underline"
+              @click="item.id === 'training' && scrollToTraining()"
+            >
+              <span class="min-w-0 truncate">{{ item.compactLabel ?? item.label }}</span>
+              <template v-if="item.score">
+                <span class="shrink-0 font-semibold tabular-nums">{{ item.score }}</span>
+                <span class="min-w-0 truncate">{{ item.away }}</span>
+              </template>
+            </UButton>
+          </template>
+        </UTabs>
         <div
           v-else
           id="mobile-club-pulse"
@@ -637,25 +623,6 @@ function formatContentDate(date?: string | Date) {
 </template>
 
 <style scoped>
-@media (prefers-reduced-motion: no-preference) {
-  .pulse-icon-move {
-    transition: transform 180ms ease-out;
-  }
-
-  .pulse-icon-reveal {
-    animation: pulse-icon-reveal 180ms ease-out;
-  }
-
-  @keyframes pulse-icon-reveal {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-}
-
-.cta-section {
-  background-color: var(--ui-bg-elevated);
-}
-
 .training-section {
   background-color: color-mix(in oklab, var(--ui-bg-elevated) 40%, var(--ui-bg));
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22192%22%20height%3D%22192%22%20viewBox%3D%220%200%20192%20192%22%3E%3Cfilter%20id%3D%22grain%22%20x%3D%220%25%22%20y%3D%220%25%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.8%22%20numOctaves%3D%223%22%20seed%3D%2212%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%221%200%200%200%200%201%200%200%200%200%201%200%200%200%200%200%200%200%200%20.20%22%2F%3E%3C%2Ffilter%3E%3Cpath%20fill%3D%22%23fff%22%20filter%3D%22url(%23grain)%22%20d%3D%22M0%200h192v192H0z%22%2F%3E%3C%2Fsvg%3E");
