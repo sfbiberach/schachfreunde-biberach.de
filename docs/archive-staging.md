@@ -23,7 +23,7 @@ uses only the verified generated staging manifest. It verifies the Worker
 name, canonical staging entry point, isolated D1 and KV, and no additional
 routing or previews. Leave the live deployment and its branch mapping alone.
 
-After a build, check /blog/archiv on the staging host, verify the default
+After a build, check /chronik on the staging host, verify the default
 article filter and the separate source notices, and confirm the live Worker
 version did not change.
 
@@ -40,3 +40,5 @@ Unverified items are source notices with no Markdown body; the source link and
 date remain accessible. Keep unsupported entries out of the public archive until
 the original can be recovered. Previously published Vereinsblog reports use their
 existing collection, not the external-source import workflow.
+
+The Chronicle is a separate section under `/chronik` on staging. Old `/blog/archiv` links redirect there with their query and article path intact.

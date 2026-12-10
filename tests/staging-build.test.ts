@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { assertStagingWorker, readStagingConfig } from '../scripts/staging-build'
 
@@ -94,6 +95,23 @@ describe('generated staging manifest', () => {
   ])('rejects unexpected asset configuration %o', async (override) => {
     await withManifest({ ...expected, assets: { ...expected.assets, ...override } }, async (serverDir) => {
       await expect(assertStagingWorker(staging, serverDir)).rejects.toThrow('Unexpected staging manifest field: assets')
+    })
+  })
+
+  it('redirects old archive URLs only on the staging origin and serves the Chronicle assets', async () => {
+    await withManifest(expected, async (serverDir) => {
+      await writeFile(join(serverDir, 'index.mjs'), 'export default { fetch: () => new Response(\'normal routes\') }')
+      await assertStagingWorker(staging, serverDir)
+      const entry = pathToFileURL(join(serverDir, 'staging-entry.mjs')).href
+      const { default: worker } = await import(/* @vite-ignore */ entry)
+      const env = { ASSETS: { fetch: () => new Response('chronicle assets') } }
+      const old = await worker.fetch(new Request(`${staging.origin}/blog/archiv/quellen/ausgabe-2013-04-22?year=2013`), env)
+      expect(old.status).toBe(308)
+      expect(old.headers.get('location')).toBe(`${staging.origin}/chronik/quellen/ausgabe-2013-04-22?year=2013`)
+      expect(old.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+      expect(await (await worker.fetch(new Request(`${staging.origin}/chronik`), env)).text()).toBe('chronicle assets')
+      expect(await (await worker.fetch(new Request(`${staging.origin}/blog/archiviert`), env)).text()).toBe('normal routes')
+      expect((await worker.fetch(new Request('https://www.schachfreunde-biberach.de/blog/archiv'), env)).status).toBe(404)
     })
   })
 

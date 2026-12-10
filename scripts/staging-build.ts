@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { isArchiveBuild } from './historical-archive'
+import { archiveRoutes, isArchiveBuild } from './historical-archive'
 
 const stageOrigin = 'https://schachfreunde-biberach-de-staging.sf-hnbiberach.workers.dev'
 const stageWorker = 'schachfreunde-biberach-de-staging'
@@ -87,6 +87,12 @@ export default {
     }
     else if ((request.method === 'GET' || request.method === 'HEAD')
       && (pathname === '/blog/archiv' || pathname.startsWith('/blog/archiv/'))) {
+      const destination = new URL(request.url)
+      destination.pathname = ${JSON.stringify(archiveRoutes.index)} + pathname.slice('/blog/archiv'.length)
+      response = Response.redirect(destination, 308)
+    }
+    else if ((request.method === 'GET' || request.method === 'HEAD')
+      && (pathname === ${JSON.stringify(archiveRoutes.index)} || pathname.startsWith(${JSON.stringify(`${archiveRoutes.index}/`)}))) {
       response = await env.ASSETS.fetch(request)
     }
     else {

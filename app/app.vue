@@ -1,12 +1,12 @@
 <script setup lang="ts">
 const appConfig = useAppConfig()
-if (appConfig.archiveEnabled && !appConfig.app.search.links?.some(link => link.to === '/blog/archiv')) {
+if (appConfig.archiveEnabled && !appConfig.app.search.links?.some(link => link.to === '/chronik')) {
   updateAppConfig({
     app: {
       search: {
         links: [
           ...appConfig.app.search.links ?? [],
-          { label: 'Archiv', to: '/blog/archiv', icon: 'i-lucide-archive' },
+          { label: 'Chronik', to: '/chronik', icon: 'i-lucide-archive' },
         ],
       },
     },

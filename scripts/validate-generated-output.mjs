@@ -170,7 +170,7 @@ for (const endpoint of endpoints) {
 }
 
 if (process.env.SFB_BUILD_TARGET === 'staging') {
-  const index = 'blog/archiv'
+  const index = 'chronik'
   const source = `${index}/quellen/stegstreckerpokal-2025-entschieden`
   const report = `${index}/berichte/ergebnisse-7-biber-jugend-cup`
   // An archived source can become a full article, so choose an actual
@@ -186,7 +186,7 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
   const representative = [source, report, ...(notice ? [notice] : [])]
   const indexHtml = load(await readRoute(index))
   const total = indexHtml('p[aria-live="polite"]').text().match(/Gefundene Einträge:\s*(\d+)/)?.[1]
-  if (!total || Number(total) < 2 || !indexHtml('a[href^="/blog/archiv/berichte/"]').length) {
+  if (!total || Number(total) < 2 || !indexHtml('a[href^="/chronik/berichte/"]').length) {
     throw new Error('Generated archive index has no usable article cards')
   }
   await assertRoute(source, ['Stegstreckerpokal', 'Nachrichten.pdf#page=9'])
@@ -203,7 +203,7 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
   }
   const payload = await readFile(resolve(publicDir, index, '_payload.json'), 'utf8')
   const payloadRoutes = JSON.parse(payload).filter(value =>
-    typeof value === 'string' && /^\/blog\/archiv\/(?:quellen|berichte)\/[a-z0-9-]+$/.test(value),
+    typeof value === 'string' && /^\/chronik\/(?:quellen|berichte)\/[a-z0-9-]+$/.test(value),
   )
   for (const route of representative) {
     if (!payloadRoutes.includes(`/${route}`)) {

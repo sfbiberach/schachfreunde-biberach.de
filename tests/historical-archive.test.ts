@@ -110,7 +110,7 @@ describe('historical archive', () => {
       ...source,
       title: `Test ${index}`,
       topics: index === 14 ? ['Schnellschach'] : [],
-      path: `/blog/archiv/quellen/${String(index).padStart(2, '0')}`,
+      path: `/chronik/quellen/${String(index).padStart(2, '0')}`,
       date: index === 14 ? '1901' : source.date,
       kind: 'quellen' as const,
     }))

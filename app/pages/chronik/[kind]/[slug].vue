@@ -19,7 +19,7 @@ const { data: entry } = await useAsyncData(
   },
 )
 if (!entry.value) {
-  throw createError({ statusCode: 404, statusMessage: 'Archiveintrag nicht gefunden', fatal: true })
+  throw createError({ statusCode: 404, statusMessage: 'Beitrag nicht gefunden', fatal: true })
 }
 const userCollection = useAppConfig().app.content.userCollection
 const { data: authors } = await useAsyncData(
@@ -60,8 +60,7 @@ const { data: surround } = await useAsyncData(
 const neighbours = computed(() => entry.value && surround.value ? archiveArticleSurround(surround.value, entry.value.item.path) : [])
 useSeoMeta({ title: () => entry.value?.item.title, robots: 'noindex, nofollow' })
 const breadcrumbs: BreadcrumbItem[] = [
-  { label: 'Blog', to: '/blog', icon: 'i-lucide-newspaper' },
-  { label: 'Archiv', to: '/blog/archiv' },
+  { label: 'Chronik', to: '/chronik' },
 ]
 </script>
 
@@ -77,7 +76,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     :readable="isArticle"
     :eyebrow="isArticle ? undefined : 'Quellenhinweis'"
     :editorial-actions="false"
-    back-label="Zurück zum Archiv"
+    back-label="Zurück zur Chronik"
   >
     <template #context>
       <template v-if="entry.kind === 'quellen'">
@@ -104,8 +103,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 
     <template v-if="isArticle" #related>
       <ArticleRelatedNavigation
-        title="Weitere Beiträge aus dem Archiv"
-        to="/blog/archiv"
+        title="Weitere Beiträge aus der Chronik"
+        to="/chronik"
         :articles="neighbours"
       />
     </template>

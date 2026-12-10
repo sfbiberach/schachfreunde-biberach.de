@@ -31,7 +31,7 @@ const reports = new Set([
   'sf-hn-biberach-1-sk-bebenhausen-2',
 ])
 
-export const archiveRoutes = { index: '/blog/archiv', sources: '/blog/archiv/quellen', reports: '/blog/archiv/berichte' }
+export const archiveRoutes = { index: '/chronik', sources: '/chronik/quellen', reports: '/chronik/berichte' }
 export const stagingCiBranch = 'staging/archive'
 
 export function isArchiveBuild(target: string | undefined, branch: string | undefined, workersCi?: string) {

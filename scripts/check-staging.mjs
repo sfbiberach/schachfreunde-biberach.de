@@ -130,20 +130,30 @@ try {
   console.log('PASS staging-signed PNG, different key rejected')
   console.log('PASS empty local D1 bootstrapped snapshot; six league fixtures, isolated KV reuse, noindex, Studio disabled, same-origin calendar')
 
-  const archiveIndex = await request('/blog/archiv')
+  for (const [legacy, canonical] of [
+    ['/blog/archiv?year=2013', '/chronik?year=2013'],
+    ['/blog/archiv/quellen/ausgabe-2013-04-22', '/chronik/quellen/ausgabe-2013-04-22'],
+    ['/blog/archiv/berichte/ergebnisse-7-biber-jugend-cup', '/chronik/berichte/ergebnisse-7-biber-jugend-cup'],
+  ]) {
+    const response = await request(legacy)
+    assert.equal(response.status, 308, legacy)
+    assert.equal(response.headers.get('location'), origin + canonical, legacy)
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow')
+  }
+  const archiveIndex = await request('/chronik')
   assert.equal(archiveIndex.status, 200)
   assert.equal(archiveIndex.headers.get('x-robots-tag'), 'noindex, nofollow')
-  const archiveReport = await request('/blog/archiv/berichte/ergebnisse-7-biber-jugend-cup')
+  const archiveReport = await request('/chronik/berichte/ergebnisse-7-biber-jugend-cup')
   assert.equal(archiveReport.status, 200)
   assert.match(await archiveReport.text(), /Altersklasse U8/)
-  assert.equal((await request('/blog/archiv/berichte/erwachsenen-schachkurs-am-27-10')).status, 404)
+  assert.equal((await request('/chronik/berichte/erwachsenen-schachkurs-am-27-10')).status, 404)
   assert.equal((await request('/blog/article/ergebnisse-7-biber-jugend-cup')).status, 404)
   let archiveReports = []
   if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
-    const pdf = await request('/blog/archiv/quellen/ausgabe-2011-04-11')
+    const pdf = await request('/chronik/quellen/ausgabe-2011-04-11')
     assert.equal(pdf.status, 200)
     assert.match(await pdf.text(), /2011\.pdf#page=26/)
-    const web = await request('/blog/archiv/quellen/unterlaender-schachtage-2022')
+    const web = await request('/chronik/quellen/unterlaender-schachtage-2022')
     assert.equal(web.status, 200)
     assert.match(await web.text(), /https:\/\/www\.unterlaender-schachtage\.de\/aktuelles\//)
     const sourceCount = await db.prepare('SELECT count(*) AS total FROM _content_archiveSource').first()
@@ -167,7 +177,8 @@ try {
     console.log(`PASS ${routes.length} archive routes, actual title, publication date, and noindex`)
   }
   for (const path of ['/sitemap.xml', '/api/search.json', '/blog/rss.xml']) {
-    assert(!((await (await request(path)).text()).includes('/blog/archiv')), `Archive exposed through ${path}`)
+    const text = await (await request(path)).text()
+    assert(!text.includes('/chronik') && !text.includes('/blog/archiv'), `Chronicle exposed through ${path}`)
   }
 
   const browser = await chromium.launch({
@@ -201,17 +212,16 @@ try {
         await page.getByRole('link', { name: 'Aktuelles', exact: true }).first().click()
         await page.waitForURL(`${origin}/blog`)
         await page.getByRole('heading', { name: 'Blog', exact: true }).waitFor()
-        const archive = page.getByRole('link', { name: 'Archiv', exact: true })
-        assert.equal(await archive.count(), 0)
-        await page.getByRole('button', { name: /^(Such|Search)/i }).click()
+        const archive = page.getByRole('link', { name: 'Chronik', exact: true })
         await archive.waitFor()
         {
           await archive.click()
-          await page.getByRole('heading', { name: 'Archiv', exact: true }).waitFor()
-          await page.getByRole('navigation', { name: 'Archivseiten' }).waitFor()
-          const search = page.getByRole('searchbox', { name: 'Archiv durchsuchen' })
+          await page.waitForURL(`${origin}/chronik`)
+          await page.getByRole('heading', { name: 'Chronik', exact: true }).waitFor()
+          await page.getByRole('combobox', { name: 'Thema' }).waitFor()
+          await page.getByRole('combobox', { name: 'Jahr' }).waitFor()
+          const search = page.getByRole('searchbox', { name: 'Chronik durchsuchen' })
           await search.fill('7. Biber-Jugend-Cup 2017')
-          await page.getByText('1 Eintrag', { exact: true }).waitFor()
           await page.getByRole('link', { name: '7. Biber-Jugend-Cup 2017: Ergebnisse' }).click()
           await page.getByRole('heading', { level: 1, name: '7. Biber-Jugend-Cup 2017: Ergebnisse' }).waitFor()
           await page.getByRole('heading', { name: 'Altersklasse U8' }).waitFor()
@@ -221,7 +231,7 @@ try {
             await page.getByRole('button', { name: /Noch \d+ Min./ }).waitFor()
           }
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
-          await page.goto(`${origin}/blog/archiv`)
+          await page.goto(`${origin}/chronik`)
           if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
             await search.fill('Der erste Biber-Jugend-Cup')
             await page.getByRole('link', { name: 'Der erste Biber-Jugend-Cup', exact: true }).click()
@@ -230,14 +240,13 @@ try {
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
           }
           if (process.env.SFB_TEST_ARCHIVE_SOURCE === '1') {
-            await page.getByRole('button', { name: 'Quellenhinweise', exact: true }).click()
             await search.fill('SYNTHETISCHER ARCHIVTEST')
             await page.getByRole('link', { name: 'SYNTHETISCHER ARCHIVTEST' }).click()
             await page.getByRole('heading', { level: 1, name: 'SYNTHETISCHER ARCHIVTEST' }).waitFor()
             assert.equal(await page.getByRole('link', { name: /, S\./ }).getAttribute('href'), 'https://example.invalid/synthetic-mock.pdf#page=12')
             assert.equal(await page.getByText('Autorenschaft nicht belegt').count(), 0)
             assert.equal(await page.getByText(/Min\. Lesezeit/).count(), 0)
-            assert.equal(await page.getByRole('region', { name: 'Weitere Beiträge aus dem Archiv' }).count(), 0)
+            assert.equal(await page.getByRole('region', { name: 'Weitere Beiträge aus der Chronik' }).count(), 0)
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
           }
           console.log(`PASS browser ${width}px: archive search, detail, Markdown and local source citation`)
@@ -246,7 +255,7 @@ try {
         if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
           const teamPath = '/mannschaften/mannschaft-1'
           const blogPath = '/blog/article/sf-hn-biberach-4-sk-lauffen-4'
-          const archivePath = '/blog/archiv/quellen/stegstreckerpokal-2025-entschieden'
+          const archivePath = '/chronik/quellen/stegstreckerpokal-2025-entschieden'
           const distance = (start, end) => page.evaluate(([start, end]) => {
             const from = document.querySelector(start)
             const to = document.querySelector(end)
@@ -271,13 +280,11 @@ try {
           await page.goto(origin + archivePath)
           assert.equal(await distance(description, archiveSource), teamGap)
           const breadcrumbs = page.locator('[data-slot="headline"] nav:visible')
-          await breadcrumbs.getByRole('link', { name: 'Archiv', exact: true }).waitFor()
-          assert.equal(await breadcrumbs.getByRole('link', { name: 'Archiv', exact: true }).getAttribute('href'), '/blog/archiv')
-          assert.match(await breadcrumbs.locator('[aria-current="page"]').textContent(), /Rudolf Marschall/)
+          await breadcrumbs.getByRole('link', { name: 'Chronik', exact: true }).waitFor()
+          assert.equal(await breadcrumbs.getByRole('link', { name: 'Chronik', exact: true }).getAttribute('href'), '/chronik')
+          assert.match(await breadcrumbs.locator('[aria-current="page"]').textContent(), /Stegstreckerpokal/)
           assert.equal(await page.getByText('Zum historischen Archiv', { exact: true }).count(), 0)
-          if (width >= 1024) {
-            assert.equal(await breadcrumbs.getByRole('link', { name: 'Blog', exact: true }).getAttribute('href'), '/blog')
-          }
+          assert.equal(await breadcrumbs.getByRole('link', { name: 'Blog', exact: true }).count(), 0)
           assert.equal(await distance(header, paragraph), readingGap)
           assert.equal(await page.locator('.blog-reading-body').getAttribute('class'), readingClass)
           await page.getByText(/\d+ Min\. Lesezeit/).waitFor()

@@ -5,7 +5,7 @@ import { parseArticleOrder } from '~/utils/articleOrder'
 import { archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveTopics, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
-useSeoMeta({ title: 'Archiv', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Chronik', robots: 'noindex, nofollow' })
 const { app: { blogHeaderActions, overviewHero, blogFilters: filterStyle } } = useAppConfig()
 const route = useRoute()
 const router = useRouter()
@@ -119,7 +119,7 @@ async function loadMore(event: MouseEvent) {
   if (failure || !scope?.active || router.currentRoute.value.fullPath !== destination) {
     return
   }
-  loadAnnouncement.value = `${limit} von ${total} Archiveinträgen angezeigt.`
+  loadAnnouncement.value = `${limit} von ${total} Beiträgen angezeigt.`
   if (!canLoadMore.value && restoreFocus && document.activeElement === document.body) {
     results.value?.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(firstNewEntry.path)}"]`)?.focus()
   }
@@ -129,8 +129,8 @@ async function loadMore(event: MouseEvent) {
 <template>
   <NuxtLayout>
     <UPageHero
-      title="Archiv"
-      description="Ältere Vereinsberichte und Quellen zur Geschichte der Schachfreunde."
+      title="Chronik"
+      description="Originalberichte aus dem Vereinsblog, den Biberacher Nachrichten und weiteren Quellen."
       :ui="{ ...overviewHero, ...blogHeaderActions }"
     >
       <template #links>
@@ -142,7 +142,7 @@ async function loadMore(event: MouseEvent) {
         <div class="space-y-8">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h2 class="type-functional text-2xl font-semibold text-highlighted">
-              Archiveinträge
+              Beiträge
             </h2>
             <p aria-live="polite" class="text-sm text-muted tabular-nums">
               <span class="sr-only">Gefundene Einträge: </span>{{ filtered.length }}
@@ -186,8 +186,8 @@ async function loadMore(event: MouseEvent) {
               :size="filterStyle.size"
               :ui="filterStyle.field"
               type="search"
-              aria-label="Archiv durchsuchen"
-              placeholder="Archiv durchsuchen"
+              aria-label="Chronik durchsuchen"
+              placeholder="Chronik durchsuchen"
               icon="i-lucide-search"
               class="w-full min-w-0 sm:w-64"
             />
@@ -197,7 +197,7 @@ async function loadMore(event: MouseEvent) {
             <BlogPostsGrid :articles="cards" show-reading-time no-prefetch />
           </div>
           <p v-else role="status" class="py-12 text-center text-muted">
-            Keine passenden Archiveinträge.
+            Keine passenden Beiträge.
           </p>
           <div v-if="canLoadMore" class="flex justify-center [overflow-anchor:none]">
             <UButton label="Mehr laden" color="neutral" variant="outline" @click="loadMore" />
