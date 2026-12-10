@@ -282,8 +282,8 @@ function formatContentDate(date?: string | Date) {
       tabindex="-1"
       class="training-section scroll-mt-24"
       :ui="{
-        container: 'py-16 sm:py-20 lg:py-24 gap-10 sm:gap-12',
-        title: 'type-display max-[335px]:text-[1.75rem]/9',
+        container: 'py-12 sm:py-16 lg:py-20 gap-10 sm:gap-12',
+        title: 'type-display text-3xl sm:text-4xl max-[335px]:text-[1.75rem]/9',
       }"
     >
       <template #title>
@@ -349,20 +349,6 @@ function formatContentDate(date?: string | Date) {
 }
 
 .training-section {
-  --training-surface: color-mix(in oklab, var(--ui-primary) 1%, var(--ui-bg));
-  --training-glow: color-mix(in oklab, var(--ui-primary) 6%, var(--training-surface));
-  background-color: var(--training-surface);
-  background-image: radial-gradient(ellipse 75% 110% at 15% 0%, var(--training-glow) 0%, transparent 100%);
-}
-
-:global(.dark .training-section) {
-  --training-surface: color-mix(in oklab, var(--ui-bg-elevated) 35%, var(--ui-bg));
-  --training-glow: color-mix(in oklab, var(--ui-primary) 17%, var(--training-surface));
-}
-
-@media (width < 64rem) {
-  .training-section {
-    background-image: radial-gradient(ellipse 125% 52% at 0% 5%, var(--training-glow) 0%, transparent 100%);
-  }
+  background-color: color-mix(in oklab, var(--ui-bg-elevated) 40%, var(--ui-bg));
 }
 </style>
