@@ -1,29 +1,9 @@
 <script setup lang="ts">
 import type { ChronicleMilestone } from '~/utils/chronicleMilestones'
-import { usePreferredReducedMotion, useResizeObserver } from '@vueuse/core'
 
-defineProps<{ items: ChronicleMilestone[] }>()
-
+const props = defineProps<{ items: ChronicleMilestone[] }>()
 const track = useTemplateRef<HTMLOListElement>('track')
-const reducedMotion = usePreferredReducedMotion()
-const atStart = ref(true)
-const atEnd = ref(false)
-
-function syncScroll() {
-  const el = track.value
-  if (el) {
-    atStart.value = el.scrollLeft <= 1
-    atEnd.value = el.scrollWidth - el.clientWidth - el.scrollLeft <= 1
-  }
-}
-
-onMounted(syncScroll)
-useResizeObserver(track, syncScroll)
-
-function step(direction: -1 | 1) {
-  const el = track.value
-  el?.scrollBy({ left: direction * el.clientWidth, behavior: reducedMotion.value === 'reduce' ? 'instant' : 'smooth' })
-}
+const { trackClass, directions, updateDirections, scroll, revealLink } = useHorizontalTimeline(track, () => props.items)
 </script>
 
 <template>
@@ -39,8 +19,8 @@ function step(direction: -1 | 1) {
           color="neutral"
           variant="outline"
           icon="i-lucide-chevron-left"
-          :disabled="atStart"
-          @click="step(-1)"
+          :disabled="!directions.previous"
+          @click="scroll(-1)"
         />
         <UButton
           aria-controls="chronicle-timeline"
@@ -48,8 +28,8 @@ function step(direction: -1 | 1) {
           color="neutral"
           variant="outline"
           icon="i-lucide-chevron-right"
-          :disabled="atEnd"
-          @click="step(1)"
+          :disabled="!directions.next"
+          @click="scroll(1)"
         />
       </UFieldGroup>
     </div>
@@ -58,18 +38,19 @@ function step(direction: -1 | 1) {
       id="chronicle-timeline"
       ref="track"
       aria-label="Stationen der Vereinsgeschichte"
-      class="flex snap-x snap-mandatory overflow-x-auto px-px py-1 [scrollbar-width:none]"
-      @scroll.passive="syncScroll"
+      :class="trackClass"
+      @scroll.passive="updateDirections"
     >
-      <li v-for="(item, index) in items" :key="item.path" class="w-[86%] shrink-0 snap-start sm:w-1/2 lg:w-1/4">
-        <div class="relative flex h-3 items-center ps-3" aria-hidden="true">
-          <span class="absolute inset-x-0 border-t border-default" :class="index === 0 && 'start-3'" />
+      <li v-for="(item, index) in items" :key="item.path" class="w-[85%] min-w-0 shrink-0 snap-start sm:w-1/2 lg:w-1/4">
+        <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
+          <span class="absolute inset-x-0 border-t border-default" />
           <span class="relative size-2.5 rounded-full ring-4 ring-(--ui-bg)" :class="index === 0 ? 'bg-primary' : 'bg-accented'" />
         </div>
         <NuxtLink
           :to="item.path"
           no-prefetch
           class="group me-2 mt-2 block rounded-md p-3 transition-colors hover:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          @focus="revealLink"
         >
           <time :datetime="String(item.year)" class="text-sm font-medium text-muted tabular-nums">{{ item.year }}</time>
           <h3 class="mt-1 flex items-baseline gap-2 text-base font-semibold text-highlighted">

@@ -2,7 +2,7 @@
 import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
-import { useEventListener, useIntervalFn, usePreferredReducedMotion, useResizeObserver } from '@vueuse/core'
+import { useEventListener, useIntervalFn } from '@vueuse/core'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
@@ -158,41 +158,14 @@ definePageMeta({
   heroBackground: 'opacity-60',
 })
 
-const articleTimeline = useTemplateRef('articleTimeline')
-const reducedMotion = usePreferredReducedMotion()
-const timelineDirections = ref({ previous: false, next: false })
-
-function updateTimelineDirections() {
-  const list = articleTimeline.value
-  if (list) {
-    timelineDirections.value = {
-      previous: list.scrollLeft > 2,
-      next: list.scrollLeft + list.clientWidth < list.scrollWidth - 2,
-    }
-  }
-}
-
-function scrollTimeline(direction: -1 | 1) {
-  const list = articleTimeline.value
-  if (!list) {
-    return
-  }
-  list.scrollBy({
-    left: list.clientWidth * direction,
-    behavior: reducedMotion.value === 'reduce' ? 'instant' : 'smooth',
-  })
-}
-
-onMounted(updateTimelineDirections)
-useResizeObserver(articleTimeline, updateTimelineDirections)
-watch(recentArticles, () => nextTick(updateTimelineDirections))
-
-function revealArticleLink(event: FocusEvent) {
-  const link = event.currentTarget
-  if (link instanceof HTMLElement && link.matches(':focus-visible')) {
-    link.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
-  }
-}
+const articleTimeline = useTemplateRef<HTMLOListElement>('articleTimeline')
+const {
+  trackClass,
+  directions: timelineDirections,
+  updateDirections: updateTimelineDirections,
+  scroll: scrollTimeline,
+  revealLink: revealArticleLink,
+} = useHorizontalTimeline(articleTimeline, recentArticles)
 
 function formatContentDate(date?: string | Date) {
   if (!date) {
@@ -272,7 +245,7 @@ function formatContentDate(date?: string | Date) {
               </UFieldGroup>
             </div>
           </div>
-          <ol id="recent-article-timeline" ref="articleTimeline" class="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]" @scroll.passive="updateTimelineDirections">
+          <ol id="recent-article-timeline" ref="articleTimeline" :class="trackClass" @scroll.passive="updateTimelineDirections">
             <li v-for="(article, index) in recentArticles" :key="article.path" class="w-[85%] min-w-0 shrink-0 snap-start sm:w-1/2 xl:w-1/4">
               <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
                 <span class="absolute inset-x-0 border-t border-default" />
