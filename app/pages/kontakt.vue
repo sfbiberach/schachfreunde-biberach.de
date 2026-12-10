@@ -100,12 +100,10 @@ function copyEmail(email: string) {
         }"
       >
         <template #links>
-          <UButton
+          <DetailPageLink
             v-if="generalContact"
             :to="`mailto:${generalContact}`"
             icon="i-lucide-mail"
-            color="neutral"
-            variant="outline"
             label="E-Mail"
             aria-label="E-Mail schreiben"
           />
