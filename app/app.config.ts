@@ -45,11 +45,6 @@ export default defineAppConfig({
       links: 'justify-start',
     },
 
-    blogHeaderActions: {
-      footer: 'mt-4',
-      links: 'justify-start gap-2',
-    },
-
     blogFilters: {
       size: 'sm' as const,
       category: {

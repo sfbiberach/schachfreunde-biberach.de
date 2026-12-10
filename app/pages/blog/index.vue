@@ -10,7 +10,7 @@ const { data: pageData } = await usePageContent({
 
 usePageSeo(pageData)
 useSiteOgImage(pageData, { kind: 'page', eyebrow: 'Blog' })
-const { archiveEnabled, app: { blogHeaderActions, overviewHero } } = useAppConfig()
+const { archiveEnabled, app: { overviewHero } } = useAppConfig()
 const header = computed(() => resolvePageHeader(pageData.value))
 </script>
 
@@ -20,13 +20,9 @@ const header = computed(() => resolvePageHeader(pageData.value))
       v-if="header"
       :title="header.title"
       :description="header.description"
-      :ui="archiveEnabled ? { ...overviewHero, ...blogHeaderActions } : overviewHero"
-    >
-      <template v-if="archiveEnabled" #links>
-        <BlogSectionLink />
-        <BlogRssButton />
-      </template>
-    </UPageHero>
+      :ui="overviewHero"
+      :links="archiveEnabled ? [{ label: 'Chronik', to: '/chronik', color: 'neutral', variant: 'outline' }] : undefined"
+    />
 
     <UContainer v-if="pageData">
       <UPageBody>

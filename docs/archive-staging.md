@@ -45,4 +45,4 @@ The Chronicle is a separate section under `/chronik` on staging. Old `/blog/arch
 
 The timeline above the Chronicle is curated in `app/utils/chronicleMilestones.ts`. Use the year of the event, cite it by linking to an existing readable Chronicle entry, and keep the article body unchanged. The full article catalogue below is independent of the timeline.
 
-Chronik is a secondary entry under Blog in the header on staging, not a peer of Teams or Tournaments. The Blog label still opens the Blog directly. The search shortcut and the direct link within the Blog remain available.
+Blog and Chronik link to each other using standard page hero links. Chronik is not a top-level header or footer item. The Blog RSS feed stays next to the article count.

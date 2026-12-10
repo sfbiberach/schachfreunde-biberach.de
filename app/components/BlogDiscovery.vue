@@ -192,7 +192,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
       </h2>
       <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
       <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
-      <BlogRssButton v-if="!appConfig.archiveEnabled" />
+      <BlogRssButton />
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">

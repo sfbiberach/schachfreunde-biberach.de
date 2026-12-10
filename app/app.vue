@@ -12,21 +12,6 @@ if (appConfig.archiveEnabled && !appConfig.app.search.links?.some(link => link.t
     },
   })
 }
-if (appConfig.archiveEnabled) {
-  updateAppConfig({
-    app: {
-      links: {
-        header: (appConfig.app.links.header ?? []).map(item => item.to === '/blog'
-          ? {
-              ...item,
-              defaultOpen: true,
-              children: [{ label: 'Chronik', to: '/chronik', icon: 'i-lucide-archive' }],
-            }
-          : item),
-      },
-    },
-  })
-}
 const siteName = 'Schachfreunde Heilbronn-Biberach'
 
 const radius = computed(() => `:root { --ui-radius: ${appConfig.theme.radius}rem; }`)

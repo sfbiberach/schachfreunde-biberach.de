@@ -7,7 +7,7 @@ import { archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveTop
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Chronik', robots: 'noindex, nofollow' })
-const { app: { blogHeaderActions, overviewHero, blogFilters: filterStyle } } = useAppConfig()
+const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
 const route = useRoute()
 const router = useRouter()
 const results = useTemplateRef('results')
@@ -132,12 +132,9 @@ async function loadMore(event: MouseEvent) {
     <UPageHero
       title="Chronik"
       description="Originalberichte aus dem Vereinsblog, den Biberacher Nachrichten und weiteren Quellen."
-      :ui="{ ...overviewHero, ...blogHeaderActions }"
-    >
-      <template #links>
-        <BlogSectionLink />
-      </template>
-    </UPageHero>
+      :ui="overviewHero"
+      :links="[{ label: 'Blog', to: '/blog', color: 'neutral', variant: 'outline' }]"
+    />
     <UContainer>
       <UPageBody>
         <ChronicleTimeline :items="chronicleMilestones" class="mb-12 sm:mb-16" />
