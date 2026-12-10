@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { archiveArticleSurround, archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, archiveTopicGroups, archiveTopics, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
+import { archiveArticleSurround, archiveBatchSize, archiveCardOriginLabel, archiveLegacyTopicLabel, archiveListWindow, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, archiveTopicGroups, archiveTopics, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
 import { archiveSourceSchema, isArchiveBuild } from '../scripts/historical-archive'
 
 const source = {
@@ -75,10 +75,14 @@ describe('historical archive', () => {
       { ...source, path: '/junior', category: 'Vereinsarchiv', topics: ['Jugendvereinsmeisterschaft'], kind: 'quellen' as const },
       { ...source, path: '/team', category: 'Vereinsarchiv', topics: ['Mannschaftspokal'], kind: 'quellen' as const },
       { ...source, path: '/life', category: 'Verein', topics: ['Vereinsjubiläum'], kind: 'quellen' as const },
+      { ...source, path: '/open', category: 'Turnier', topics: ['Schach-Sommer'], kind: 'quellen' as const },
     ]
-    expect(archiveTopicGroups.map(item => item.label)).toEqual(['Mannschaften', 'Jugend', 'Turniere', 'Vereinsleben'])
+    expect(archiveTopicGroups.map(item => item.label)).toEqual(['Jugend', 'Mannschaft', 'Verein'])
+    expect(archiveLegacyTopicLabel('turniere')).toBe('Turniere')
+    expect(archiveLegacyTopicLabel('vereinsleben')).toBe('Vereinsleben')
+    expect(filterArchive(catalogue, { topic: 'verein' }).map(item => item.path)).toEqual(['/life', '/open'])
     expect(filterArchive(catalogue, { topic: 'jugend' }).map(item => item.path)).toEqual(['/junior'])
-    expect(filterArchive(catalogue, { topic: 'turniere' }).map(item => item.path)).toEqual(['/junior', '/team'])
+    expect(filterArchive(catalogue, { topic: 'turniere' }).map(item => item.path)).toEqual(['/junior', '/open', '/team'])
     expect(filterArchive(catalogue, { topic: 'mannschaften' }).map(item => item.path)).toEqual(['/team'])
     expect(filterArchive(catalogue, { topic: 'vereinsleben' }).map(item => item.path)).toEqual(['/life'])
     expect(filterArchive(catalogue, { topic: 'Mannschaftspokal' }).map(item => item.path)).toEqual(['/team'])

@@ -116,11 +116,14 @@ export function archiveTopics(items: Pick<ArchiveItem, 'category' | 'topics'>[])
 }
 
 export const archiveTopicGroups = [
-  { label: 'Mannschaften', value: 'mannschaften' },
   { label: 'Jugend', value: 'jugend' },
-  { label: 'Turniere', value: 'turniere' },
-  { label: 'Vereinsleben', value: 'vereinsleben' },
+  { label: 'Mannschaft', value: 'mannschaften' },
+  { label: 'Verein', value: 'verein' },
 ]
+
+export function archiveLegacyTopicLabel(topic: string) {
+  return topic === 'turniere' ? 'Turniere' : topic === 'vereinsleben' ? 'Vereinsleben' : undefined
+}
 
 function archiveTopicMatches(item: ArchiveItem, topic: string) {
   const values = entryTopics(item)
@@ -137,11 +140,14 @@ function archiveTopicMatches(item: ArchiveItem, topic: string) {
   if (topic === 'turniere') {
     return tournaments
   }
+  const clubLife = isMatch(/^(?:vereinsfest|vereinsabend|vereinsjubiläum|vereinsgeschichte|hauptversammlung|schachtraining|taktiktraining|trainerfortbildung)$/iu)
   if (topic === 'vereinsleben') {
-    return isMatch(/^(?:vereinsfest|vereinsabend|vereinsjubiläum|vereinsgeschichte|hauptversammlung|schachtraining|taktiktraining|trainerfortbildung)$/iu)
-      || (!teams && !youth && !tournaments && (item.category === 'Verein' || item.category === 'Vereinsarchiv'))
+    return clubLife || (!teams && !youth && !tournaments && (item.category === 'Verein' || item.category === 'Vereinsarchiv'))
   }
-  // Old links can still select a detailed topic without listing all tags in the menu.
+  if (topic === 'verein') {
+    return clubLife || (!teams && !youth)
+  }
+  // Old links can still select a detailed topic without listing all tags as chips.
   return values.includes(topic)
 }
 

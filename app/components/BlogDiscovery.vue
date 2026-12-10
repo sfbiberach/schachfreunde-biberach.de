@@ -177,19 +177,12 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
       <BlogRssButton />
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
-        <UButton
-          v-for="item in categories"
-          :key="item.value"
-          :color="filterStyle.category.color"
-          :size="filterStyle.size"
-          :ui="filterStyle.category.ui"
-          v-bind="category === item.value ? filterStyle.category.active : filterStyle.category.inactive"
-          :aria-pressed="category === item.value"
-          :label="item.label"
-          @click="updateFilter('category', item.value)"
-        />
-      </div>
+      <ArticleFilterChips
+        label="Kategorie"
+        :items="categories"
+        :selected="category"
+        @select="updateFilter('category', $event)"
+      />
       <ArticleFilterToolbar v-model="order">
         <USelect
           :size="filterStyle.size"
@@ -210,7 +203,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
           :has-filters="Boolean(category || tournament || search)"
           label="Beiträge nach Titel oder Beschreibung durchsuchen"
           placeholder="Beiträge suchen …"
-          class="min-w-0 sm:w-52"
+          class="col-span-2 min-w-0 sm:w-52"
           @update:model-value="updateFilter('q', $event)"
           @reset="resetFilters"
         />

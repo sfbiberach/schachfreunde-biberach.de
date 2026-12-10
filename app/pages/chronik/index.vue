@@ -3,7 +3,7 @@ import type { LocationQueryRaw } from 'vue-router'
 import type { ArchiveItem } from '~/utils/historicalArchive'
 import { parseArticleOrder } from '~/utils/articleOrder'
 import { chronicleMilestones } from '~/utils/chronicleMilestones'
-import { archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveTopicGroups, archiveTopics, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
+import { archiveBatchSize, archiveCardOriginLabel, archiveLegacyTopicLabel, archiveListWindow, archiveTopicGroups, archiveTopics, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Chronik', robots: 'noindex, nofollow' })
@@ -64,11 +64,12 @@ if (import.meta.prerender) {
 
 const topics = computed(() => {
   const current = queryText('topic')
-  const legacy = current && !archiveTopicGroups.some(item => item.value === current) && archiveTopics(entries.value ?? []).includes(current)
+  const legacy = archiveLegacyTopicLabel(current)
+    ?? (current && !archiveTopicGroups.some(item => item.value === current) && archiveTopics(entries.value ?? []).includes(current) ? current : '')
   return [
-    { label: 'Alle Themen', value: 'all' },
+    { label: 'Alle', value: 'all' },
     ...archiveTopicGroups,
-    ...(legacy ? [{ label: current, value: current }] : []),
+    ...(legacy ? [{ label: legacy, value: current }] : []),
   ]
 })
 const topic = computed({
@@ -203,18 +204,14 @@ async function loadMore(event: MouseEvent) {
             </p>
             <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
           </div>
-          <ArticleFilterToolbar v-model="order">
-            <template #facets>
-              <USelectMenu
-                v-model="topic"
-                :items="topics"
-                value-key="value"
-                :search-input="{ 'placeholder': 'Themen suchen …', 'aria-label': 'Themen suchen' }"
-                :size="filterStyle.size"
-                :ui="{ ...filterStyle.field, value: topic === 'all' ? filterStyle.emptyValue : undefined }"
-                aria-label="Thema"
-                class="min-w-0 sm:w-44"
-              />
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <ArticleFilterChips
+              label="Themen"
+              :items="topics"
+              :selected="topic"
+              @select="topic = $event"
+            />
+            <ArticleFilterToolbar v-model="order">
               <USelect
                 v-model="year"
                 :items="years"
@@ -224,17 +221,17 @@ async function loadMore(event: MouseEvent) {
                 aria-label="Zum Jahr springen"
                 class="min-w-0 sm:w-32"
               />
-            </template>
-            <ArticleSearchInput
-              ref="searchInput"
-              v-model="search"
-              :has-filters="hasFilters"
-              label="Chronik durchsuchen"
-              placeholder="Chronik durchsuchen"
-              class="w-full min-w-0"
-              @reset="resetFilters"
-            />
-          </ArticleFilterToolbar>
+              <ArticleSearchInput
+                ref="searchInput"
+                v-model="search"
+                :has-filters="hasFilters"
+                label="Chronik durchsuchen"
+                placeholder="Chronik durchsuchen"
+                class="col-span-2 min-w-0 sm:w-52"
+                @reset="resetFilters"
+              />
+            </ArticleFilterToolbar>
+          </div>
 
           <div
             v-if="cards.length"
