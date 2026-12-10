@@ -2,7 +2,7 @@
 import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
-import { useEventListener, useIntervalFn } from '@vueuse/core'
+import { useEventListener, useIntervalFn, useSwipe } from '@vueuse/core'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
@@ -180,7 +180,6 @@ const mobileTrainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
   month: 'short',
   timeZone: 'UTC',
 })
-const compactPulseLinkClass = 'group flex min-h-11 items-center gap-1.5 rounded px-1 text-[13px] leading-4 text-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'
 
 function formatTrainingHour(time: string) {
   return time.replace(/:00$/, '')
@@ -197,6 +196,71 @@ const upcomingTournamentDate = computed(() => {
     ? mobileDateFormatter.formatRange(start, new Date(`${tournament.dateEnd}T12:00:00Z`))
     : mobileDateFormatter.format(start)
 })
+
+interface MobilePulseItem {
+  id: 'tournament' | 'training' | 'result'
+  to: string
+  label: string
+  score?: string
+  away?: string
+}
+
+const mobilePulseItems = computed(() => {
+  const items: MobilePulseItem[] = []
+  const tournament = tournamentHighlight.value
+  const training = nextTraining.value
+  const match = mobileRecentMatch.value
+  const score = mobileRecentScore.value
+  if (tournament) {
+    items.push({ id: 'tournament', to: tournament.path, label: `${tournament.title} · ${upcomingTournamentDate.value}` })
+  }
+  items.push({
+    id: 'training',
+    to: '#training',
+    label: training
+      ? `${mobileTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`))} · ${formatTrainingHour(training.youthTime)} und ${formatTrainingHour(training.adultTime)} Uhr`
+      : 'Trainingszeiten',
+  })
+  if (match && score) {
+    items.push({
+      id: 'result',
+      to: match.team.path,
+      label: match.match.home,
+      score: `${score.home.replace(/,0$/, '')}:${score.away.replace(/,0$/, '')}`,
+      away: match.match.away,
+    })
+  }
+  return items
+})
+const mobilePulseIndex = ref(0)
+const mobilePulseItem = computed(() => mobilePulseItems.value[mobilePulseIndex.value] ?? mobilePulseItems.value[0]!)
+const mobilePulseBadge = useTemplateRef<HTMLElement>('mobilePulseBadge')
+let suppressBadgeClickUntil = 0
+
+function cycleMobilePulse(step: number) {
+  const count = mobilePulseItems.value.length
+  mobilePulseIndex.value = (mobilePulseIndex.value % count + step + count) % count
+}
+
+useSwipe(mobilePulseBadge, {
+  threshold: 38,
+  onSwipeStart() {
+    suppressBadgeClickUntil = 0
+  },
+  onSwipeEnd(event, direction) {
+    if (event.type === 'touchend' && (direction === 'left' || direction === 'right')) {
+      suppressBadgeClickUntil = Date.now() + 350
+      cycleMobilePulse(direction === 'left' ? 1 : -1)
+    }
+  },
+})
+
+function preventSwipeNavigation(event: MouseEvent) {
+  if (event.detail && Date.now() < suppressBadgeClickUntil) {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+}
 
 function formatContentDate(date?: string | Date) {
   if (!date) {
@@ -221,56 +285,48 @@ function formatContentDate(date?: string | Date) {
       class="relative overflow-hidden"
     >
       <template #headline>
-        <ul
+        <div
           id="mobile-club-pulse"
+          ref="mobilePulseBadge"
+          role="group"
           aria-label="Club-Pulse"
-          class="-mx-1 flex min-w-0 snap-x snap-proximity items-center gap-5 overflow-x-auto overscroll-x-contain px-1 scroll-px-1 [scrollbar-width:thin] sm:gap-8"
+          class="flex min-h-11 min-w-0 touch-pan-y items-center gap-1"
+          @keydown.left.prevent="cycleMobilePulse(-1)"
+          @keydown.right.prevent="cycleMobilePulse(1)"
         >
-          <li v-if="tournamentHighlight" class="shrink-0 snap-start">
-            <ULink :to="tournamentHighlight.path" :prefetch="false" :class="compactPulseLinkClass">
-              <UIcon name="i-lucide-calendar-days" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span class="whitespace-nowrap">
-                <span class="font-semibold text-highlighted group-hover:underline">{{ tournamentHighlight.title }}</span>
-                <span aria-hidden="true"> · </span>
-                <time :datetime="tournamentHighlight.date">{{ upcomingTournamentDate }}</time>
-              </span>
-            </ULink>
-          </li>
-
-          <li class="shrink-0 snap-start">
-            <ULink to="#training" :class="compactPulseLinkClass">
-              <UIcon name="i-lucide-clock-3" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span class="whitespace-nowrap">
-                <span class="sr-only">Training: </span>
-                <template v-if="nextTraining">
-                  <time :datetime="nextTraining.date" class="font-semibold text-highlighted group-hover:underline">
-                    {{ mobileTrainingDateFormatter.format(new Date(`${nextTraining.date}T12:00:00Z`)) }}
-                  </time>
-                  <span> · {{ formatTrainingHour(nextTraining.youthTime) }} und {{ formatTrainingHour(nextTraining.adultTime) }} Uhr</span>
-                </template>
-                <span v-else class="font-semibold text-highlighted group-hover:underline">Trainingszeiten</span>
-              </span>
-            </ULink>
-          </li>
-
-          <li class="shrink-0 snap-start">
-            <ULink :to="mobileRecentMatch?.team.path || '/mannschaften'" :prefetch="false" :class="compactPulseLinkClass">
-              <UIcon name="i-lucide-chart-no-axes-column" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span v-if="mobileRecentMatch" class="grid">
-                <span v-for="side in (['home', 'away'] as const)" :key="side" class="whitespace-nowrap group-hover:underline">
-                  {{ mobileRecentMatch.match[side] }}
-                  <span v-if="mobileRecentScore" class="ms-0.5 font-semibold text-highlighted tabular-nums">
-                    {{ mobileRecentScore[side] }}
-                  </span>
-                </span>
-                <span v-if="!mobileRecentScore && mobileRecentMatch.match.result" class="font-semibold text-highlighted">
-                  {{ mobileRecentMatch.match.result }}
-                </span>
-              </span>
-              <span v-else class="font-semibold text-highlighted group-hover:underline">Mannschaften</span>
-            </ULink>
-          </li>
-        </ul>
+          <div class="min-w-0" aria-live="polite">
+            <UButton
+              :to="mobilePulseItem.to"
+              :prefetch="false"
+              :aria-label="[mobilePulseItem.label, mobilePulseItem.score, mobilePulseItem.away].filter(Boolean).join(' ')"
+              color="primary"
+              variant="soft"
+              size="xs"
+              trailing-icon="i-lucide-arrow-right"
+              class="min-h-7 max-w-full rounded-full px-2.5 no-underline hover:no-underline"
+              @click.capture="preventSwipeNavigation"
+            >
+              <span class="min-w-0 truncate">{{ mobilePulseItem.label }}</span>
+              <template v-if="mobilePulseItem.score">
+                <span class="shrink-0 font-semibold tabular-nums">{{ mobilePulseItem.score }}</span>
+                <span class="min-w-0 truncate">{{ mobilePulseItem.away }}</span>
+              </template>
+            </UButton>
+          </div>
+          <UButton
+            v-if="mobilePulseItems.length > 1"
+            type="button"
+            aria-label="Nächster Vereinshinweis"
+            title="Nächster Vereinshinweis"
+            icon="i-lucide-chevron-right"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            square
+            class="min-h-11 min-w-11 justify-center rounded-full no-underline hover:no-underline"
+            @click="cycleMobilePulse(1)"
+          />
+        </div>
       </template>
       <template #title>
         <span v-html="page.hero?.title" />
