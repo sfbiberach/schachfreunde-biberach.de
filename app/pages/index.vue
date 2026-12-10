@@ -175,11 +175,17 @@ const mobileDateFormatter = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'UTC',
 })
 const mobileTrainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
-  weekday: 'short',
+  weekday: 'long',
   day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
 })
+const compactPulseLinkClass = 'group flex min-h-11 items-center gap-1.5 rounded px-1 text-[13px] leading-4 text-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'
+
+function formatTrainingHour(time: string) {
+  return time.replace(/:00$/, '')
+}
+
 const upcomingTournamentDate = computed(() => {
   const tournament = tournamentHighlight.value
   if (!tournament) {
@@ -215,61 +221,56 @@ function formatContentDate(date?: string | Date) {
       class="relative overflow-hidden"
     >
       <template #headline>
-        <section
+        <ul
           id="mobile-club-pulse"
           aria-label="Club-Pulse"
-          class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2 sm:grid-cols-3 sm:gap-x-5"
+          class="-mx-1 flex min-w-0 snap-x snap-proximity items-center gap-5 overflow-x-auto overscroll-x-contain px-1 scroll-px-1 [scrollbar-width:thin] sm:gap-8"
         >
-          <ULink
-            v-if="tournamentHighlight"
-            :to="tournamentHighlight.path"
-            :prefetch="false"
-            class="group flex min-h-11 min-w-0 items-start gap-1 sm:gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <UIcon name="i-lucide-calendar-days" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span class="min-w-0">
-              <span class="block wrap-anywhere text-[13px] font-semibold text-highlighted group-hover:underline sm:text-sm">{{ tournamentHighlight.title }}</span>
-              <span class="mt-1 block">{{ upcomingTournamentDate }}</span>
-            </span>
-          </ULink>
+          <li v-if="tournamentHighlight" class="shrink-0 snap-start">
+            <ULink :to="tournamentHighlight.path" :prefetch="false" :class="compactPulseLinkClass">
+              <UIcon name="i-lucide-calendar-days" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <span class="whitespace-nowrap">
+                <span class="font-semibold text-highlighted group-hover:underline">{{ tournamentHighlight.title }}</span>
+                <span aria-hidden="true"> · </span>
+                <time :datetime="tournamentHighlight.date">{{ upcomingTournamentDate }}</time>
+              </span>
+            </ULink>
+          </li>
 
-          <ULink
-            :to="mobileRecentMatch?.team.path || '/mannschaften'"
-            :prefetch="false"
-            class="group flex min-h-18 min-w-0 items-start gap-1 rounded-sm max-[350px]:min-h-21 sm:gap-2 py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <UIcon name="i-lucide-chart-no-axes-column" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span class="min-w-0">
-              <span class="block text-sm font-semibold text-highlighted group-hover:underline">Letztes Ergebnis</span>
-              <span v-if="mobileRecentMatch" class="mt-1 block space-y-0.5">
-                <span v-for="side in (['home', 'away'] as const)" :key="side" class="block wrap-anywhere">
+          <li class="shrink-0 snap-start">
+            <ULink to="#training" :class="compactPulseLinkClass">
+              <UIcon name="i-lucide-clock-3" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <span class="whitespace-nowrap">
+                <span class="sr-only">Training: </span>
+                <template v-if="nextTraining">
+                  <time :datetime="nextTraining.date" class="font-semibold text-highlighted group-hover:underline">
+                    {{ mobileTrainingDateFormatter.format(new Date(`${nextTraining.date}T12:00:00Z`)) }}
+                  </time>
+                  <span> · {{ formatTrainingHour(nextTraining.youthTime) }} und {{ formatTrainingHour(nextTraining.adultTime) }} Uhr</span>
+                </template>
+                <span v-else class="font-semibold text-highlighted group-hover:underline">Trainingszeiten</span>
+              </span>
+            </ULink>
+          </li>
+
+          <li class="shrink-0 snap-start">
+            <ULink :to="mobileRecentMatch?.team.path || '/mannschaften'" :prefetch="false" :class="compactPulseLinkClass">
+              <UIcon name="i-lucide-chart-no-axes-column" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <span v-if="mobileRecentMatch" class="grid">
+                <span v-for="side in (['home', 'away'] as const)" :key="side" class="whitespace-nowrap group-hover:underline">
                   {{ mobileRecentMatch.match[side] }}
-                  <span v-if="mobileRecentScore" class="ms-0.5 font-semibold whitespace-nowrap text-highlighted tabular-nums">
+                  <span v-if="mobileRecentScore" class="ms-0.5 font-semibold text-highlighted tabular-nums">
                     {{ mobileRecentScore[side] }}
                   </span>
                 </span>
-                <span v-if="!mobileRecentScore && mobileRecentMatch.match.result" class="block font-semibold text-highlighted">
+                <span v-if="!mobileRecentScore && mobileRecentMatch.match.result" class="font-semibold text-highlighted">
                   {{ mobileRecentMatch.match.result }}
                 </span>
               </span>
-              <span v-else class="mt-1 block">Mannschaften ansehen</span>
-            </span>
-          </ULink>
-
-          <ULink to="#training" class="group col-span-2 flex min-h-11 min-w-0 items-start gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:col-span-1">
-            <UIcon name="i-lucide-clock-3" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span class="min-w-0">
-              <span class="block text-sm font-semibold text-highlighted group-hover:underline">Training &amp; Termine</span>
-              <span v-if="nextTraining" class="mt-1 block">
-                <time :datetime="nextTraining.date" class="text-default">
-                  {{ mobileTrainingDateFormatter.format(new Date(`${nextTraining.date}T12:00:00Z`)) }}
-                </time>
-                <span> · regulär {{ nextTraining.youthTime }} / {{ nextTraining.adultTime }} Uhr</span>
-              </span>
-              <span v-else class="mt-1 block">Trainingszeiten im Kalender</span>
-            </span>
-          </ULink>
-        </section>
+              <span v-else class="font-semibold text-highlighted group-hover:underline">Mannschaften</span>
+            </ULink>
+          </li>
+        </ul>
       </template>
       <template #title>
         <span v-html="page.hero?.title" />
