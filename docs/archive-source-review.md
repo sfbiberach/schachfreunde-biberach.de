@@ -12,15 +12,15 @@ Die 21 Ausgaben des Biberacher Newsletters, der Biberacher Schach-Nachrichten un
 
 Die Meldung des IUST-Teams vom 1. August 2022 ist im Original von der Turnierwebsite des Vereins übernommen. Sie ist kein Nachweis des Wortlauts des früheren Vereinsblog-Eintrags.
 
+Der vom Vereinsvorstand gezeichnete Nachruf und der Biberacher Jugendbericht von Dimi Triantafillidis wurden aus den belegten Vereinsbeiträgen im Newsletter Württemberg übernommen. Die Nachruf-Bilder bleiben im verlinkten Original-PDF. Der Bezirksbericht zur Verbandsliga stammt dagegen nicht vom Verein.
+
 Die folgenden Einträge bleiben Quellenhinweise. Die Liste dokumentiert den konkreten Prüfschritt, nicht die Behauptung, dass kein Original existiert.
 
 | Eintrag | Grund |
 | --- | --- |
 | [aufstieg-verbandsliga-nord-2023](../content/archiv/quellen/aufstieg-verbandsliga-nord-2023.md) | Wiederveröffentlichung für diese externe Publikation nicht bestätigt. |
 | [dritte-steigt-in-die-c-klasse-auf-2005](../content/archiv/quellen/dritte-steigt-in-die-c-klasse-auf-2005.md) | Bereits in der [Originalausgabe vom 2005-03-03](../content/archiv/quellen/ausgabe-2005-03-03.md) enthalten; nicht als zweiten Volltext erfassen. |
-| [gerfried-rauschenbusch-2016](../content/archiv/quellen/gerfried-rauschenbusch-2016.md) | Wiederveröffentlichung für diese externe Publikation nicht bestätigt. |
 | [heilbronner-sv-3-sf-biberach-3-2012](../content/archiv/quellen/heilbronner-sv-3-sf-biberach-3-2012.md) | Bereits in der [Originalausgabe vom 2012-12-18](../content/archiv/quellen/ausgabe-2012-12-18.md) enthalten; nicht als zweiten Volltext erfassen. |
-| [kreisjugend-forchtenberg-2016](../content/archiv/quellen/kreisjugend-forchtenberg-2016.md) | Wiederveröffentlichung für diese externe Publikation nicht bestätigt. |
 | [schwaebisch-hall-5-sf-biberach-4-2012](../content/archiv/quellen/schwaebisch-hall-5-sf-biberach-4-2012.md) | Bereits in der [Originalausgabe vom 2012-12-03](../content/archiv/quellen/ausgabe-2012-12-03.md) enthalten; nicht als zweiten Volltext erfassen. |
 | [tsv-willsbach-3-sf-biberach-2-2012](../content/archiv/quellen/tsv-willsbach-3-sf-biberach-2-2012.md) | Bereits in der [Originalausgabe vom 2012-12-11](../content/archiv/quellen/ausgabe-2012-12-11.md) enthalten; nicht als zweiten Volltext erfassen. |
 | [vierte-dreht-rueckstand-fc-heilbronn-2009](../content/archiv/quellen/vierte-dreht-rueckstand-fc-heilbronn-2009.md) | Bereits in der [Originalausgabe vom 2009-01-22](../content/archiv/quellen/ausgabe-2009-01-22.md) enthalten; nicht als zweiten Volltext erfassen. |

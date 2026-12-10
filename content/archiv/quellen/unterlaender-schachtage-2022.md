@@ -3,7 +3,7 @@ title: "3. Internationale Unterländer Schachtage"
 description: "Das IUST-Team blickt auf die dritte Ausgabe der Unterländer Schachtage mit 193 Teilnehmenden zurück."
 date: "2022-08-01"
 sourceTitle: "Unterländer Schachtage · Meldung vom 1. August 2022"
-sourceUrl: "https://www.unterlaender-schachtage.de/aktuelles/#:~:text=01.%20August%202022"
+sourceUrl: "https://www.unterlaender-schachtage.de/aktuelles/"
 author: "IUST-Team"
 category: "Turnier"
 topics: ["Unterländer Schachtage"]
