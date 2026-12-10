@@ -652,16 +652,7 @@ function formatContentDate(date?: string | Date) {
       }"
     >
       <template #title>
-        <a
-          id="home-training-title"
-          href="#training"
-          class="group relative inline-block rounded-sm outline-primary/25 no-underline hover:no-underline focus-visible:outline-3"
-        >
-          <span class="absolute start-0 top-1/2 hidden -translate-x-8 -translate-y-1/2 rounded-md bg-elevated p-1 text-primary opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 lg:flex">
-            <UIcon name="i-lucide-hash" class="size-4" aria-hidden="true" />
-          </span>
-          Training und Termine
-        </a>
+        <span id="home-training-title">Training und Termine</span>
       </template>
 
       <template #description>
@@ -670,7 +661,7 @@ function formatContentDate(date?: string | Date) {
             <h3 class="mb-2 text-xl font-semibold text-highlighted">
               Wöchentliches Training
             </h3>
-            <TrainingTimes layout="rows" />
+            <TrainingTimes layout="rows" weekday-badge />
           </div>
           <div>
             <h3 class="mb-2 text-xl font-semibold text-highlighted">
