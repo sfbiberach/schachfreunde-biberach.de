@@ -19,6 +19,7 @@ const { data: page } = await useAsyncData('landing', () => queryCollection('land
 // generated nested component props are deliberately broader than Nuxt UI's types.
 const heroProps = computed(() => page.value?.hero as PageSectionProps | undefined)
 const sectionTitleClass = 'type-display text-3xl sm:text-4xl lg:text-5xl'
+const recentArticleLimit = 7
 const { data: currentContent } = await useAsyncData('landing-current-content', async () => {
   const [tournaments, articles] = await Promise.all([
     queryCollection('tournament')
@@ -29,7 +30,7 @@ const { data: currentContent } = await useAsyncData('landing-current-content', a
       .where('published', '=', true)
       .order('date', 'DESC')
       .select('title', 'description', 'path', 'date', 'readingMinutes')
-      .limit(8)
+      .limit(recentArticleLimit + (page.value?.highlights?.length ?? 0) + 1)
       .all(),
   ])
 
@@ -107,6 +108,7 @@ const recentArticles = computed(() => {
   const featuredPaths = new Set(activeHighlights.value.map(highlight => highlight.to))
   return (currentContent.value?.articles || [])
     .filter(article => article.path !== tournamentHighlight.value?.path && !featuredPaths.has(article.path))
+    .slice(0, recentArticleLimit)
 })
 
 const pulseRefreshStarted = ref(false)
