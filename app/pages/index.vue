@@ -349,10 +349,20 @@ function formatContentDate(date?: string | Date) {
 }
 
 .training-section {
-  background-color: color-mix(in oklab, var(--ui-primary) 4%, var(--ui-bg));
+  --training-surface: color-mix(in oklab, var(--ui-primary) 2%, var(--ui-bg));
+  --training-glow: color-mix(in oklab, var(--ui-primary) 10%, var(--training-surface));
+  background-color: var(--training-surface);
+  background-image: radial-gradient(ellipse 75% 110% at 15% 0%, var(--training-glow) 0%, transparent 100%);
 }
 
 :global(.dark .training-section) {
-  background-color: color-mix(in oklab, var(--ui-bg-elevated) 35%, var(--ui-bg));
+  --training-surface: color-mix(in oklab, var(--ui-bg-elevated) 35%, var(--ui-bg));
+  --training-glow: color-mix(in oklab, var(--ui-primary) 17%, var(--training-surface));
+}
+
+@media (width < 64rem) {
+  .training-section {
+    background-image: radial-gradient(ellipse 125% 52% at 0% 5%, var(--training-glow) 0%, transparent 100%);
+  }
 }
 </style>
