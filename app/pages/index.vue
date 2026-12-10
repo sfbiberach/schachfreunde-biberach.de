@@ -215,51 +215,50 @@ function formatContentDate(date?: string | Date) {
       class="relative overflow-hidden"
     >
       <template #headline>
-        <section id="mobile-club-pulse" aria-label="Club-Pulse" class="max-w-sm">
+        <section
+          id="mobile-club-pulse"
+          aria-label="Club-Pulse"
+          class="grid grid-cols-1 gap-y-2 sm:grid-cols-3 sm:gap-x-5"
+        >
           <ULink
             v-if="tournamentHighlight"
             :to="tournamentHighlight.path"
             :prefetch="false"
-            class="group inline-flex min-h-11 max-w-full items-center gap-2 rounded-sm py-1 text-sm text-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            class="group flex min-h-11 min-w-0 items-start gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <UIcon name="i-lucide-calendar-days" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span class="min-w-0 wrap-anywhere">
-              <span class="font-semibold text-highlighted group-hover:underline">{{ tournamentHighlight.title }}</span>
-              <span class="text-muted"> · {{ upcomingTournamentDate }}</span>
+            <UIcon name="i-lucide-calendar-days" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-highlighted group-hover:underline">Nächstes Turnier</span>
+              <span class="mt-1 block wrap-anywhere">{{ tournamentHighlight.title }} · {{ upcomingTournamentDate }}</span>
             </span>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted group-hover:text-highlighted" aria-hidden="true" />
           </ULink>
 
-          <div
-            class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 text-xs"
-            :class="tournamentHighlight && 'mt-2'"
+          <ULink to="#training" class="group flex min-h-11 min-w-0 items-start gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <UIcon name="i-lucide-clock-3" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-highlighted group-hover:underline">Training &amp; Termine</span>
+              <span v-if="nextTraining" class="mt-1 block">
+                <time :datetime="nextTraining.date" class="text-default">
+                  {{ mobileTrainingDateFormatter.format(new Date(`${nextTraining.date}T12:00:00Z`)) }}
+                </time>
+                <span> · regulär {{ nextTraining.youthTime }} / {{ nextTraining.adultTime }} Uhr</span>
+              </span>
+              <span v-else class="mt-1 block">Trainingszeiten im Kalender</span>
+            </span>
+          </ULink>
+
+          <ULink
+            :to="mobileRecentMatch?.team.path || '/mannschaften'"
+            :prefetch="false"
+            class="group flex min-h-18 min-w-0 items-start gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <ULink
-              to="#training"
-              class="group block min-h-18 min-w-0 rounded-sm text-muted focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <span class="flex items-center gap-1.5 font-semibold text-highlighted">
-                <UIcon name="i-lucide-clock-3" class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                <span class="group-hover:underline">Training &amp; Termine</span>
-              </span>
-              <time v-if="nextTraining" :datetime="nextTraining.date" class="mt-1 block leading-4 text-default">
-                {{ mobileTrainingDateFormatter.format(new Date(`${nextTraining.date}T12:00:00Z`)) }}
-              </time>
-              <span v-else class="mt-1 block leading-5">Trainingszeiten</span>
-            </ULink>
-            <ULink
-              :to="mobileRecentMatch?.team.path || '/mannschaften'"
-              :prefetch="false"
-              class="group block min-h-18 min-w-0 rounded-sm text-muted focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <span class="flex items-center gap-1.5 font-semibold text-highlighted">
-                <UIcon name="i-lucide-chart-no-axes-column" class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                <span class="group-hover:underline">Letztes Ergebnis</span>
-              </span>
-              <span v-if="mobileRecentMatch" class="mt-1 block space-y-0.5 leading-4">
-                <span v-for="side in (['home', 'away'] as const)" :key="side" class="flex items-start justify-between gap-1.5">
-                  <span class="min-w-0 wrap-anywhere">{{ mobileRecentMatch.match[side] }}</span>
-                  <span v-if="mobileRecentScore" class="shrink-0 font-semibold text-highlighted tabular-nums">
+            <UIcon name="i-lucide-chart-no-axes-column" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-highlighted group-hover:underline">Letztes Ergebnis</span>
+              <span v-if="mobileRecentMatch" class="mt-1 block space-y-0.5">
+                <span v-for="side in (['home', 'away'] as const)" :key="side" class="block wrap-anywhere">
+                  {{ mobileRecentMatch.match[side] }}
+                  <span v-if="mobileRecentScore" class="ms-1 font-semibold whitespace-nowrap text-highlighted tabular-nums">
                     {{ mobileRecentScore[side] }}
                   </span>
                 </span>
@@ -267,9 +266,9 @@ function formatContentDate(date?: string | Date) {
                   {{ mobileRecentMatch.match.result }}
                 </span>
               </span>
-              <span v-else class="mt-1 block leading-4">Mannschaften ansehen</span>
-            </ULink>
-          </div>
+              <span v-else class="mt-1 block">Mannschaften ansehen</span>
+            </span>
+          </ULink>
         </section>
       </template>
       <template #title>
