@@ -49,6 +49,46 @@ describe('buildClubPulseResponse', () => {
     expect(response.recentMatches[0]?.team.path).toBe('/mannschaften/jugend-1')
   })
 
+  it('includes the full latest weekend without spilling into the prior Sunday', () => {
+    const matches: LeagueMatch[] = [
+      ['previous-sunday', '2026-11-29'],
+      ['saturday-1', '2026-12-05'],
+      ['saturday-2', '2026-12-05'],
+      ['sunday-1', '2026-12-06'],
+      ['sunday-2', '2026-12-06'],
+      ['future', '2026-12-12'],
+    ].map(([id, date]) => ({ id: id!, date: date!, home: 'A', away: 'B', status: 'finished', result: '4:4' }))
+    const response = buildClubPulseResponse({
+      today: '2026-12-06',
+      generatedAt: '2026-12-06T19:00:00.000Z',
+      teams: [
+        { path: '/mannschaften/1', title: '1. Mannschaft', snapshot: createSnapshot('A', matches) },
+        { path: '/mannschaften/2', title: '2. Mannschaft', snapshot: createSnapshot('B', [matches[3]!]) },
+      ],
+    })
+    expect(response.recentMatches).toHaveLength(3)
+    expect(response.resultWindow).toMatchObject({ from: '2026-12-05', to: '2026-12-06' })
+    expect(response.resultWindow?.matches.map(({ match }) => match.id))
+      .toEqual(['sunday-1', 'sunday-2', 'saturday-1', 'saturday-2'])
+  })
+
+  it('shows the latest weekday by itself, even when a weekend result was recent', () => {
+    const response = buildClubPulseResponse({
+      today: '2026-12-10',
+      generatedAt: '2026-12-10T19:00:00.000Z',
+      teams: [{
+        path: '/mannschaften/1',
+        title: '1. Mannschaft',
+        snapshot: createSnapshot('A', [
+          { id: 'sunday', date: '2026-12-06', home: 'A', away: 'B', status: 'finished', result: '4:4' },
+          { id: 'weekday', date: '2026-12-09', home: 'A', away: 'C', status: 'finished', result: '5:3' },
+        ]),
+      }],
+    })
+    expect(response.resultWindow).toMatchObject({ from: '2026-12-09', to: '2026-12-09' })
+    expect(response.resultWindow?.matches.map(({ match }) => match.id)).toEqual(['weekday'])
+  })
+
   it('returns an empty pulse when no league source is available', () => {
     expect(buildClubPulseResponse({
       teams: [],

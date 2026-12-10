@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PageSectionProps } from '@nuxt/ui'
-import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
+import type { ClubPulseResponse, ClubPulseTeamMatch } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
 import { useEventListener, useIntervalFn } from '@vueuse/core'
 
@@ -63,11 +63,11 @@ watch(pulseResponse, (response) => {
   const previousResult = previousResults[0]
   const latestResult = response.recentMatches[0]
   const isPartial = response.availableTeams < response.configuredTeams
+  const keepPrevious = isPartial && previousResult && (!latestResult || latestResult.match.date < previousResult.match.date)
   pulse.value = {
     ...response,
-    recentMatches: isPartial && previousResult && (!latestResult || latestResult.match.date < previousResult.match.date)
-      ? previousResults
-      : response.recentMatches,
+    recentMatches: keepPrevious ? previousResults : response.recentMatches,
+    resultWindow: keepPrevious ? pulse.value?.resultWindow : response.resultWindow,
   }
 }, { immediate: true })
 
@@ -109,8 +109,6 @@ const recentArticles = computed(() => {
     .filter(article => article.path !== tournamentHighlight.value?.path && !featuredPaths.has(article.path))
 })
 
-const mobileRecentMatch = computed(() => pulse.value?.recentMatches[0])
-const mobileRecentScore = computed(() => splitLeagueScore(mobileRecentMatch.value?.match.result))
 const pulseRefreshStarted = ref(false)
 const pulseRefreshing = computed(() => !pulseRefreshStarted.value || pulseStatus.value === 'pending')
 const pulseConfirmedEmpty = computed(() => pulseStatus.value === 'success'
@@ -183,15 +181,41 @@ const mobileTrainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
 })
 
 const compactTrainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
-  weekday: 'short',
   day: '2-digit',
   month: '2-digit',
   timeZone: 'UTC',
 })
-
-function formatTrainingHour(time: string) {
-  return time.replace(/:00$/, '')
-}
+const resultDayFormatter = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+const resultWindowFormatter = new Intl.DateTimeFormat('de-DE', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+const mobileResultWindow = computed(() => pulse.value?.resultWindow)
+const resultCountLabel = computed(() => {
+  const count = mobileResultWindow.value?.matches.length ?? 0
+  return count === 1 ? '1 Ergebnis' : `${count} Ergebnisse`
+})
+const resultWindowLabel = computed(() => {
+  const window = mobileResultWindow.value
+  return window && resultWindowFormatter.formatRange(new Date(`${window.from}T12:00:00Z`), new Date(`${window.to}T12:00:00Z`))
+})
+const resultDays = computed(() => {
+  const byDay = new Map<string, ClubPulseTeamMatch[]>()
+  for (const entry of mobileResultWindow.value?.matches ?? []) {
+    const matches = byDay.get(entry.match.date) ?? []
+    matches.push(entry)
+    byDay.set(entry.match.date, matches)
+  }
+  return [...byDay.entries()]
+})
+const resultWindowMayBePartial = computed(() => pulse.value && pulse.value.availableTeams < pulse.value.configuredTeams)
 
 const upcomingTournamentDate = computed(() => {
   const tournament = tournamentHighlight.value
@@ -210,16 +234,12 @@ interface MobilePulseItem {
   to: string
   label: string
   compactLabel?: string
-  score?: string
-  away?: string
 }
 
 const mobilePulseItems = computed(() => {
   const items: MobilePulseItem[] = []
   const tournament = tournamentHighlight.value
   const training = nextTraining.value
-  const match = mobileRecentMatch.value
-  const score = mobileRecentScore.value
   if (tournament) {
     items.push({ id: 'tournament', to: tournament.path, label: `${tournament.title} · ${upcomingTournamentDate.value}` })
   }
@@ -227,20 +247,14 @@ const mobilePulseItems = computed(() => {
     id: 'training',
     to: '#training',
     label: training
-      ? `Training · ${mobileTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`))} · ${formatTrainingHour(training.youthTime)}/${formatTrainingHour(training.adultTime)} Uhr`
+      ? `Training · ${mobileTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`))} · ${training.youthTime} und ${training.adultTime} Uhr`
       : 'Trainingszeiten',
     compactLabel: training
-      ? `Training · ${compactTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`)).replace(',', '')} · ${formatTrainingHour(training.youthTime)}/${formatTrainingHour(training.adultTime)}`
+      ? `Training · ${compactTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`))} · ${training.youthTime} & ${training.adultTime}`
       : undefined,
   })
-  if (match && score) {
-    items.push({
-      id: 'result',
-      to: match.team.path,
-      label: match.match.home,
-      score: `${score.home.replace(/,0$/, '')}:${score.away.replace(/,0$/, '')}`,
-      away: match.match.away,
-    })
+  if (mobileResultWindow.value?.matches.length) {
+    items.push({ id: 'result', to: '/mannschaften', label: resultCountLabel.value })
   }
   return items
 })
@@ -255,25 +269,45 @@ const mobilePulsePopoverContent = {
   'aria-label': 'Weitere Vereinshinweise',
 } as const
 
-// Keep the comparison switch on staging only; the prerendered homepage stays canonical.
+// Keep the old combined menu available for comparison on the staging Worker.
 const route = useRoute()
 const { staging } = useAppConfig()
 const pulsePreviewReady = ref(false)
-const showPulseIcons = computed(() => staging && pulsePreviewReady.value && route.query['club-pulse'] === 'icons')
+const showPulseIsland = computed(() => staging && (!pulsePreviewReady.value || route.query['club-pulse'] !== 'menu'))
 const pulseIconInfo = {
   tournament: { icon: 'i-lucide-calendar-days', label: 'Turnier' },
   training: { icon: 'i-lucide-clock-3', label: 'Training' },
-  result: { icon: 'i-lucide-chart-no-axes-column', label: 'Spielergebnis' },
+  result: { icon: 'i-lucide-chart-no-axes-column', label: 'Ergebnisse' },
 }
-const mobilePulseTabs = computed(() => mobilePulseItems.value.map(item => ({
-  ...item,
-  value: item.id,
-  icon: pulseIconInfo[item.id].icon,
-})))
+const selectedPulseId = ref<MobilePulseItem['id']>()
+const resultPopoverOpen = ref(false)
+const resultPopoverContent = {
+  'align': 'start',
+  'side': 'bottom',
+  'sideOffset': 5,
+  'collisionPadding': 12,
+  'aria-label': 'Spielergebnisse',
+} as const
 
 onMounted(() => {
   pulsePreviewReady.value = true
 })
+
+async function selectPulseItem(id: MobilePulseItem['id'], event: MouseEvent) {
+  selectedPulseId.value = id
+  resultPopoverOpen.value = false
+  await nextTick()
+  if (id === 'result') {
+    resultPopoverOpen.value = true
+  }
+  else if (event.detail === 0) {
+    document.querySelector<HTMLElement>('#mobile-club-pulse-island [data-active-pulse]')?.focus()
+  }
+}
+
+function normalizeMatchScore(result?: string) {
+  return result?.replace(/([,.]0)(?=\s*:|\s*$)/gu, '')
+}
 
 function scrollToTraining() {
   const section = document.getElementById('training')
@@ -317,47 +351,124 @@ function formatContentDate(date?: string | Date) {
       class="relative overflow-hidden"
     >
       <template #headline>
-        <UTabs
-          v-if="showPulseIcons"
-          id="mobile-club-pulse-icons"
+        <ul
+          v-if="showPulseIsland"
+          id="mobile-club-pulse-island"
           aria-label="Club-Pulse"
-          :items="mobilePulseTabs"
-          :default-value="mobilePulseItem.id"
-          size="xs"
-          variant="pill"
-          color="primary"
-          :ui="{
-            root: 'min-h-11 min-w-0 flex-row gap-2',
-            list: 'w-auto shrink-0 rounded-full bg-transparent p-0',
-            trigger: 'min-h-11 w-9 rounded-full sm:w-10 data-[state=active]:text-primary',
-            indicator: 'inset-y-2 rounded-full bg-primary/10 shadow-none',
-            label: 'sr-only',
-            content: 'w-auto min-w-0',
-          }"
+          class="inline-flex min-h-11 max-w-full items-center sm:gap-0.5"
         >
-          <template #default="{ item }">
-            {{ pulseIconInfo[item.id].label }}
-          </template>
-          <template #content="{ item }">
+          <li
+            v-for="item in mobilePulseItems"
+            :key="item.id"
+            class="min-w-0"
+            :class="{ 'shrink-0': item.id !== (selectedPulseId ?? mobilePulseItem.id) }"
+          >
             <UButton
+              v-if="item.id !== (selectedPulseId ?? mobilePulseItem.id)"
+              type="button"
+              :aria-label="`${pulseIconInfo[item.id].label} anzeigen`"
+              :title="pulseIconInfo[item.id].label"
+              :icon="pulseIconInfo[item.id].icon"
+              color="neutral"
+              variant="link"
+              size="xs"
+              square
+              class="min-h-11 min-w-10 justify-center rounded-full sm:min-w-11"
+              :ui="{ leadingIcon: 'size-4' }"
+              @click="selectPulseItem(item.id, $event)"
+            />
+            <UPopover
+              v-else-if="item.id === 'result'"
+              v-model:open="resultPopoverOpen"
+              :content="resultPopoverContent"
+              :ui="{ content: 'w-88 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl shadow-lg motion-reduce:animate-none' }"
+            >
+              <template #default="{ open }">
+                <UButton
+                  type="button"
+                  data-active-pulse
+                  :label="resultCountLabel"
+                  :icon="pulseIconInfo.result.icon"
+                  trailing-icon="i-lucide-chevron-down"
+                  color="primary"
+                  variant="soft"
+                  size="xs"
+                  class="min-h-8 max-w-full rounded-full px-2.5"
+                  :ui="{ leadingIcon: 'size-4', trailingIcon: open ? 'size-3 rotate-180' : 'size-3' }"
+                />
+              </template>
+              <template #content="{ close }">
+                <div class="type-functional">
+                  <header class="flex items-center justify-between gap-2 border-b border-default px-4 py-2.5">
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-highlighted">
+                        {{ resultCountLabel }}
+                      </p>
+                      <p class="text-xs text-muted">
+                        {{ resultWindowLabel }}
+                      </p>
+                    </div>
+                    <UButton
+                      type="button"
+                      icon="i-lucide-x"
+                      aria-label="Spielergebnisse schließen"
+                      color="neutral"
+                      variant="link"
+                      size="xs"
+                      square
+                      class="min-h-9 min-w-9 justify-center"
+                      @click="close()"
+                    />
+                  </header>
+                  <div class="max-h-[min(22rem,55dvh)] overflow-y-auto overscroll-contain px-2.5 pb-2.5">
+                    <div v-for="[date, matches] in resultDays" :key="date" class="pt-2">
+                      <time :datetime="date" class="block px-1.5 pb-1 text-xs text-muted">
+                        {{ resultDayFormatter.format(new Date(`${date}T12:00:00Z`)) }}
+                      </time>
+                      <ul class="divide-y divide-default/70">
+                        <li v-for="{ match, team } in matches" :key="match.id">
+                          <ULink
+                            :to="team.path"
+                            :prefetch="false"
+                            class="grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1.5 py-2 text-xs no-underline hover:bg-elevated hover:no-underline focus-visible:outline-2 focus-visible:outline-primary"
+                            @click="close()"
+                          >
+                            <span class="min-w-0 wrap-anywhere">
+                              <span class="block" :class="match.home === team.name ? 'font-semibold text-highlighted' : 'text-toned'">{{ match.home }}</span>
+                              <span class="block" :class="match.away === team.name ? 'font-semibold text-highlighted' : 'text-toned'">{{ match.away }}</span>
+                            </span>
+                            <UBadge color="neutral" variant="subtle" size="sm" class="font-semibold whitespace-nowrap tabular-nums">
+                              {{ normalizeMatchScore(match.result) }}
+                            </UBadge>
+                          </ULink>
+                        </li>
+                      </ul>
+                    </div>
+                    <p v-if="resultWindowMayBePartial" class="px-1.5 pt-2 text-xs text-muted">
+                      Nicht alle Mannschaftsdaten sind derzeit verfügbar.
+                    </p>
+                  </div>
+                </div>
+              </template>
+            </UPopover>
+            <UButton
+              v-else
               :to="item.id === 'training' ? undefined : item.to"
               :prefetch="false"
               data-active-pulse
-              :aria-label="[item.label, item.score, item.away].filter(Boolean).join(' ')"
+              :aria-label="item.label"
+              :icon="pulseIconInfo[item.id].icon"
               color="primary"
-              variant="link"
+              variant="soft"
               size="xs"
-              class="min-h-7 max-w-full p-0 no-underline hover:no-underline"
+              class="min-h-8 max-w-full rounded-full px-1.5 no-underline hover:no-underline sm:px-2.5"
+              :ui="{ leadingIcon: 'size-4' }"
               @click="item.id === 'training' && scrollToTraining()"
             >
               <span class="min-w-0 truncate">{{ item.compactLabel ?? item.label }}</span>
-              <template v-if="item.score">
-                <span class="shrink-0 font-semibold tabular-nums">{{ item.score }}</span>
-                <span class="min-w-0 truncate">{{ item.away }}</span>
-              </template>
             </UButton>
-          </template>
-        </UTabs>
+          </li>
+        </ul>
         <div
           v-else
           id="mobile-club-pulse"
@@ -413,12 +524,7 @@ function formatContentDate(date?: string | Date) {
                     @click="selectPulseDetail(item, close)"
                   >
                     <span class="min-w-0 wrap-anywhere">
-                      <span v-if="item.id === 'result'" class="sr-only">Spielergebnis: </span>
                       {{ item.label }}
-                      <template v-if="item.score">
-                        <span class="mx-0.5 font-semibold whitespace-nowrap tabular-nums">{{ item.score }}</span>
-                        {{ item.away }}
-                      </template>
                     </span>
                   </UButton>
                 </li>
