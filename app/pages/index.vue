@@ -175,11 +175,6 @@ const mobileDateFormatter = new Intl.DateTimeFormat('de-DE', {
   month: 'long',
   timeZone: 'UTC',
 })
-const resultDateFormatter = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
 const resultWindowFormatter = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
   month: 'long',
@@ -192,7 +187,7 @@ const resultWindowLabel = computed(() => {
   return window && resultWindowFormatter.formatRange(new Date(`${window.from}T12:00:00Z`), new Date(`${window.to}T12:00:00Z`))
 })
 const mobileResultsExpanded = ref(false)
-const mobileResultsPreviewSize = 4
+const mobileResultsPreviewSize = 2
 const mobileResults = computed(() => mobileResultWindow.value?.matches ?? [])
 const visibleMobileResults = computed(() => mobileResultsExpanded.value
   ? mobileResults.value
@@ -306,54 +301,58 @@ function formatContentDate(date?: string | Date) {
             aria-labelledby="mobile-match-results-title"
             class="mb-9 lg:hidden"
           >
-            <header class="mb-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <h2 id="mobile-match-results-title" class="type-section text-lg font-semibold text-highlighted">
-                Spielergebnisse
-              </h2>
-              <p class="type-functional text-xs text-muted">
-                {{ resultWindowLabel }}
-              </p>
+            <header class="mb-1 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h2 id="mobile-match-results-title" class="type-section text-lg leading-6 font-semibold text-highlighted">
+                  Spielergebnisse
+                </h2>
+                <p class="type-functional text-xs text-muted">
+                  {{ resultWindowLabel }}
+                </p>
+              </div>
+              <UButton
+                v-if="hiddenMobileResultCount"
+                type="button"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                :trailing-icon="mobileResultsExpanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                :aria-expanded="mobileResultsExpanded"
+                aria-controls="mobile-match-results-list"
+                class="min-h-11 shrink-0"
+                @click="mobileResultsExpanded = !mobileResultsExpanded"
+              >
+                {{ mobileResultsExpanded ? 'Weniger' : `Alle ${mobileResults.length}` }}
+              </UButton>
             </header>
-            <ul id="mobile-match-results-list" class="type-functional grid border-t border-default/70 sm:grid-cols-2 sm:gap-x-6">
-              <li v-for="{ match, team } in visibleMobileResults" :key="`${team.season}/${match.id}`" class="border-b border-default/70">
+            <ul id="mobile-match-results-list" class="type-functional grid gap-y-0.5 sm:grid-cols-2 sm:gap-x-6">
+              <li v-for="{ match, team } in visibleMobileResults" :key="`${team.season}/${match.id}`" class="min-w-0">
                 <ULink
                   :to="team.path"
                   :prefetch="false"
-                  class="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-sm px-1 py-1.5 text-xs leading-4 no-underline hover:bg-elevated/50 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                  :aria-label="`${match.home} ${normalizeMatchScore(match.result)} ${match.away}`"
+                  class="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md px-1 py-1 text-[13px] leading-5 no-underline hover:bg-elevated/50 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 >
-                  <span class="min-w-0 wrap-anywhere">
-                    <span class="block" :class="match.home === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
-                      {{ match.home }}
-                    </span>
-                    <span class="block" :class="match.away === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
-                      {{ match.away }}
-                    </span>
-                  </span>
-                  <span class="flex flex-col items-end gap-0.5">
-                    <UBadge color="neutral" variant="subtle" size="sm" class="font-semibold whitespace-nowrap tabular-nums">
-                      {{ normalizeMatchScore(match.result) }}
-                    </UBadge>
-                    <time v-if="mobileResultWindow?.from !== mobileResultWindow?.to" :datetime="match.date" class="text-[11px] leading-3 whitespace-nowrap text-muted">
-                      {{ resultDateFormatter.format(new Date(`${match.date}T12:00:00Z`)) }}
-                    </time>
-                  </span>
+                  <span
+                    class="min-w-0"
+                    :class="[
+                      mobileResultsExpanded ? 'wrap-anywhere' : 'truncate',
+                      match.home === team.name ? 'font-semibold text-highlighted' : 'text-toned',
+                    ]"
+                  >{{ match.home }}</span>
+                  <UBadge color="neutral" variant="subtle" size="sm" class="shrink-0 font-semibold whitespace-nowrap tabular-nums">
+                    {{ normalizeMatchScore(match.result) }}
+                  </UBadge>
+                  <span
+                    class="min-w-0"
+                    :class="[
+                      mobileResultsExpanded ? 'wrap-anywhere' : 'truncate',
+                      match.away === team.name ? 'font-semibold text-highlighted' : 'text-toned',
+                    ]"
+                  >{{ match.away }}</span>
                 </ULink>
               </li>
             </ul>
-            <UButton
-              v-if="hiddenMobileResultCount"
-              type="button"
-              color="neutral"
-              variant="link"
-              size="sm"
-              :trailing-icon="mobileResultsExpanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-              :aria-expanded="mobileResultsExpanded"
-              aria-controls="mobile-match-results-list"
-              class="mt-1 min-h-11 px-0"
-              @click="mobileResultsExpanded = !mobileResultsExpanded"
-            >
-              {{ mobileResultsExpanded ? 'Weniger Ergebnisse' : `Weitere Ergebnisse (${hiddenMobileResultCount})` }}
-            </UButton>
             <p v-if="resultWindowMayBePartial" class="mt-2 text-xs text-muted">
               Nicht alle Mannschaftsdaten sind derzeit verfügbar.
             </p>
