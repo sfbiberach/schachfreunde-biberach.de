@@ -581,33 +581,30 @@ function formatContentDate(date?: string | Date) {
             <h2 class="type-section text-2xl font-semibold text-highlighted">
               Aktuelle Beiträge
             </h2>
-            <div class="flex items-center gap-3">
-              <UButton to="/blog" label="Zum Blog" color="neutral" variant="ghost" size="sm" class="hidden sm:inline-flex" :prefetch="false" />
-              <UFieldGroup size="sm" role="group" aria-label="Aktuelle Beiträge durchblättern">
-                <UButton
-                  type="button"
-                  aria-label="Vorherige Beiträge"
-                  aria-controls="recent-article-timeline"
-                  icon="i-lucide-chevron-left"
-                  color="neutral"
-                  variant="ghost"
-                  square
-                  :disabled="!timelineDirections.previous"
-                  @click="scrollTimeline(-1)"
-                />
-                <UButton
-                  type="button"
-                  aria-label="Nächste Beiträge"
-                  aria-controls="recent-article-timeline"
-                  icon="i-lucide-chevron-right"
-                  color="neutral"
-                  variant="ghost"
-                  square
-                  :disabled="!timelineDirections.next"
-                  @click="scrollTimeline(1)"
-                />
-              </UFieldGroup>
-            </div>
+            <UFieldGroup size="sm" role="group" aria-label="Aktuelle Beiträge durchblättern">
+              <UButton
+                type="button"
+                aria-label="Vorherige Beiträge"
+                aria-controls="recent-article-timeline"
+                icon="i-lucide-chevron-left"
+                color="neutral"
+                variant="ghost"
+                square
+                :disabled="!timelineDirections.previous"
+                @click="scrollTimeline(-1)"
+              />
+              <UButton
+                type="button"
+                aria-label="Nächste Beiträge"
+                aria-controls="recent-article-timeline"
+                icon="i-lucide-chevron-right"
+                color="neutral"
+                variant="ghost"
+                square
+                :disabled="!timelineDirections.next"
+                @click="scrollTimeline(1)"
+              />
+            </UFieldGroup>
           </div>
           <ol id="recent-article-timeline" ref="articleTimeline" :class="trackClass" @scroll.passive="updateTimelineDirections">
             <li v-for="(article, index) in recentArticles" :key="article.path" class="w-[85%] min-w-0 shrink-0 snap-start sm:w-1/2 xl:w-1/4">
@@ -629,6 +626,26 @@ function formatContentDate(date?: string | Date) {
                 <p class="mt-1 line-clamp-2 text-sm text-muted">
                   {{ article.description }}
                 </p>
+              </ULink>
+            </li>
+            <li class="w-[85%] min-w-0 shrink-0 snap-start sm:w-1/2 xl:w-1/4">
+              <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
+                <span class="absolute inset-x-0 border-t border-default" />
+                <span class="relative size-2.5 rounded-full bg-accented ring-4 ring-(--ui-bg)" />
+              </div>
+              <ULink
+                to="/blog"
+                aria-label="Zum Blog"
+                :prefetch="false"
+                class="group me-3 mt-3 block rounded-lg bg-elevated/45 p-3 no-underline hover:bg-elevated/70 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                @focus="revealArticleLink"
+              >
+                <span class="block text-sm text-muted">Vereinsblog</span>
+                <span class="type-editorial mt-1 flex items-center gap-2 font-semibold text-highlighted">
+                  Zum Blog
+                  <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                </span>
+                <span class="mt-1 block text-sm text-muted">Weitere Beiträge aus dem Vereinsleben lesen.</span>
               </ULink>
             </li>
           </ol>
