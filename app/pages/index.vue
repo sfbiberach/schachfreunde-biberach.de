@@ -2,7 +2,7 @@
 import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import type { TrainingSchedule } from '~~/shared/types/training'
-import { useEventListener, useIntervalFn } from '@vueuse/core'
+import { useEventListener, useIntervalFn, useMediaQuery } from '@vueuse/core'
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
@@ -108,6 +108,8 @@ const recentArticles = computed(() => {
     .filter(article => article.path !== tournamentHighlight.value?.path && !featuredPaths.has(article.path))
 })
 
+const desktopHero = useMediaQuery('(min-width: 64rem)')
+const heroReady = ref(false)
 const pulseRefreshStarted = ref(false)
 const pulseRefreshing = computed(() => !pulseRefreshStarted.value || pulseStatus.value === 'pending')
 const pulseConfirmedEmpty = computed(() => pulseStatus.value === 'success'
@@ -139,11 +141,16 @@ onMounted(() => {
   updateTrainingClockVisibility()
   onNuxtReady(() => {
     if (pageScope?.active) {
-      const request = refreshPulse()
-      pulseRefreshStarted.value = true
-      void request
+      heroReady.value = true
     }
   })
+})
+
+watchEffect(() => {
+  if (heroReady.value && desktopHero.value && !pulseRefreshStarted.value) {
+    pulseRefreshStarted.value = true
+    void refreshPulse()
+  }
 })
 
 useSeoMeta({
@@ -167,6 +174,23 @@ const {
   revealLink: revealArticleLink,
 } = useHorizontalTimeline(articleTimeline, recentArticles)
 
+const mobileDateFormatter = new Intl.DateTimeFormat('de-DE', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+const upcomingTournamentDate = computed(() => {
+  const tournament = tournamentHighlight.value
+  if (!tournament) {
+    return ''
+  }
+
+  const start = new Date(`${tournament.date}T12:00:00Z`)
+  return tournament.dateEnd && tournament.dateEnd !== tournament.date
+    ? mobileDateFormatter.formatRange(start, new Date(`${tournament.dateEnd}T12:00:00Z`))
+    : mobileDateFormatter.format(start)
+})
+
 function formatContentDate(date?: string | Date) {
   if (!date) {
     return ''
@@ -179,15 +203,60 @@ function formatContentDate(date?: string | Date) {
 
 <template>
   <NuxtLayout v-if="page">
-    <UPageSection v-bind="heroProps" :ui="{ ...heroProps?.ui, title: [heroProps?.ui?.title, 'type-display'].join(' '), container: [heroProps?.ui?.container, 'pb-6! lg:pb-8!'].join(' ') }" class="relative overflow-hidden">
+    <UPageSection
+      v-bind="heroProps"
+      :ui="{
+        ...heroProps?.ui,
+        title: [heroProps?.ui?.title, 'type-display'].join(' '),
+        container: [heroProps?.ui?.container, 'pt-7! sm:pt-10! lg:pt-24! pb-6! lg:pb-8!'].join(' '),
+        headline: 'mb-4 lg:hidden',
+        description: 'mt-3 lg:mt-6',
+        body: 'hidden lg:block',
+        footer: 'mt-5 lg:mt-8',
+      }"
+      class="relative overflow-hidden"
+    >
+      <template #headline>
+        <ULink
+          v-if="tournamentHighlight"
+          id="mobile-club-pulse"
+          :to="tournamentHighlight.path"
+          :prefetch="false"
+          class="group inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-elevated/60 px-3 py-2 text-sm text-default ring ring-inset ring-default transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <UIcon name="i-lucide-calendar-days" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <span class="min-w-0 wrap-anywhere">
+            <span class="font-semibold text-highlighted">{{ tournamentHighlight.title }}</span>
+            <span class="text-muted"> · {{ upcomingTournamentDate }}</span>
+          </span>
+          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted group-hover:text-highlighted" aria-hidden="true" />
+        </ULink>
+        <p v-else id="mobile-club-pulse" class="inline-flex min-h-11 items-center gap-2 text-sm text-muted">
+          <UIcon name="i-lucide-calendar-days" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+          Regelmäßiges Training am Freitag
+        </p>
+      </template>
       <template #title>
         <span v-html="page.hero?.title" />
       </template>
       <template #description>
-        <span v-html="page.hero?.description" />
+        <span class="lg:hidden">Schach in Heilbronn-Biberach für Kinder, Jugendliche und Erwachsene.</span>
+        <span class="hidden lg:inline" v-html="page.hero?.description" />
+      </template>
+
+      <template #links>
+        <UButton to="#training" label="Training und Termine" class="min-h-11 lg:hidden" />
+        <UButton
+          v-for="link in heroProps?.links"
+          :key="link.label"
+          size="lg"
+          v-bind="link"
+          class="hidden lg:inline-flex"
+        />
       </template>
 
       <ClubPulse
+        class="hidden lg:block"
         :today="today"
         :pulse="pulse"
         :tournament="tournamentHighlight"
@@ -298,6 +367,14 @@ function formatContentDate(date?: string | Date) {
 
       <HomeCalendarPreview :today="today" />
     </UPageSection>
+
+    <UPageSection
+      v-if="heroProps?.features?.length"
+      title="Vereinsleben"
+      :features="heroProps.features"
+      :ui="{ container: 'gap-5 py-10', title: 'type-display text-left text-2xl', body: 'mt-0', features: 'gap-4' }"
+      class="lg:hidden"
+    />
 
     <USeparator />
 
