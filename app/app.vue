@@ -6,7 +6,7 @@ if (appConfig.archiveEnabled && !appConfig.app.search.links?.some(link => link.t
       search: {
         links: [
           ...appConfig.app.search.links ?? [],
-          { label: 'Chronik', to: '/chronik', icon: 'i-lucide-archive' },
+          { label: 'Chronik', to: '/chronik', icon: 'i-lucide-history' },
         ],
       },
     },

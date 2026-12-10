@@ -23,7 +23,7 @@ const header = computed(() => resolvePageHeader(pageData.value))
       :ui="overviewHero"
     >
       <template v-if="archiveEnabled" #links>
-        <DetailPageLink label="Chronik" to="/chronik" icon="i-lucide-archive" />
+        <DetailPageLink label="Chronik" to="/chronik" icon="i-lucide-history" />
       </template>
     </UPageHero>
 
