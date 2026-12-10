@@ -44,3 +44,5 @@ existing collection, not the external-source import workflow.
 The Chronicle is a separate section under `/chronik` on staging. Old `/blog/archiv` links redirect there with their query and article path intact.
 
 The timeline above the Chronicle is curated in `app/utils/chronicleMilestones.ts`. Use the year of the event, cite it by linking to an existing readable Chronicle entry, and keep the article body unchanged. The full article catalogue below is independent of the timeline.
+
+Chronik is a secondary entry under Blog in the header on staging, not a peer of Teams or Tournaments. The Blog label still opens the Blog directly. The search shortcut and the direct link within the Blog remain available.
