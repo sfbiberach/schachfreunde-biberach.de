@@ -573,8 +573,19 @@ function formatContentDate(date?: string | Date) {
       </template>
 
       <template #description>
-        <div class="type-functional prose prose-primary dark:prose-invert text-lg">
-          <HSnippet path="/snippets/training" />
+        <div class="type-functional space-y-8 text-lg leading-relaxed text-muted">
+          <div>
+            <h3 class="mb-2 text-xl font-semibold text-highlighted">
+              Wöchentliches Training
+            </h3>
+            <TrainingTimes layout="rows" />
+          </div>
+          <div>
+            <h3 class="mb-2 text-xl font-semibold text-highlighted">
+              Adresse
+            </h3>
+            <HSnippet path="/snippets/spiellokal" :prose="false" />
+          </div>
         </div>
       </template>
 
