@@ -218,7 +218,7 @@ function formatContentDate(date?: string | Date) {
         <section
           id="mobile-club-pulse"
           aria-label="Club-Pulse"
-          class="grid grid-cols-1 gap-y-2 sm:grid-cols-3 sm:gap-x-5"
+          class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2 sm:grid-cols-3 sm:gap-x-5"
         >
           <ULink
             v-if="tournamentHighlight"
@@ -228,22 +228,8 @@ function formatContentDate(date?: string | Date) {
           >
             <UIcon name="i-lucide-calendar-days" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <span class="min-w-0">
-              <span class="block text-sm font-semibold text-highlighted group-hover:underline">Nächstes Turnier</span>
-              <span class="mt-1 block wrap-anywhere">{{ tournamentHighlight.title }} · {{ upcomingTournamentDate }}</span>
-            </span>
-          </ULink>
-
-          <ULink to="#training" class="group flex min-h-11 min-w-0 items-start gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            <UIcon name="i-lucide-clock-3" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span class="min-w-0">
-              <span class="block text-sm font-semibold text-highlighted group-hover:underline">Training &amp; Termine</span>
-              <span v-if="nextTraining" class="mt-1 block">
-                <time :datetime="nextTraining.date" class="text-default">
-                  {{ mobileTrainingDateFormatter.format(new Date(`${nextTraining.date}T12:00:00Z`)) }}
-                </time>
-                <span> · regulär {{ nextTraining.youthTime }} / {{ nextTraining.adultTime }} Uhr</span>
-              </span>
-              <span v-else class="mt-1 block">Trainingszeiten im Kalender</span>
+              <span class="block wrap-anywhere text-sm font-semibold text-highlighted group-hover:underline">{{ tournamentHighlight.title }}</span>
+              <span class="mt-1 block">{{ upcomingTournamentDate }}</span>
             </span>
           </ULink>
 
@@ -267,6 +253,20 @@ function formatContentDate(date?: string | Date) {
                 </span>
               </span>
               <span v-else class="mt-1 block">Mannschaften ansehen</span>
+            </span>
+          </ULink>
+
+          <ULink to="#training" class="group col-span-2 flex min-h-11 min-w-0 items-start gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:col-span-1">
+            <UIcon name="i-lucide-clock-3" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-highlighted group-hover:underline">Training &amp; Termine</span>
+              <span v-if="nextTraining" class="mt-1 block">
+                <time :datetime="nextTraining.date" class="text-default">
+                  {{ mobileTrainingDateFormatter.format(new Date(`${nextTraining.date}T12:00:00Z`)) }}
+                </time>
+                <span> · regulär {{ nextTraining.youthTime }} / {{ nextTraining.adultTime }} Uhr</span>
+              </span>
+              <span v-else class="mt-1 block">Trainingszeiten im Kalender</span>
             </span>
           </ULink>
         </section>
