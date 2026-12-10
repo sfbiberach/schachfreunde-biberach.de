@@ -132,3 +132,10 @@ describe('historical archive', () => {
     expect(archiveListWindow(0, undefined, 100)).toEqual({ start: 0, end: 0 })
   })
 })
+
+it('jumps to a year boundary without mounting the catalogue before it', () => {
+  expect(archiveListWindow(611, undefined, undefined, { index: 247 })).toEqual({ start: 247, end: 265 })
+  expect(archiveListWindow(611, 42, undefined, { index: 247, before: 24 })).toEqual({ start: 223, end: 289 })
+  expect(archiveListWindow(611, undefined, 2, { index: 610, before: 24 })).toEqual({ start: 586, end: 611 })
+  expect(archiveListWindow(611, undefined, undefined, { index: 4, before: 24 })).toEqual({ start: 0, end: 22 })
+})

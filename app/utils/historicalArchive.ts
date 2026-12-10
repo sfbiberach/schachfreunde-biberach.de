@@ -131,7 +131,13 @@ export function filterArchive(items: ArchiveItem[], { year = '', kind = '', topi
   }).sort((a, b) => compareArticleOrder(a, b, order))
 }
 
-export function archiveListWindow(total: number, limit?: number, legacyPage?: number) {
+export function archiveListWindow(total: number, limit?: number, legacyPage?: number, jump?: { index: number, before?: number }) {
+  if (jump && jump.index >= 0 && jump.index < total) {
+    return {
+      start: Math.max(0, jump.index - (jump.before ?? 0)),
+      end: Math.min(total, jump.index + (limit ?? archiveInitialCount)),
+    }
+  }
   const page = Math.min(legacyPage ?? 1, Math.max(1, Math.ceil(total / legacyPageSize)))
   const start = (page - 1) * legacyPageSize
   const end = start + Math.min(total - start, limit ?? (legacyPage ? legacyPageSize : archiveInitialCount))

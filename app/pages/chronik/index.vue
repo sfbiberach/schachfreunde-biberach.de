@@ -10,7 +10,8 @@ useSeoMeta({ title: 'Chronik', robots: 'noindex, nofollow' })
 const { app: { overviewHero, blogFilters: filterStyle } } = useAppConfig()
 const route = useRoute()
 const router = useRouter()
-const results = useTemplateRef('results')
+const results = useTemplateRef<HTMLElement>('results')
+const resultWindow = useTemplateRef<HTMLElement>('resultWindow')
 const topicFilter = useTemplateRef('topicFilter')
 const loadAnnouncement = ref('')
 const scope = getCurrentScope()
@@ -28,7 +29,7 @@ function queryInteger(key: string) {
 
 function updateFilters(filters: LocationQueryRaw, replace = false) {
   loadAnnouncement.value = ''
-  const location = { query: { ...route.query, kind: undefined, ...filters, page: undefined, limit: undefined } }
+  const location = { query: { ...route.query, kind: undefined, ...filters, page: undefined, before: undefined, limit: undefined } }
   return replace ? router.replace(location) : router.push(location)
 }
 
@@ -36,13 +37,9 @@ const order = computed({
   get: () => parseArticleOrder(route.query.order),
   set: value => void updateFilters({ order: value === 'oldest' ? value : undefined }),
 })
-const year = computed({
-  get: () => /^\d{4}$/.test(queryText('year')) ? queryText('year') : 'all',
-  set: value => void updateFilters({ year: value === 'all' ? undefined : value }),
-})
 const search = computed({
   get: () => queryText('q'),
-  set: value => void updateFilters({ q: value || undefined }, !!search.value && !!value),
+  set: value => void updateFilters({ q: value || undefined, year: undefined }, !!search.value && !!value),
 })
 
 const { data: entries } = await useAsyncData('historical-archive:list', async () => {
@@ -63,25 +60,35 @@ if (import.meta.prerender) {
   }
 }
 
-const years = computed(() => [
-  { label: 'Alle Jahre', value: 'all' },
-  ...[...new Set((entries.value ?? []).map(item => item.date.slice(0, 4)))].sort().reverse().map(value => ({ label: value, value })),
-])
 const topics = computed(() => [
   { label: 'Alle Themen', value: 'all' },
   ...archiveTopics(entries.value ?? []).map(value => ({ label: value, value })),
 ])
 const topic = computed({
   get: () => topics.value.some(item => item.value === queryText('topic')) ? queryText('topic') : 'all',
-  set: value => void updateFilters({ topic: value === 'all' ? undefined : value }),
+  set: value => void updateFilters({ topic: value === 'all' ? undefined : value, year: undefined }),
 })
 const filtered = computed(() => filterArchive(entries.value ?? [], {
-  year: year.value === 'all' ? '' : year.value,
   topic: topic.value === 'all' ? '' : topic.value,
   search: search.value,
   order: order.value,
 }))
-const range = computed(() => archiveListWindow(filtered.value.length, queryInteger('limit'), queryInteger('page')))
+const years = computed(() => [
+  { label: 'Zum Jahr springen', value: 'all' },
+  ...[...new Set(filtered.value.map(item => item.date.slice(0, 4)))].sort().reverse().map(value => ({ label: value, value })),
+])
+const year = computed({
+  get: () => years.value.some(item => item.value === queryText('year')) ? queryText('year') : 'all',
+  set: value => void jumpToYear(value),
+})
+const jumpIndex = computed(() => filtered.value.findIndex(item => item.date.slice(0, 4) === year.value))
+const range = computed(() => archiveListWindow(
+  filtered.value.length,
+  queryInteger('limit'),
+  queryInteger('page'),
+  jumpIndex.value >= 0 ? { index: jumpIndex.value, before: queryInteger('before') } : undefined,
+))
+const canLoadEarlier = computed(() => jumpIndex.value >= 0 && range.value.start > 0)
 const canLoadMore = computed(() => range.value.end < filtered.value.length)
 const cards = computed(() => filtered.value.slice(range.value.start, range.value.end).map(item => ({
   path: item.path,
@@ -94,6 +101,45 @@ const cards = computed(() => filtered.value.slice(range.value.start, range.value
   readingMinutes: item.readingMinutes ?? undefined,
 })))
 const hasFilters = computed(() => year.value !== 'all' || topic.value !== 'all' || !!search.value)
+
+async function jumpToYear(value: string) {
+  const requestedYear = value === 'all' ? '' : value
+  const failure = await updateFilters({ year: requestedYear || undefined })
+  await nextTick()
+  if (failure || !scope?.active || queryText('year') !== requestedYear || !requestedYear || !resultWindow.value) {
+    return
+  }
+  resultWindow.value.focus({ preventScroll: true })
+  resultWindow.value.scrollIntoView({ block: 'start', behavior: 'instant' })
+  loadAnnouncement.value = `Beiträge ab ${requestedYear} angezeigt.`
+}
+
+async function loadEarlier(event: MouseEvent) {
+  const { start } = range.value
+  const entry = filtered.value[start]
+  if (!entry || !canLoadEarlier.value) {
+    return
+  }
+  const restoreFocus = event.detail === 0 && document.activeElement === event.currentTarget
+  const findLink = () => results.value?.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(entry.path)}"]`)
+  const offset = findLink()?.getBoundingClientRect().top
+  const before = jumpIndex.value - Math.max(0, start - archiveBatchSize)
+  const location = { query: { ...route.query, before } }
+  const destination = router.resolve(location).fullPath
+  const failure = await router.replace(location)
+  await nextTick()
+  if (failure || !scope?.active || router.currentRoute.value.fullPath !== destination) {
+    return
+  }
+  const anchor = findLink()
+  if (anchor && offset !== undefined) {
+    window.scrollBy({ top: anchor.getBoundingClientRect().top - offset, behavior: 'instant' })
+  }
+  if (!canLoadEarlier.value && restoreFocus && document.activeElement === document.body) {
+    anchor?.focus({ preventScroll: true })
+  }
+  loadAnnouncement.value = `${start - range.value.start} frühere Beiträge hinzugefügt.`
+}
 
 async function resetFilters(event: MouseEvent) {
   const restoreFocus = event.detail === 0 && document.activeElement === event.currentTarget
@@ -112,7 +158,7 @@ async function loadMore(event: MouseEvent) {
   }
   const restoreFocus = event.detail === 0 && document.activeElement === event.currentTarget
   const total = filtered.value.length
-  const limit = Math.min(end + archiveBatchSize, total) - start
+  const limit = Math.min(end + archiveBatchSize, total) - (jumpIndex.value >= 0 ? jumpIndex.value : start)
   const location = { query: { ...route.query, limit } }
   const destination = router.resolve(location).fullPath
   const failure = await router.replace(location)
@@ -120,7 +166,7 @@ async function loadMore(event: MouseEvent) {
   if (failure || !scope?.active || router.currentRoute.value.fullPath !== destination) {
     return
   }
-  loadAnnouncement.value = `${limit} von ${total} Beiträgen angezeigt.`
+  loadAnnouncement.value = `${range.value.end - range.value.start} von ${total} Beiträgen angezeigt.`
   if (!canLoadMore.value && restoreFocus && document.activeElement === document.body) {
     results.value?.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(firstNewEntry.path)}"]`)?.focus()
   }
@@ -179,7 +225,7 @@ async function loadMore(event: MouseEvent) {
                 :items="years"
                 :size="filterStyle.size"
                 :ui="{ ...filterStyle.field, value: year === 'all' ? filterStyle.emptyValue : undefined }"
-                aria-label="Jahr"
+                aria-label="Zum Jahr springen"
                 class="min-w-0 sm:w-32"
               />
             </template>
@@ -195,8 +241,20 @@ async function loadMore(event: MouseEvent) {
             />
           </ArticleFilterToolbar>
 
-          <div v-if="cards.length" ref="results">
-            <BlogPostsGrid :articles="cards" show-reading-time no-prefetch />
+          <div
+            v-if="cards.length"
+            ref="resultWindow"
+            tabindex="-1"
+            role="region"
+            aria-label="Chronik-Beiträge"
+            class="scroll-mt-24 space-y-6 focus:outline-none"
+          >
+            <div v-if="canLoadEarlier" class="flex justify-center">
+              <UButton label="Mehr davor laden" color="neutral" variant="outline" @click="loadEarlier" />
+            </div>
+            <div ref="results">
+              <BlogPostsGrid :articles="cards" show-reading-time no-prefetch />
+            </div>
           </div>
           <p v-else role="status" class="py-12 text-center text-muted">
             Keine passenden Beiträge.

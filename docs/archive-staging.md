@@ -46,3 +46,5 @@ The Chronicle is a separate section under `/chronik` on staging. Old `/blog/arch
 The timeline above the Chronicle is curated in `app/utils/chronicleMilestones.ts`. Use the year of the event, cite it by linking to an existing readable Chronicle entry, and keep the article body unchanged. The full article catalogue below is independent of the timeline.
 
 Blog and Chronik link to each other using the same compact page links as the team pages, in the standard page hero links slot. Chronik is not a top-level header or footer item. The Blog RSS feed stays next to the article count. On article pages, authors and source links share the ordinary header metadata row in that order; the row wraps as needed on narrow screens.
+
+“Zum Jahr springen” anchors the card window instead of filtering the catalogue. It initially shows up to 18 consecutive cards; “Mehr davor laden” and “Mehr laden” expand in batches of 24. The year and expanded range live in the URL. The catalogue contains card metadata only, not article bodies.
