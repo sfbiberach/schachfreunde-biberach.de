@@ -7,7 +7,6 @@ const router = useRouter()
 const { config } = useVariant('article')
 const appConfig = useAppConfig()
 const searchInput = useTemplateRef('searchInput')
-const categoryGroup = useTemplateRef('categoryGroup')
 useArticleSearchShortcut('/blog', () => searchInput.value?.inputRef)
 
 const filterStyle = appConfig.app.blogFilters
@@ -63,7 +62,7 @@ async function resetFilters(event: MouseEvent) {
   await router.push({ query: { ...route.query, category: undefined, tournament: undefined, q: undefined, page: undefined, limit: undefined } })
   await nextTick()
   if (restoreFocus && document.activeElement === document.body) {
-    categoryGroup.value?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus()
+    searchInput.value?.inputRef?.focus()
   }
 }
 
@@ -178,7 +177,7 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
       <BlogRssButton />
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
+      <div role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
         <UButton
           v-for="item in categories"
           :key="item.value"
@@ -205,36 +204,16 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
             {{ item.value === 'all' ? 'Ohne Einschränkung' : item.label }}
           </template>
         </USelect>
-        <UInput
+        <ArticleSearchInput
           ref="searchInput"
-          :size="filterStyle.size"
-          :ui="filterStyle.field"
           :model-value="search"
-          type="search"
-          icon="i-lucide-search"
+          :has-filters="Boolean(category || tournament || search)"
+          label="Beiträge nach Titel oder Beschreibung durchsuchen"
           placeholder="Beiträge suchen …"
-          aria-label="Beiträge nach Titel oder Beschreibung durchsuchen"
           class="min-w-0 sm:w-52"
-          aria-keyshortcuts="/"
-          @update:model-value="updateFilter('q', String($event))"
-        >
-          <template #trailing>
-            <UKbd aria-hidden="true" value="/" />
-          </template>
-        </UInput>
-        <div class="flex size-7 shrink-0 items-center justify-center">
-          <UTooltip v-if="category || tournament || search" text="Filter zurücksetzen">
-            <UButton
-              :size="filterStyle.size"
-              color="neutral"
-              variant="ghost"
-              square
-              aria-label="Filter zurücksetzen"
-              icon="i-lucide-x"
-              @click="resetFilters"
-            />
-          </UTooltip>
-        </div>
+          @update:model-value="updateFilter('q', $event)"
+          @reset="resetFilters"
+        />
       </ArticleFilterToolbar>
     </div>
     <div v-if="visible.length" ref="results">

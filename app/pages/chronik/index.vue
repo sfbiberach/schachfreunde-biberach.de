@@ -225,33 +225,15 @@ async function loadMore(event: MouseEvent) {
                 class="min-w-0 sm:w-32"
               />
             </template>
-            <UInput
+            <ArticleSearchInput
               ref="searchInput"
               v-model="search"
-              :size="filterStyle.size"
-              :ui="{ ...filterStyle.field, base: [filterStyle.field.base, '[&::-webkit-search-cancel-button]:appearance-none'], trailing: 'pe-1' }"
-              type="search"
-              aria-label="Chronik durchsuchen"
-              aria-keyshortcuts="/"
+              :has-filters="hasFilters"
+              label="Chronik durchsuchen"
               placeholder="Chronik durchsuchen"
-              icon="i-lucide-search"
               class="w-full min-w-0"
-            >
-              <template #trailing>
-                <UTooltip v-if="hasFilters" text="Filter zurücksetzen">
-                  <UButton
-                    size="xs"
-                    color="neutral"
-                    variant="ghost"
-                    square
-                    aria-label="Filter zurücksetzen"
-                    icon="i-lucide-x"
-                    @click="resetFilters"
-                  />
-                </UTooltip>
-                <UKbd v-else aria-hidden="true" value="/" class="me-1" />
-              </template>
-            </UInput>
+              @reset="resetFilters"
+            />
           </ArticleFilterToolbar>
 
           <div
