@@ -224,11 +224,11 @@ function formatContentDate(date?: string | Date) {
             v-if="tournamentHighlight"
             :to="tournamentHighlight.path"
             :prefetch="false"
-            class="group flex min-h-11 min-w-0 items-start gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="group flex min-h-11 min-w-0 items-start gap-1 sm:gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <UIcon name="i-lucide-calendar-days" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <span class="min-w-0">
-              <span class="block wrap-anywhere text-sm font-semibold text-highlighted group-hover:underline">{{ tournamentHighlight.title }}</span>
+              <span class="block wrap-anywhere text-[13px] font-semibold text-highlighted group-hover:underline sm:text-sm">{{ tournamentHighlight.title }}</span>
               <span class="mt-1 block">{{ upcomingTournamentDate }}</span>
             </span>
           </ULink>
@@ -236,7 +236,7 @@ function formatContentDate(date?: string | Date) {
           <ULink
             :to="mobileRecentMatch?.team.path || '/mannschaften'"
             :prefetch="false"
-            class="group flex min-h-18 min-w-0 items-start gap-2 rounded-sm py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="group flex min-h-18 min-w-0 items-start gap-1 rounded-sm max-[350px]:min-h-21 sm:gap-2 py-1 text-xs leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <UIcon name="i-lucide-chart-no-axes-column" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <span class="min-w-0">
@@ -244,7 +244,7 @@ function formatContentDate(date?: string | Date) {
               <span v-if="mobileRecentMatch" class="mt-1 block space-y-0.5">
                 <span v-for="side in (['home', 'away'] as const)" :key="side" class="block wrap-anywhere">
                   {{ mobileRecentMatch.match[side] }}
-                  <span v-if="mobileRecentScore" class="ms-1 font-semibold whitespace-nowrap text-highlighted tabular-nums">
+                  <span v-if="mobileRecentScore" class="ms-0.5 font-semibold whitespace-nowrap text-highlighted tabular-nums">
                     {{ mobileRecentScore[side] }}
                   </span>
                 </span>
