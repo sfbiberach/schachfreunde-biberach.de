@@ -27,6 +27,13 @@ watch(() => props.window?.from, () => {
   expanded.value = false
 })
 
+function displayTeam(name: string) {
+  const displayName = props.layout === 'mobile' && !expanded.value
+    ? name.replace(/^SF HN-Biberach(?=\s|$)/u, 'Biberach')
+    : name
+  return displayName.replace(/ (?=\d+$)/u, '\u00A0')
+}
+
 function normalizeMatchScore(result?: string) {
   return result?.replace(/([,.]0)(?=\s*:|\s*$)/gu, '')
 }
@@ -71,7 +78,7 @@ function normalizeMatchScore(result?: string) {
           :to="team.path"
           :prefetch="false"
           :aria-label="`${match.home} ${normalizeMatchScore(match.result)} ${match.away}`"
-          class="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md px-1 py-1 text-[13px] leading-5 no-underline hover:bg-elevated/50 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          class="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md px-1 py-1 text-[13px] leading-5 no-underline lg:text-xs hover:bg-elevated/50 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
           <span
             class="min-w-0"
@@ -79,7 +86,7 @@ function normalizeMatchScore(result?: string) {
               (expanded || layout === 'desktop') ? 'wrap-anywhere' : 'truncate',
               match.home === team.name ? 'font-semibold text-highlighted' : 'text-toned',
             ]"
-          >{{ match.home }}</span>
+          >{{ displayTeam(match.home) }}</span>
           <UBadge color="neutral" variant="subtle" size="sm" class="shrink-0 font-semibold whitespace-nowrap tabular-nums">
             {{ normalizeMatchScore(match.result) }}
           </UBadge>
@@ -89,7 +96,7 @@ function normalizeMatchScore(result?: string) {
               (expanded || layout === 'desktop') ? 'wrap-anywhere' : 'truncate',
               match.away === team.name ? 'font-semibold text-highlighted' : 'text-toned',
             ]"
-          >{{ match.away }}</span>
+          >{{ displayTeam(match.away) }}</span>
         </ULink>
       </li>
     </ul>
