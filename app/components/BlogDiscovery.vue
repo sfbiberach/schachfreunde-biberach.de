@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEventListener } from '@vueuse/core'
 import { compareArticleOrder, parseArticleOrder } from '~/utils/articleOrder'
 
 const route = useRoute()
