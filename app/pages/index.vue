@@ -256,7 +256,9 @@ const pulseIconInfo = {
   result: { icon: 'i-lucide-chart-no-axes-column', label: 'Spielergebnis' },
 }
 
-onMounted(() => { pulsePreviewReady.value = true })
+onMounted(() => {
+  pulsePreviewReady.value = true
+})
 
 async function selectPulseIcon(id: MobilePulseItem['id'], event: MouseEvent) {
   iconPulseId.value = id
@@ -323,8 +325,8 @@ function formatContentDate(date?: string | Date) {
             <UButton
               v-else
               type="button"
-              :aria-label="pulseIconInfo[item.id].label + ' anzeigen'"
-              :title="pulseIconInfo[item.id].label + ' anzeigen'"
+              :aria-label="`${pulseIconInfo[item.id].label} anzeigen`"
+              :title="`${pulseIconInfo[item.id].label} anzeigen`"
               :icon="pulseIconInfo[item.id].icon"
               color="neutral"
               variant="ghost"
