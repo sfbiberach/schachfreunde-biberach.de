@@ -283,7 +283,7 @@ function formatContentDate(date?: string | Date) {
       class="training-section scroll-mt-24"
       :ui="{
         container: 'py-12 sm:py-16 lg:py-20 gap-10 sm:gap-12',
-        title: 'type-display text-3xl sm:text-4xl max-[335px]:text-[1.75rem]/9',
+        title: 'type-display text-3xl sm:text-4xl lg:text-4xl max-[335px]:text-[1.75rem]/9',
       }"
     >
       <template #title>
