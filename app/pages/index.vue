@@ -349,8 +349,8 @@ function formatContentDate(date?: string | Date) {
 }
 
 .training-section {
-  --training-surface: color-mix(in oklab, var(--ui-primary) 2%, var(--ui-bg));
-  --training-glow: color-mix(in oklab, var(--ui-primary) 10%, var(--training-surface));
+  --training-surface: color-mix(in oklab, var(--ui-primary) 1%, var(--ui-bg));
+  --training-glow: color-mix(in oklab, var(--ui-primary) 6%, var(--training-surface));
   background-color: var(--training-surface);
   background-image: radial-gradient(ellipse 75% 110% at 15% 0%, var(--training-glow) 0%, transparent 100%);
 }
