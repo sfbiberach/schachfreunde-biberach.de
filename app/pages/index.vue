@@ -349,6 +349,26 @@ function formatContentDate(date?: string | Date) {
 }
 
 .training-section {
+  position: relative;
   background-color: color-mix(in oklab, var(--ui-bg-elevated) 40%, var(--ui-bg));
+}
+
+.training-section::before {
+  --training-edge-ink: color-mix(in oklab, var(--ui-text-highlighted) 6%, transparent);
+
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: min(12rem, 42%);
+  height: clamp(2.5rem, 5vw, 4.5rem);
+  background: conic-gradient(
+    var(--training-edge-ink) 25%,
+    transparent 0 50%,
+    var(--training-edge-ink) 0 75%,
+    transparent 0
+  ) left bottom / 3rem 3rem;
+  mask-image: radial-gradient(ellipse at left bottom, black, transparent 70%);
+  pointer-events: none;
+  content: '';
 }
 </style>
