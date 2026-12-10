@@ -100,7 +100,7 @@ function formatTrainingDate(date: string) {
 
 <template>
   <section
-    class="type-functional club-pulse @container/club-pulse relative isolate min-h-116 overflow-hidden rounded-2xl border border-default p-4 shadow-2xl shadow-primary-950/10 sm:p-7"
+    class="type-functional club-pulse @container/club-pulse relative isolate min-h-116 overflow-hidden rounded-2xl border border-default p-4 sm:p-7"
     aria-labelledby="club-pulse-title"
     :aria-busy="refreshing"
   >
