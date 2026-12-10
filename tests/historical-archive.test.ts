@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { archiveArticleSurround, archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
+import { archiveArticleSurround, archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveOriginLabel, archiveSourceAuthors, archiveSourceLink, archiveTopics, filterArchive, formatArchiveDate } from '../app/utils/historicalArchive'
 import { archiveSourceSchema, isArchiveBuild } from '../scripts/historical-archive'
 
 const source = {
@@ -56,6 +56,18 @@ describe('historical archive', () => {
     const printCitation = { ...source, sourceUrl: undefined }
     expect(archiveSourceSchema.safeParse(printCitation).success).toBe(false)
     expect(archiveSourceSchema.safeParse({ ...printCitation, archiveArticle: true }).success).toBe(true)
+  })
+
+  it('lists editorial topics and combines topic, year, and search independently of provenance', () => {
+    const catalogue = [
+      { ...source, path: '/issue', date: '2013-04-22', category: 'Vereinsarchiv', topics: ['Jugendschach', 'Blitz am Freitag'], kind: 'quellen' as const },
+      { ...source, path: '/post', date: '2013-08-01', category: 'Jugendschach', kind: 'berichte' as const },
+      { ...source, path: '/older', date: '1997-08-01', category: 'Verein', topics: ['Jugendschach'], kind: 'quellen' as const },
+    ]
+    expect(archiveTopics(catalogue)).toEqual(['Blitz am Freitag', 'Jugendschach', 'Verein'])
+    expect(filterArchive(catalogue)).toHaveLength(3)
+    expect(filterArchive(catalogue, { topic: 'Jugendschach', year: '2013' }).map(item => item.path)).toEqual(['/post', '/issue'])
+    expect(filterArchive(catalogue, { topic: 'Jugendschach', year: '2013', search: 'Blitz' }).map(item => item.path)).toEqual(['/issue'])
   })
 
   it('distinguishes readable archive articles from retained source notices', () => {

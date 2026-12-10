@@ -102,9 +102,23 @@ export function archiveSourceAuthors(item: Pick<ArchiveItem, 'author' | 'authors
   return item.authors?.length ? item.authors : item.author ? [item.author] : []
 }
 
-export function filterArchive(items: ArchiveItem[], { year = '', kind = '', search = '', order = 'newest' }: {
+const nonEditorialCategories = new Set(['Vereinsarchiv', 'Veranstaltermeldung'])
+
+function entryTopics(item: Pick<ArchiveItem, 'category' | 'topics'>) {
+  return [
+    ...(item.category && !nonEditorialCategories.has(item.category) ? [item.category] : []),
+    ...(item.topics ?? []).map(topic => topic.trim()).filter(Boolean),
+  ]
+}
+
+export function archiveTopics(items: Pick<ArchiveItem, 'category' | 'topics'>[]) {
+  return [...new Set(items.flatMap(entryTopics))].sort((a, b) => a.localeCompare(b, 'de-DE'))
+}
+
+export function filterArchive(items: ArchiveItem[], { year = '', kind = '', topic = '', search = '', order = 'newest' }: {
   year?: string
   kind?: string
+  topic?: string
   search?: string
   order?: ArticleOrder
 } = {}) {
@@ -113,7 +127,7 @@ export function filterArchive(items: ArchiveItem[], { year = '', kind = '', sear
     const searchable = [item.title, item.description, item.sourceTitle, item.category, ...archiveSourceAuthors(item), ...(item.topics ?? [])].filter(Boolean).join(' ').toLocaleLowerCase('de-DE')
     const isArticle = isReadableArchiveArticle(item)
     const matchesKind = !kind || (kind === 'artikel' ? isArticle : item.kind === kind && (kind !== 'quellen' || !isArticle))
-    return (!year || item.date.startsWith(year)) && matchesKind && words.every(word => searchable.includes(word))
+    return (!year || item.date.startsWith(year)) && matchesKind && (!topic || entryTopics(item).includes(topic)) && words.every(word => searchable.includes(word))
   }).sort((a, b) => compareArticleOrder(a, b, order))
 }
 
