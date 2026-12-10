@@ -210,6 +210,17 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
       throw new Error(`Generated archive index payload omits /${route}`)
     }
   }
+  const milestones = indexHtml('#chronicle-timeline a')
+  if (milestones.length < 2) {
+    throw new Error('Generated Chronicle is missing the milestone timeline')
+  }
+  for (const milestone of milestones.toArray()) {
+    const href = indexHtml(milestone).attr('href')
+    if (!payloadRoutes.includes(href)) {
+      throw new Error(`Chronicle milestone has no article: ${href}`)
+    }
+    await assertRoute(href.slice(1), ['Min. Lesezeit'])
+  }
   for (const route of payloadRoutes) {
     await readRoute(route.slice(1))
     await access(resolve(publicDir, route.slice(1), '_payload.json'))

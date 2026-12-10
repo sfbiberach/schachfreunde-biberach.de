@@ -42,3 +42,5 @@ the original can be recovered. Previously published Vereinsblog reports use thei
 existing collection, not the external-source import workflow.
 
 The Chronicle is a separate section under `/chronik` on staging. Old `/blog/archiv` links redirect there with their query and article path intact.
+
+The timeline above the Chronicle is curated in `app/utils/chronicleMilestones.ts`. Use the year of the event, cite it by linking to an existing readable Chronicle entry, and keep the article body unchanged. The full article catalogue below is independent of the timeline.

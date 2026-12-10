@@ -2,6 +2,7 @@
 import type { LocationQueryRaw } from 'vue-router'
 import type { ArchiveItem } from '~/utils/historicalArchive'
 import { parseArticleOrder } from '~/utils/articleOrder'
+import { chronicleMilestones } from '~/utils/chronicleMilestones'
 import { archiveBatchSize, archiveCardOriginLabel, archiveListWindow, archiveTopics, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
 
 definePageMeta({ heroWash: 'overview' })
@@ -139,6 +140,7 @@ async function loadMore(event: MouseEvent) {
     </UPageHero>
     <UContainer>
       <UPageBody>
+        <ChronicleTimeline :items="chronicleMilestones" class="mb-12 sm:mb-16" />
         <div class="space-y-8">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h2 class="type-functional text-2xl font-semibold text-highlighted">
