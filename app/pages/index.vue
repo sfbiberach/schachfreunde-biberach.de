@@ -187,6 +187,13 @@ const mobileTrainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'UTC',
 })
 
+const compactTrainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: 'UTC',
+})
+
 function formatTrainingHour(time: string) {
   return time.replace(/:00$/, '')
 }
@@ -207,6 +214,7 @@ interface MobilePulseItem {
   id: 'tournament' | 'training' | 'result'
   to: string
   label: string
+  compactLabel?: string
   score?: string
   away?: string
 }
@@ -224,8 +232,11 @@ const mobilePulseItems = computed(() => {
     id: 'training',
     to: '#training',
     label: training
-      ? `${mobileTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`))} · ${formatTrainingHour(training.youthTime)} und ${formatTrainingHour(training.adultTime)} Uhr`
+      ? `Training · ${mobileTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`))} · ${formatTrainingHour(training.youthTime)}/${formatTrainingHour(training.adultTime)} Uhr`
       : 'Trainingszeiten',
+    compactLabel: training
+      ? `Training · ${compactTrainingDateFormatter.format(new Date(`${training.date}T12:00:00Z`))} · ${formatTrainingHour(training.youthTime)}/${formatTrainingHour(training.adultTime)}`
+      : undefined,
   })
   if (match && score) {
     items.push({
@@ -255,7 +266,6 @@ const { staging } = useAppConfig()
 const pulsePreviewReady = ref(false)
 const showPulseIcons = computed(() => staging && pulsePreviewReady.value && route.query['club-pulse'] === 'icons')
 const iconPulseId = ref<MobilePulseItem['id']>()
-const mobilePulseIconList = useTemplateRef<HTMLElement>('mobilePulseIconList')
 const pulseIconInfo = {
   tournament: { icon: 'i-lucide-calendar-days', label: 'Turnier' },
   training: { icon: 'i-lucide-clock-3', label: 'Training' },
@@ -270,7 +280,7 @@ async function selectPulseIcon(id: MobilePulseItem['id'], event: MouseEvent) {
   iconPulseId.value = id
   if (event.detail === 0) {
     await nextTick()
-    mobilePulseIconList.value?.querySelector('a')?.focus()
+    document.querySelector<HTMLAnchorElement>('#mobile-club-pulse-icons a')?.focus()
   }
 }
 
@@ -314,10 +324,11 @@ function formatContentDate(date?: string | Date) {
       class="relative overflow-hidden"
     >
       <template #headline>
-        <ul
+        <TransitionGroup
           v-if="showPulseIcons"
           id="mobile-club-pulse-icons"
-          ref="mobilePulseIconList"
+          tag="ul"
+          name="pulse-icon"
           aria-label="Club-Pulse"
           class="inline-flex min-h-11 max-w-full items-center gap-0.5"
         >
@@ -332,14 +343,15 @@ function formatContentDate(date?: string | Date) {
                 :to="item.to"
                 :prefetch="false"
                 :on-click="item.id === 'training' ? scrollToTraining : undefined"
-                :aria-label="[pulseIconInfo[item.id].label, item.label, item.score, item.away].filter(Boolean).join(' ')"
+                :aria-label="[item.label, item.score, item.away].filter(Boolean).join(' ')"
                 :icon="pulseIconInfo[item.id].icon"
                 color="primary"
                 variant="soft"
                 size="xs"
-                class="min-h-7 max-w-full rounded-full px-2.5 no-underline hover:no-underline"
+                class="min-h-7 max-w-full rounded-full px-2 no-underline hover:no-underline"
+                :ui="{ leadingIcon: 'size-4' }"
               >
-                <span class="min-w-0 truncate">{{ item.label }}</span>
+                <span class="min-w-0 truncate" :class="{ 'pulse-icon-reveal': iconPulseId }">{{ item.compactLabel ?? item.label }}</span>
                 <template v-if="item.score">
                   <span class="shrink-0 font-semibold tabular-nums">{{ item.score }}</span>
                   <span class="min-w-0 truncate">{{ item.away }}</span>
@@ -353,14 +365,15 @@ function formatContentDate(date?: string | Date) {
               :title="`${pulseIconInfo[item.id].label} anzeigen`"
               :icon="pulseIconInfo[item.id].icon"
               color="neutral"
-              variant="ghost"
+              variant="link"
               size="xs"
               square
               class="min-h-11 min-w-11 justify-center rounded-full"
+              :ui="{ leadingIcon: 'size-4' }"
               @click="selectPulseIcon(item.id, $event)"
             />
           </li>
-        </ul>
+        </TransitionGroup>
         <div
           v-else
           id="mobile-club-pulse"
@@ -416,7 +429,7 @@ function formatContentDate(date?: string | Date) {
                     @click="event => { if (item.id === 'training') scrollToTraining(event); close() }"
                   >
                     <span class="min-w-0 wrap-anywhere">
-                      <span class="sr-only">{{ item.id === 'training' ? 'Training: ' : 'Spielergebnis: ' }}</span>
+                      <span v-if="item.id === 'result'" class="sr-only">Spielergebnis: </span>
                       {{ item.label }}
                       <template v-if="item.score">
                         <span class="mx-0.5 font-semibold whitespace-nowrap tabular-nums">{{ item.score }}</span>
@@ -604,6 +617,21 @@ function formatContentDate(date?: string | Date) {
 </template>
 
 <style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .pulse-icon-move {
+    transition: transform 180ms ease-out;
+  }
+
+  .pulse-icon-reveal {
+    animation: pulse-icon-reveal 180ms ease-out;
+  }
+
+  @keyframes pulse-icon-reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
 .cta-section {
   background-color: var(--ui-bg-elevated);
 }
