@@ -17,13 +17,7 @@ const contentDateFormatter = new Intl.DateTimeFormat('de-DE', {
 const { data: page } = await useAsyncData('landing', () => queryCollection('landing').path('/').first())
 // Nuxt Content's inherited component schema is structurally compatible, but its
 // generated nested component props are deliberately broader than Nuxt UI's types.
-const heroProps = computed(() => {
-  const hero = page.value?.hero as PageSectionProps | undefined
-  return hero && {
-    ...hero,
-    links: hero.links?.map(link => link.to === '#training' ? { ...link, onClick: scrollToTraining } : link),
-  }
-})
+const heroProps = computed(() => page.value?.hero as PageSectionProps | undefined)
 const { data: currentContent } = await useAsyncData('landing-current-content', async () => {
   const [tournaments, articles] = await Promise.all([
     queryCollection('tournament')
@@ -280,25 +274,27 @@ async function selectPulseIcon(id: MobilePulseItem['id'], event: MouseEvent) {
   iconPulseId.value = id
   if (event.detail === 0) {
     await nextTick()
-    document.querySelector<HTMLAnchorElement>('#mobile-club-pulse-icons a')?.focus()
+    document.querySelector<HTMLElement>('#mobile-club-pulse-icons [data-active-pulse]')?.focus()
   }
 }
 
-function scrollToTraining(event: MouseEvent) {
-  // Keep the real fragment for open-in-new-tab, copying, and use without JavaScript.
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
-    return
-  }
+function scrollToTraining() {
   const section = document.getElementById('training')
   if (!section) {
     return
   }
-  event.preventDefault()
   section.focus({ preventScroll: true })
   section.scrollIntoView({
     block: 'start',
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
   })
+}
+
+function selectPulseDetail(item: MobilePulseItem, close: () => void) {
+  close()
+  if (item.id === 'training') {
+    scrollToTraining()
+  }
 }
 
 function formatContentDate(date?: string | Date) {
@@ -340,9 +336,9 @@ function formatContentDate(date?: string | Date) {
           >
             <div v-if="item.id === (iconPulseId ?? mobilePulseItem.id)" class="min-w-0">
               <UButton
-                :to="item.to"
+                :to="item.id === 'training' ? undefined : item.to"
                 :prefetch="false"
-                :on-click="item.id === 'training' ? scrollToTraining : undefined"
+                data-active-pulse
                 :aria-label="[item.label, item.score, item.away].filter(Boolean).join(' ')"
                 :icon="pulseIconInfo[item.id].icon"
                 color="primary"
@@ -350,6 +346,7 @@ function formatContentDate(date?: string | Date) {
                 size="xs"
                 class="min-h-7 max-w-full rounded-full px-2 no-underline hover:no-underline"
                 :ui="{ leadingIcon: 'size-4' }"
+                @click="item.id === 'training' && scrollToTraining()"
               >
                 <span class="min-w-0 truncate" :class="{ 'pulse-icon-reveal': iconPulseId }">{{ item.compactLabel ?? item.label }}</span>
                 <template v-if="item.score">
@@ -383,14 +380,14 @@ function formatContentDate(date?: string | Date) {
           class="inline-flex min-h-11 max-w-full items-center gap-1"
         >
           <UButton
-            :to="mobilePulseItem.to"
+            :to="mobilePulseItem.id === 'training' ? undefined : mobilePulseItem.to"
             :prefetch="false"
-            :on-click="mobilePulseItem.id === 'training' ? scrollToTraining : undefined"
             color="primary"
             variant="soft"
             size="xs"
             trailing-icon="i-lucide-arrow-right"
             class="min-h-7 min-w-0 rounded-full px-2.5 no-underline hover:no-underline"
+            @click="mobilePulseItem.id === 'training' && scrollToTraining()"
           >
             <span class="min-w-0 truncate">{{ mobilePulseItem.label }}</span>
           </UButton>
@@ -418,7 +415,7 @@ function formatContentDate(date?: string | Date) {
               <ul class="grid sm:grid-flow-col sm:auto-cols-auto sm:gap-1">
                 <li v-for="item in mobilePulseDetails" :key="item.id" class="min-w-0">
                   <UButton
-                    :to="item.to"
+                    :to="item.id === 'training' ? undefined : item.to"
                     :prefetch="false"
                     :icon="item.id === 'training' ? 'i-lucide-clock-3' : 'i-lucide-chart-no-axes-column'"
                     color="neutral"
@@ -426,7 +423,7 @@ function formatContentDate(date?: string | Date) {
                     size="xs"
                     class="min-h-11 w-full justify-start gap-2 text-start no-underline hover:no-underline"
                     :ui="{ leadingIcon: 'text-primary' }"
-                    @click="event => { if (item.id === 'training') scrollToTraining(event); close() }"
+                    @click="selectPulseDetail(item, close)"
                   >
                     <span class="min-w-0 wrap-anywhere">
                       <span v-if="item.id === 'result'" class="sr-only">Spielergebnis: </span>
@@ -448,6 +445,17 @@ function formatContentDate(date?: string | Date) {
       </template>
       <template #description>
         <span v-html="page.hero?.description" />
+      </template>
+
+      <template #links>
+        <UButton
+          v-for="(link, index) in heroProps?.links"
+          :key="index"
+          size="lg"
+          v-bind="link"
+          :to="link.to === '#training' ? undefined : link.to"
+          @click="link.to === '#training' && scrollToTraining()"
+        />
       </template>
 
       <ClubPulse
