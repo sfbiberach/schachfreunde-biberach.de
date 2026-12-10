@@ -109,6 +109,7 @@ const recentArticles = computed(() => {
 })
 
 const mobileRecentMatch = computed(() => pulse.value?.recentMatches[0])
+const mobileRecentScore = computed(() => splitLeagueScore(mobileRecentMatch.value?.match.result))
 const pulseRefreshStarted = ref(false)
 const pulseRefreshing = computed(() => !pulseRefreshStarted.value || pulseStatus.value === 'pending')
 const pulseConfirmedEmpty = computed(() => pulseStatus.value === 'success'
@@ -173,6 +174,12 @@ const mobileDateFormatter = new Intl.DateTimeFormat('de-DE', {
   month: 'long',
   timeZone: 'UTC',
 })
+const mobileTrainingDateFormatter = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
 const upcomingTournamentDate = computed(() => {
   const tournament = tournamentHighlight.value
   if (!tournament) {
@@ -224,41 +231,43 @@ function formatContentDate(date?: string | Date) {
           </ULink>
 
           <div
-            class="grid grid-cols-2 divide-x divide-default text-xs"
-            :class="tournamentHighlight && 'border-t border-default pt-3'"
+            class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 text-xs"
+            :class="tournamentHighlight && 'mt-2'"
           >
             <ULink
               to="#training"
-              class="group block min-h-16 min-w-0 rounded-sm pe-2 text-muted focus-visible:outline-2 focus-visible:outline-primary"
+              class="group block min-h-18 min-w-0 rounded-sm text-muted focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span class="flex items-center gap-1.5 font-semibold text-highlighted">
                 <UIcon name="i-lucide-clock-3" class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                <span class="group-hover:underline">Freitagstraining</span>
+                <span class="group-hover:underline">Training &amp; Termine</span>
               </span>
-              <span v-if="nextTraining" class="mt-1 block leading-5">
-                <span class="block">Jugend {{ nextTraining.youthTime }}</span>
-                <span class="block">Erwachsene {{ nextTraining.adultTime }}</span>
-              </span>
+              <time v-if="nextTraining" :datetime="nextTraining.date" class="mt-1 block leading-4 text-default">
+                {{ mobileTrainingDateFormatter.format(new Date(`${nextTraining.date}T12:00:00Z`)) }}
+              </time>
               <span v-else class="mt-1 block leading-5">Trainingszeiten</span>
             </ULink>
             <ULink
               :to="mobileRecentMatch?.team.path || '/mannschaften'"
               :prefetch="false"
-              class="group block min-h-16 min-w-0 rounded-sm ps-3 text-muted focus-visible:outline-2 focus-visible:outline-primary"
+              class="group block min-h-18 min-w-0 rounded-sm text-muted focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span class="flex items-center gap-1.5 font-semibold text-highlighted">
                 <UIcon name="i-lucide-chart-no-axes-column" class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                 <span class="group-hover:underline">Letztes Ergebnis</span>
               </span>
-              <span class="mt-1 block leading-5">
-                <template v-if="mobileRecentMatch">
-                  <span class="block truncate">{{ mobileRecentMatch.team.title }}</span>
-                  <span v-if="mobileRecentMatch.match.result" class="block font-semibold text-highlighted tabular-nums">
-                    {{ mobileRecentMatch.match.result }}
+              <span v-if="mobileRecentMatch" class="mt-1 block space-y-0.5 leading-4">
+                <span v-for="side in (['home', 'away'] as const)" :key="side" class="flex items-start justify-between gap-1.5">
+                  <span class="min-w-0 wrap-anywhere">{{ mobileRecentMatch.match[side] }}</span>
+                  <span v-if="mobileRecentScore" class="shrink-0 font-semibold text-highlighted tabular-nums">
+                    {{ mobileRecentScore[side] }}
                   </span>
-                </template>
-                <span v-else class="block">Mannschaften ansehen</span>
+                </span>
+                <span v-if="!mobileRecentScore && mobileRecentMatch.match.result" class="block font-semibold text-highlighted">
+                  {{ mobileRecentMatch.match.result }}
+                </span>
               </span>
+              <span v-else class="mt-1 block leading-4">Mannschaften ansehen</span>
             </ULink>
           </div>
         </section>
