@@ -108,6 +108,7 @@ const recentArticles = computed(() => {
 
 const pulseRefreshStarted = ref(false)
 const pulseRefreshing = computed(() => !pulseRefreshStarted.value || pulseStatus.value === 'pending')
+const pageScope = getCurrentScope()
 function refreshTrainingClock() {
   landingNow.value = Date.now()
 }
