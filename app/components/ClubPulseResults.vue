@@ -28,7 +28,15 @@ function matchLabel({ match }: ClubPulseTeamMatch) {
 </script>
 
 <template>
-  <section v-if="matches.length" :id="`${layout}-match-results`" aria-label="Spielergebnisse">
+  <section
+    v-if="matches.length"
+    :id="`${layout}-match-results`"
+    :aria-label="layout === 'desktop' ? 'Spielergebnisse' : undefined"
+    :aria-labelledby="layout === 'mobile' ? 'mobile-match-results-title' : undefined"
+  >
+    <h2 v-if="layout === 'mobile'" id="mobile-match-results-title" class="type-section mb-4 text-2xl font-semibold text-highlighted">
+      Ligaergebnisse
+    </h2>
     <ul
       class="type-functional grid"
       :class="layout === 'mobile'

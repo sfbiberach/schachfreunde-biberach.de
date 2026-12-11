@@ -253,12 +253,12 @@ function formatContentDate(date?: string | Date) {
       />
       <Chessboard class="-z-10" />
       <template #bottom>
-        <UContainer id="vereinsleben" as="section" aria-label="Aktuelle Beiträge" class="pb-14 sm:pb-16 lg:pb-18">
+        <UContainer id="vereinsleben" class="pb-14 sm:pb-16 lg:pb-18">
           <ClubPulseResults
             layout="mobile"
             :window="pulse?.resultWindow"
             :partial="!!pulse && pulse.availableTeams < pulse.configuredTeams"
-            class="mb-9 lg:hidden"
+            class="mb-8 lg:hidden"
           />
           <div v-if="activeHighlights.length" class="mb-8">
             <h2 class="type-section mb-3 text-xl font-semibold text-highlighted">
