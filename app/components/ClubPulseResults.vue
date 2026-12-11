@@ -7,23 +7,11 @@ const props = defineProps<{
   partial?: boolean
 }>()
 
-const formatter = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-})
-const matches = computed(() => props.window?.matches ?? [])
-const resultDays = computed(() => {
-  const days = new Map<string, ClubPulseTeamMatch[]>()
-  for (const entry of matches.value) {
-    const date = entry.match.date
-    if (!days.has(date)) {
-      days.set(date, [])
-    }
-    days.get(date)?.push(entry)
-  }
-  return [...days].sort(([left], [right]) => left.localeCompare(right))
-})
+const matches = computed(() => (props.window?.matches ?? []).map((entry) => {
+  const score = matchScore(entry.match.result)
+  const sides = score?.split(/\s*:\s*/u)
+  return { ...entry, score, sides: sides?.length === 2 ? sides : undefined }
+}))
 
 function displayTeam(name: string) {
   const label = props.layout === 'mobile' ? name.replace(/^SF HN-Biberach(?=\s|$)/u, 'Biberach') : name
@@ -42,9 +30,10 @@ function matchLabel({ match }: ClubPulseTeamMatch) {
 <template>
   <section v-if="matches.length" :id="`${layout}-match-results`" aria-label="Spielergebnisse">
     <ul
-      v-if="layout === 'desktop'"
-      class="type-functional grid gap-3"
-      :class="{ '@[24rem]/club-pulse:grid-cols-2': matches.length > 1 }"
+      class="type-functional grid"
+      :class="layout === 'mobile'
+        ? ['gap-2 sm:gap-3', { 'grid-cols-2': matches.length > 1 }]
+        : ['gap-3', { '@[24rem]/club-pulse:grid-cols-2': matches.length > 1 }]"
     >
       <li v-for="entry in matches" :key="`${entry.team.season}/${entry.match.id}`" class="min-w-0">
         <UPageCard
@@ -52,9 +41,9 @@ function matchLabel({ match }: ClubPulseTeamMatch) {
           :aria-label="matchLabel(entry)"
           variant="subtle"
           class="h-full"
-          :ui="{ container: 'block p-3 sm:p-4' }"
+          :ui="{ container: layout === 'mobile' ? 'block p-2.5 sm:p-3' : 'block p-3 sm:p-4' }"
         >
-          <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-sm leading-5">
+          <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center" :class="layout === 'mobile' ? 'gap-2 text-xs leading-4 sm:text-sm sm:leading-5' : 'gap-3 text-sm leading-5'">
             <div class="min-w-0 wrap-anywhere">
               <p :class="entry.match.home === entry.team.name ? 'font-semibold text-highlighted' : 'text-toned'">
                 {{ displayTeam(entry.match.home) }}
@@ -63,40 +52,20 @@ function matchLabel({ match }: ClubPulseTeamMatch) {
                 {{ displayTeam(entry.match.away) }}
               </p>
             </div>
-            <span class="font-semibold whitespace-nowrap text-highlighted tabular-nums" data-match-score>
-              {{ matchScore(entry.match.result) }}
+            <span class="inline-flex whitespace-nowrap text-toned tabular-nums" data-match-score>
+              <template v-if="entry.sides">
+                <span :class="{ 'font-bold text-highlighted': entry.match.home === entry.team.name }">{{ entry.sides[0] }}</span>
+                <span>:</span>
+                <span :class="{ 'font-bold text-highlighted': entry.match.away === entry.team.name }">{{ entry.sides[1] }}</span>
+              </template>
+              <template v-else>
+                {{ entry.score }}
+              </template>
             </span>
           </div>
         </UPageCard>
       </li>
     </ul>
-    <div v-else class="type-functional grid gap-3" :class="{ 'sm:grid-cols-2 sm:gap-x-6': resultDays.length > 1 }">
-      <div v-for="[date, entries] in resultDays" :key="date" class="min-w-0">
-        <h2 class="mb-1 text-sm font-semibold text-highlighted">
-          <time :datetime="date">{{ formatter.format(new Date(`${date}T12:00:00Z`)) }}</time>
-        </h2>
-        <ul class="divide-y divide-default/70">
-          <li v-for="entry in entries" :key="`${entry.team.season}/${entry.match.id}`" class="min-w-0">
-            <ULink
-              :to="entry.team.path"
-              :prefetch="false"
-              :aria-label="matchLabel(entry)"
-              class="flex w-full min-w-0 items-center gap-1.5 rounded-sm px-1 py-1.5 text-xs leading-5 no-underline hover:bg-elevated/50 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-            >
-              <span class="min-w-0 wrap-anywhere" :class="entry.match.home === entry.team.name ? 'font-semibold text-highlighted' : 'text-toned'">
-                {{ displayTeam(entry.match.home) }}
-              </span>
-              <span class="shrink-0 font-semibold whitespace-nowrap text-highlighted tabular-nums" data-match-score>
-                {{ matchScore(entry.match.result) }}
-              </span>
-              <span class="min-w-0 wrap-anywhere" :class="entry.match.away === entry.team.name ? 'font-semibold text-highlighted' : 'text-toned'">
-                {{ displayTeam(entry.match.away) }}
-              </span>
-            </ULink>
-          </li>
-        </ul>
-      </div>
-    </div>
     <p v-if="partial" class="mt-2 text-xs text-muted">
       Nicht alle Mannschaftsdaten sind derzeit verfügbar.
     </p>
