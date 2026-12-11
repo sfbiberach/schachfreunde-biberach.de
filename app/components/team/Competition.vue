@@ -204,7 +204,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
                     <span class="md:hidden">{{ formatCompactDate(row.original.date) }}</span>
                     <span class="hidden md:inline">{{ formatLeagueDate(row.original.date) }}</span>
                   </time>
-                  <span v-if="row.original.time" class="text-xs whitespace-nowrap text-muted tabular-nums">{{ row.original.time }}<span class="hidden md:inline"> Uhr</span></span>
+                  <span v-if="row.original.time && row.original.time !== '00:00'" class="text-xs whitespace-nowrap text-muted tabular-nums">{{ row.original.time }}<span class="hidden md:inline"> Uhr</span></span>
                   <span v-if="row.original.round" class="text-xs md:hidden">Rd. {{ row.original.round }}</span>
                 </div>
               </template>

@@ -74,7 +74,9 @@ function parseMatches($: Document, sourceUrl: string): LeagueMatch[] {
       return
     }
 
-    const time = normalizeText(cells.eq(2).text()).match(/^\d{2}:\d{2}/)?.[0]
+    const listedTime = normalizeText(cells.eq(2).text()).match(/^\d{2}:\d{2}/)?.[0]
+    // Imported nuLiga seasons use midnight as a placeholder for unknown kickoff times.
+    const time = listedTime === '00:00' ? undefined : listedTime
     const round = normalizeText(cells.eq(4).text()) || undefined
     const result = normalizeText(cells.eq(8).text()) || undefined
     const reportHref = cells.eq(8).find('a[title="Spielbericht"]').attr('href')
