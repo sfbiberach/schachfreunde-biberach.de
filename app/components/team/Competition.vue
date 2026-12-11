@@ -265,7 +265,10 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
                   >
                     {{ matchOutcomes.get(row.original.id) }}
                   </UBadge>
-                  <span v-else-if="!row.original.result" class="text-xs text-muted md:col-span-2 md:text-sm">Ausstehend</span>
+                  <span v-else-if="!row.original.result" class="text-sm text-muted md:col-span-2">
+                    <span aria-hidden="true">–</span>
+                    <span class="sr-only">Ausstehend</span>
+                  </span>
                 </div>
               </template>
             </UTable>
