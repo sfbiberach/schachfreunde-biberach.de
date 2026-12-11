@@ -9,13 +9,22 @@ const props = defineProps<{
 
 const route = useRoute()
 const today = getBerlinDateKey()
-const upcomingMatches = computed(() => props.team.matches
-  .filter(match => match.status === 'scheduled')
-  .toSorted((left, right) => left.date.localeCompare(right.date)))
-const completedMatches = computed(() => props.team.matches
-  .filter(match => match.status === 'finished')
-  .toSorted((left, right) => right.date.localeCompare(left.date)))
-const nextMatch = computed(() => upcomingMatches.value.find(match => match.date >= today))
+const matches = computed(() => props.team.matches.toSorted((left, right) =>
+  left.date.localeCompare(right.date)
+  || (left.time ?? '24:00').localeCompare(right.time ?? '24:00')
+  || (left.round ?? '').localeCompare(right.round ?? '', 'de', { numeric: true })
+  || left.id.localeCompare(right.id),
+))
+const nextMatchId = computed(() => matches.value.find(match => match.status === 'scheduled' && !match.result && match.date >= today)?.id)
+const compactDateFormatter = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: 'Europe/Berlin',
+})
+
+function formatCompactDate(date: string) {
+  return compactDateFormatter.format(new Date(`${date}T12:00:00Z`))
+}
 const starters = computed(() => props.team.players.filter(player => player.role === 'starter'))
 const reserves = computed(() => props.team.players.filter(player => player.role === 'reserve'))
 
@@ -51,8 +60,8 @@ const activeTab = computed<string | number>({
 const matchColumns: TableColumn<LeagueMatch>[] = [
   {
     accessorKey: 'date',
-    header: 'Datum',
-    meta: { class: { th: 'w-36', td: 'align-top' } },
+    header: 'Termin',
+    meta: { class: { th: 'w-17 sm:w-37' } },
   },
   { id: 'pairing', header: 'Begegnung' },
   {
@@ -63,14 +72,13 @@ const matchColumns: TableColumn<LeagueMatch>[] = [
   {
     accessorKey: 'result',
     header: 'Ergebnis',
-    meta: { class: { th: 'text-right w-28', td: 'text-right align-top' } },
-  },
-  {
-    id: 'actions',
-    header: '',
-    meta: { class: { th: 'hidden sm:table-cell w-12', td: 'hidden sm:table-cell text-right' } },
+    meta: { class: { th: 'w-22 text-right sm:w-30', td: 'text-right' } },
   },
 ]
+
+function formatMatchScore(result: string) {
+  return result.replace(/([,.]0)(?=\s*:|\s*$)/gu, '')
+}
 
 const playerColumns: TableColumn<LeaguePlayer>[] = [
   { accessorKey: 'board', header: 'Brett', meta: { class: { th: 'w-20', td: 'font-medium' } } },
@@ -87,20 +95,6 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
     meta: { class: { th: 'hidden md:table-cell text-right w-32', td: 'hidden md:table-cell text-right' } },
   },
 ]
-
-function outcome(match: LeagueMatch) {
-  const value = getMatchOutcome(match, props.team.team.name)
-  if (value === 'win') {
-    return { label: 'Sieg', color: 'success' as const }
-  }
-  if (value === 'loss') {
-    return { label: 'Niederlage', color: 'error' as const }
-  }
-  if (value === 'draw') {
-    return { label: 'Remis', color: 'neutral' as const }
-  }
-  return null
-}
 </script>
 
 <template>
@@ -178,175 +172,77 @@ function outcome(match: LeagueMatch) {
       }"
     >
       <template #matches>
-        <div class="space-y-10">
-          <section v-if="nextMatch" aria-labelledby="next-match-heading">
-            <h2 id="next-match-heading" class="mb-4 text-2xl font-bold text-highlighted">
-              Nächstes Spiel
+        <section aria-labelledby="matches-heading">
+          <div class="mb-6">
+            <h2 id="matches-heading" class="text-2xl font-bold text-highlighted">
+              Spielplan
             </h2>
-            <UCard variant="subtle">
-              <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div class="space-y-2">
-                  <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
-                    <UIcon name="i-ph-calendar-duotone" class="size-5" />
-                    <span>{{ formatLeagueDate(nextMatch.date) }}<template v-if="nextMatch.time">, {{ nextMatch.time }} Uhr</template></span>
-                    <UBadge v-if="nextMatch.round" color="neutral" variant="subtle" :label="`${nextMatch.round}. Runde`" />
-                  </div>
-                  <p class="text-lg font-semibold text-highlighted">
-                    {{ nextMatch.home }} <span class="font-normal text-muted">–</span> {{ nextMatch.away }}
-                  </p>
+            <p class="mt-1 text-sm text-muted">
+              Saison {{ team.season }}
+            </p>
+          </div>
+
+          <UCard v-if="matches.length" variant="subtle" :ui="{ body: 'p-0 sm:p-0' }">
+            <UTable
+              :data="matches"
+              :columns="matchColumns"
+              :get-row-id="match => match.id"
+              :meta="{ class: { tr: row => row.original.id === nextMatchId ? 'bg-primary/8' : undefined } }"
+              :ui="{
+                base: 'w-full table-fixed',
+                th: 'px-2 py-3 text-xs sm:px-4 sm:text-sm',
+                td: 'px-2 py-3 align-top whitespace-normal sm:px-4',
+              }"
+              :caption="`Spielplan der Saison ${team.season}`"
+            >
+              <template #date-cell="{ row }">
+                <div class="space-y-0.5">
+                  <time :datetime="row.original.date" class="block whitespace-nowrap font-medium text-highlighted">
+                    <span class="sm:hidden">{{ formatCompactDate(row.original.date) }}</span>
+                    <span class="hidden sm:inline">{{ formatLeagueDate(row.original.date) }}</span>
+                  </time>
+                  <span v-if="row.original.time" class="block text-xs whitespace-nowrap">{{ row.original.time }}<span class="hidden sm:inline"> Uhr</span></span>
+                  <span v-if="row.original.round" class="block text-xs lg:hidden">Rd. {{ row.original.round }}</span>
                 </div>
-                <UBadge
-                  color="primary"
-                  variant="subtle"
-                  class="max-sm:self-start"
-                  :label="nextMatch.home === team.team.name ? 'Heimspiel' : 'Auswärtsspiel'"
-                />
-              </div>
-            </UCard>
-          </section>
+              </template>
 
-          <section aria-labelledby="matches-heading">
-            <div class="mb-6">
-              <h2 id="matches-heading" class="text-2xl font-bold text-highlighted">
-                Spielplan und Ergebnisse
-              </h2>
-              <p class="mt-1 text-sm text-muted">
-                Alle Begegnungen der Saison {{ team.season }}.
-              </p>
-            </div>
+              <template #pairing-cell="{ row }">
+                <span v-if="row.original.id === nextMatchId" class="sr-only">Nächstes Spiel: </span>
+                <span class="block wrap-break-word sm:inline" :class="row.original.home === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.home }}</span>
+                <span class="mx-1 hidden text-muted sm:inline">–</span>
+                <span class="block wrap-break-word sm:inline" :class="row.original.away === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.away }}</span>
+              </template>
 
-            <div v-if="upcomingMatches.length" class="space-y-3">
-              <h3 class="text-lg font-semibold text-highlighted">
-                Kommende Spiele
-              </h3>
-              <ul class="divide-y divide-default overflow-hidden rounded-lg border border-default md:hidden">
-                <li v-for="match in upcomingMatches" :key="match.id" class="space-y-2 p-4">
-                  <div class="flex items-center justify-between gap-3 text-sm text-muted">
-                    <span>{{ formatLeagueDate(match.date) }}<template v-if="match.time">, {{ match.time }} Uhr</template></span>
-                    <UBadge v-if="match.round" color="neutral" variant="subtle" size="sm" :label="`${match.round}. Runde`" />
-                  </div>
-                  <p class="text-sm text-highlighted">
-                    <span :class="match.home === team.team.name ? 'font-semibold' : ''">{{ match.home }}</span>
-                    <span class="mx-1 text-muted">–</span>
-                    <span :class="match.away === team.team.name ? 'font-semibold' : ''">{{ match.away }}</span>
-                  </p>
-                </li>
-              </ul>
-              <UCard class="hidden md:block" variant="subtle" :ui="{ body: 'p-0 sm:p-0' }">
-                <UTable :data="upcomingMatches" :columns="matchColumns">
-                  <template #date-cell="{ row }">
-                    <div class="whitespace-nowrap">
-                      <div>{{ formatLeagueDate(row.original.date) }}</div>
-                      <div v-if="row.original.time" class="text-xs text-muted">
-                        {{ row.original.time }} Uhr
-                      </div>
-                    </div>
-                  </template>
-                  <template #pairing-cell="{ row }">
-                    <span :class="row.original.home === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.home }}</span>
-                    <span class="mx-1 text-muted">–</span>
-                    <span :class="row.original.away === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.away }}</span>
-                  </template>
-                  <template #result-cell>
-                    <span class="text-muted">offen</span>
-                  </template>
-                </UTable>
-              </UCard>
-            </div>
+              <template #round-cell="{ row }">
+                {{ row.original.round || '–' }}
+              </template>
 
-            <div v-if="completedMatches.length" :class="upcomingMatches.length ? 'mt-8' : ''" class="space-y-3">
-              <h3 class="text-lg font-semibold text-highlighted">
-                Ergebnisse
-              </h3>
-              <ul class="divide-y divide-default overflow-hidden rounded-lg border border-default md:hidden">
-                <li v-for="match in completedMatches" :key="match.id" class="space-y-2 p-4">
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="text-sm text-muted">
-                      <div>{{ formatLeagueDate(match.date) }}</div>
-                      <div v-if="match.time" class="text-xs">
-                        {{ match.time }} Uhr
-                      </div>
-                    </div>
-                    <div class="flex flex-col items-end gap-1">
-                      <span class="font-semibold text-highlighted">{{ match.result }}</span>
-                      <UBadge
-                        v-if="outcome(match)"
-                        size="sm"
-                        variant="subtle"
-                        :color="outcome(match)?.color"
-                        :label="outcome(match)?.label"
-                      />
-                    </div>
-                  </div>
-                  <div class="flex items-end justify-between gap-3">
-                    <p class="text-sm text-highlighted">
-                      <span :class="match.home === team.team.name ? 'font-semibold' : ''">{{ match.home }}</span>
-                      <span class="mx-1 text-muted">–</span>
-                      <span :class="match.away === team.team.name ? 'font-semibold' : ''">{{ match.away }}</span>
-                    </p>
-                    <UButton
-                      v-if="match.reportUrl"
-                      :to="match.reportUrl"
-                      target="_blank"
-                      color="neutral"
-                      variant="ghost"
-                      size="sm"
-                      icon="i-lucide-external-link"
-                      aria-label="Spielbericht bei nuLiga öffnen"
-                    />
-                  </div>
-                </li>
-              </ul>
-              <UCard class="hidden md:block" variant="subtle" :ui="{ body: 'p-0 sm:p-0' }">
-                <UTable :data="completedMatches" :columns="matchColumns">
-                  <template #date-cell="{ row }">
-                    <div class="whitespace-nowrap">
-                      <div>{{ formatLeagueDate(row.original.date) }}</div>
-                      <div v-if="row.original.time" class="text-xs text-muted">
-                        {{ row.original.time }} Uhr
-                      </div>
-                    </div>
-                  </template>
-                  <template #pairing-cell="{ row }">
-                    <span :class="row.original.home === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.home }}</span>
-                    <span class="mx-1 text-muted">–</span>
-                    <span :class="row.original.away === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.away }}</span>
-                  </template>
-                  <template #result-cell="{ row }">
-                    <div class="flex flex-col items-end gap-1">
-                      <span class="font-semibold text-highlighted">{{ row.original.result }}</span>
-                      <UBadge
-                        v-if="outcome(row.original)"
-                        size="sm"
-                        variant="subtle"
-                        :color="outcome(row.original)?.color"
-                        :label="outcome(row.original)?.label"
-                      />
-                    </div>
-                  </template>
-                  <template #actions-cell="{ row }">
-                    <UButton
-                      v-if="row.original.reportUrl"
-                      :to="row.original.reportUrl"
-                      target="_blank"
-                      color="neutral"
-                      variant="ghost"
-                      icon="i-lucide-external-link"
-                      aria-label="Spielbericht bei nuLiga öffnen"
-                    />
-                  </template>
-                </UTable>
-              </UCard>
-            </div>
+              <template #result-cell="{ row }">
+                <ULink
+                  v-if="row.original.result && row.original.reportUrl"
+                  :to="row.original.reportUrl"
+                  target="_blank"
+                  class="inline-flex items-center gap-1 rounded-xs font-semibold whitespace-nowrap text-highlighted tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  :aria-label="`Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${formatMatchScore(row.original.result)}`"
+                >
+                  {{ formatMatchScore(row.original.result) }}
+                  <UIcon name="i-lucide-external-link" class="size-3 shrink-0 text-muted" aria-hidden="true" />
+                </ULink>
+                <span v-else-if="row.original.result" class="font-semibold whitespace-nowrap text-highlighted tabular-nums">
+                  {{ formatMatchScore(row.original.result) }}
+                </span>
+                <span v-else class="text-xs text-muted sm:text-sm">Ausstehend</span>
+              </template>
+            </UTable>
+          </UCard>
 
-            <UEmpty
-              v-if="!upcomingMatches.length && !completedMatches.length"
-              icon="i-ph-calendar-blank-duotone"
-              title="Keine Spiele verfügbar"
-              description="Für diese Mannschaft sind derzeit keine Spieltermine hinterlegt."
-            />
-          </section>
-        </div>
+          <UEmpty
+            v-else
+            icon="i-ph-calendar-blank-duotone"
+            title="Keine Spiele verfügbar"
+            description="Für diese Mannschaft sind derzeit keine Spieltermine hinterlegt."
+          />
+        </section>
       </template>
 
       <template #lineup>
