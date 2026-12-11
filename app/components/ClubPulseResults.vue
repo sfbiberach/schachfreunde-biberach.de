@@ -74,9 +74,9 @@ function matchScore(result?: string) {
                 <span class="min-w-0 wrap-anywhere" :class="match.home === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
                   {{ displayTeam(match.home) }}
                 </span>
-                <UBadge color="neutral" variant="subtle" size="sm" class="shrink-0 font-semibold whitespace-nowrap tabular-nums">
+                <span class="shrink-0 font-semibold whitespace-nowrap text-highlighted tabular-nums" data-match-score>
                   {{ matchScore(match.result) }}
-                </UBadge>
+                </span>
                 <span class="min-w-0 wrap-anywhere" :class="match.away === team.name ? 'font-semibold text-highlighted' : 'text-toned'">
                   {{ displayTeam(match.away) }}
                 </span>
