@@ -136,13 +136,12 @@ function formatFixture(match: ClubPulseTeamMatch) {
       </span>
     </UPageCard>
 
-    <UPageCard v-if="pulse?.resultWindow?.matches.length" variant="subtle" :ui="cardUi" class="mt-4">
-      <ClubPulseResults
-        layout="desktop"
-        :window="pulse.resultWindow"
-        :partial="pulse.availableTeams < pulse.configuredTeams"
-      />
-    </UPageCard>
+    <ClubPulseResults
+      layout="desktop"
+      :window="pulse?.resultWindow"
+      :partial="!!pulse && pulse.availableTeams < pulse.configuredTeams"
+      class="mt-4"
+    />
   </section>
 </template>
 
