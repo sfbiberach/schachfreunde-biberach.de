@@ -30,13 +30,13 @@ const {
   lazy: true,
   getCachedData: (_key, _app, { cause }) => {
     const entry = recentTeam.value
-    if (cause === 'initial' && entry && entry.expires > Date.now() && !isLeagueSnapshotStale(entry.snapshot.fetchedAt)) {
+    if (cause === 'initial' && entry && entry.expires > Date.now() && !isLeagueSnapshotStale(entry.snapshot)) {
       return entry.snapshot
     }
   },
   onResponse({ response }) {
     const snapshot: LeagueTeamSnapshot | undefined = response._data
-    if (response.ok && snapshot && !isLeagueSnapshotStale(snapshot.fetchedAt) && (snapshot.players.length || snapshot.matches.length)) {
+    if (response.ok && snapshot && !isLeagueSnapshotStale(snapshot) && (snapshot.players.length || snapshot.matches.length)) {
       recentTeam.value = { snapshot, expires: Date.now() + 30_000 }
     }
   },
@@ -107,7 +107,7 @@ onMounted(() => {
       refreshController?.abort()
       refreshController = undefined
 
-      if (!fetchedAt || !isLeagueSnapshotStale(fetchedAt)) {
+      if (!fetchedAt || !league.value || !isLeagueSnapshotStale(league.value)) {
         leagueRefreshing.value = false
         return
       }

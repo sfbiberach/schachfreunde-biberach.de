@@ -1,7 +1,8 @@
 import type { RequestEvent } from 'nuxt/server'
 import type { LeagueSource } from '../../../shared/types/league'
-import { LEAGUE_CACHE_MAX_AGE_SECONDS } from '../../../shared/constants/league'
+import type { LeagueCacheEntry } from './teamCache'
 import { leagueSourceSchema, leagueTeamSnapshotSchema } from './schemas'
+import { createLeagueTeamCache } from './teamCache'
 
 const USER_AGENT = 'schachfreunde-biberach.de/1.0 (+https://schachfreunde-biberach.de/impressum)'
 const MAX_HTML_BYTES = 1_000_000
@@ -51,12 +52,19 @@ function sourceCacheKey(source: LeagueSource) {
   return Math.abs(hash >>> 0).toString(36)
 }
 
-export const getCachedLeagueTeam = defineCachedFunction(
-  async (_event: RequestEvent, source: LeagueSource) => fetchNuLigaTeam(source),
-  {
-    name: 'nuliga-team',
-    maxAge: LEAGUE_CACHE_MAX_AGE_SECONDS,
-    swr: true,
-    getKey: (_event: RequestEvent, source: LeagueSource) => sourceCacheKey(source),
-  },
-)
+const readTeam = createLeagueTeamCache()
+
+export function getCachedLeagueTeam(event: RequestEvent, source: LeagueSource) {
+  const cache = useStorage('cache')
+  // Reuse Nitro's previous key and value envelope, so existing snapshots remain available.
+  const key = `nitro/functions:nuliga-team:${sourceCacheKey(source)}.json`
+  return readTeam(key, {
+    read: key => cache.getItem<LeagueCacheEntry>(key),
+    write: (key, entry) => cache.setItem(key, entry),
+    defer: (promise) => {
+      if ('waitUntil' in event && typeof event.waitUntil === 'function') {
+        event.waitUntil(promise)
+      }
+    },
+  }, () => fetchNuLigaTeam(source))
+}

@@ -108,13 +108,19 @@ vi.mock('@nuxt/content/server', () => ({ queryCollection }))
 vi.mock('#team-league-sources', () => ({ useBuildTeamRoster: false, default: {} }))
 
 describe('club pulse API availability', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 
   it.each([
     { available: 0, status: 503, cache: 'no-store' },
     { available: 1, status: 200, cache: 'no-store' },
-    { available: 2, status: 200, cache: 'public, max-age=300, stale-while-revalidate=21600' },
-  ])('returns $status with $available of 2 teams available', async ({ available, status, cache }) => {
+    { available: 2, status: 200, cache: 'public, max-age=300' },
+    { available: 2, status: 200, cache: 'no-store', matchday: true },
+  ])('returns $status with $available of 2 teams available', async ({ available, status, cache, matchday }) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-07-15T12:00:00Z'))
     const pages = [1, 2].map(number => ({
       path: `/mannschaften/mannschaft-${number}`,
       title: `${number}. Mannschaft`,
@@ -132,7 +138,16 @@ describe('club pulse API availability', () => {
       if (!pages.slice(0, available).some(page => page.league.teamName === source.teamName)) {
         throw new Error('Simulated upstream failure')
       }
-      return createSnapshot(source.teamName, [])
+      return createSnapshot(source.teamName, matchday
+        ? [{
+            id: 'm1',
+            date: '2026-07-15',
+            time: '10:00',
+            status: 'scheduled',
+            home: source.teamName,
+            away: 'Other',
+          }]
+        : [])
     })
 
     const { default: handler } = await import('../api/club-pulse.get')

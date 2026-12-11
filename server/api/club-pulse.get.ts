@@ -2,6 +2,7 @@ import type { LeagueSource } from '~~/shared/types/league'
 import type { ClubPulseTeamInput } from '../utils/clubPulse'
 import { queryCollection } from '@nuxt/content/server'
 import sources, { useBuildTeamRoster } from '#team-league-sources'
+import { hasOpenLeagueResultInRefreshWindow } from '../../shared/constants/league'
 import { buildClubPulseResponse } from '../utils/clubPulse'
 
 function getBerlinDateKey(date = new Date()) {
@@ -44,8 +45,9 @@ export default defineEventHandler(async (event) => {
   if (!teams.length) {
     setResponseStatus(event, 503)
   }
-  else if (teams.length === configuredPages.length) {
-    setResponseHeader(event, 'Cache-Control', 'public, max-age=300, stale-while-revalidate=21600')
+  else if (teams.length === configuredPages.length && !teams.some(({ snapshot }) => hasOpenLeagueResultInRefreshWindow(snapshot))) {
+    // The snapshots already have SWR; do not let an extra six-hour HTTP window hide a match-day refresh.
+    setResponseHeader(event, 'Cache-Control', 'public, max-age=300')
   }
 
   return buildClubPulseResponse({
