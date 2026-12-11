@@ -5,7 +5,7 @@ gallery:
   description: Die neuesten bebilderten Berichte aus Mannschaftskämpfen, Turnieren und unserer Jugendarbeit – ein Klick führt zum vollständigen Beitrag.
 hero:
   title: Herzlich willkommen
-  description: bei den Schachfreunden Heilbronn-Biberach. Wir sind ein junger, dynamischer Verein.
+  description: bei den Schachfreunden Heilbronn-Biberach. Wir sind ein junger, dynamischer Verein aus Baden-Württemberg.
   orientation: horizontal
   ui:
     container: py-16 sm:py-20 lg:py-24
