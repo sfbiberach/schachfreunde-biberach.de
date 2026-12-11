@@ -133,15 +133,9 @@ onScopeDispose(() => {
 const currentSeason = computed(() => displayedLeague.value?.season ?? page.value?.league?.season)
 const selectedSeason = computed(() => archiveSeason.value ?? currentSeason.value)
 const seasonDirectory = useState<string[]>(`league-seasons:${leagueEndpoint}`, () => [])
-const seasonDirectoryLoaded = useState<boolean>(`league-seasons-loaded:${leagueEndpoint}`, () => false)
+const seasonDirectoryExpires = useState<number>(`league-seasons-expires:${leagueEndpoint}`, () => 0)
 const directoryLoading = ref(false)
 const directoryError = ref(false)
-const DISCOVER_SEASON = 'discover'
-const discoverOpen = ref(false)
-const discoverLoading = ref(false)
-const discoverError = ref(false)
-const unverifiedSeasons = ref<string[]>([])
-const proposedSeason = ref<string>()
 const archiveLoading = ref(false)
 const archiveError = ref<'missing' | 'failed'>()
 const archiveData = shallowRef<LeagueTeamSnapshot>()
@@ -150,15 +144,14 @@ let selection: AbortController | undefined
 
 const seasonItems = computed(() => {
   const seasons = [...new Set([currentSeason.value, archiveData.value?.season, ...seasonDirectory.value].filter((value): value is string => !!value))]
-  const verified = seasons.sort().reverse().map(season => ({
+  return seasons.sort().reverse().map(season => ({
     value: season,
     label: season === currentSeason.value ? `${season} · Aktuell` : season,
   }))
-  return [...verified, { value: DISCOVER_SEASON, label: 'Weitere Spielzeiten prüfen …' }]
 })
 
-async function loadSeasonDirectory(open: boolean) {
-  if (!open || directoryLoading.value || seasonDirectoryLoaded.value) {
+async function loadSeasonDirectory() {
+  if (directoryLoading.value || seasonDirectoryExpires.value > Date.now()) {
     return
   }
   directoryLoading.value = true
@@ -166,7 +159,7 @@ async function loadSeasonDirectory(open: boolean) {
   try {
     const { seasons } = await $fetch('/api/league/seasons', { query: { team: leagueEndpoint.split('/').at(-1) } })
     seasonDirectory.value = seasons
-    seasonDirectoryLoaded.value = true
+    seasonDirectoryExpires.value = Date.now() + 30 * 60_000
   }
   catch {
     directoryError.value = true
@@ -176,40 +169,7 @@ async function loadSeasonDirectory(open: boolean) {
   }
 }
 
-async function discoverSeasons() {
-  discoverOpen.value = true
-  proposedSeason.value = undefined
-  unverifiedSeasons.value = []
-  discoverError.value = false
-  discoverLoading.value = true
-  try {
-    const { seasons, unverified } = await $fetch('/api/league/seasons', {
-      query: { team: leagueEndpoint.split('/').at(-1), discover: 'true' },
-    })
-    seasonDirectory.value = seasons
-    unverifiedSeasons.value = (unverified ?? []).filter(season => season !== currentSeason.value)
-  }
-  catch {
-    discoverError.value = true
-  }
-  finally {
-    discoverLoading.value = false
-  }
-}
-
-function confirmUnverifiedSeason() {
-  const season = proposedSeason.value
-  if (season) {
-    discoverOpen.value = false
-    chooseSeason(season)
-  }
-}
-
 function chooseSeason(season: string) {
-  if (season === DISCOVER_SEASON) {
-    void discoverSeasons()
-    return
-  }
   if (season === selectedSeason.value) {
     return
   }
@@ -261,6 +221,9 @@ onMounted(() => watch(archiveSeason, (season, previous) => {
   }
 }, { immediate: true }))
 onScopeDispose(() => selection?.abort())
+onMounted(() => {
+  void loadSeasonDirectory()
+})
 
 const copyBody = useTemplateRef<HTMLElement>('copyBody')
 </script>
@@ -285,46 +248,16 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           aria-labelledby="team-season-label"
           class="min-w-38"
           @update:model-value="chooseSeason"
-          @update:open="loadSeasonDirectory"
+          @update:open="open => open && loadSeasonDirectory()"
         >
           <template #empty>
             {{ directoryLoading ? 'Saisons werden geladen …' : 'Keine passende Saison' }}
           </template>
         </USelectMenu>
         <p v-if="directoryError" class="basis-full text-sm text-muted sm:text-right" role="status">
-          Saisonliste derzeit nicht verfügbar. Öffne die Auswahl erneut, um es noch einmal zu versuchen.
+          Saisonliste derzeit nicht verfügbar.
         </p>
       </div>
-      <UModal
-        v-model:open="discoverOpen"
-        title="Weitere Spielzeiten prüfen"
-        description="Für diese Spielzeiten ist noch kein Spielplan für diese Mannschaft bestätigt."
-      >
-        <template #body>
-          <p v-if="discoverLoading" class="text-sm text-muted" role="status">
-            nuLiga-Archiv wird geladen …
-          </p>
-          <p v-else-if="discoverError" class="text-sm text-muted" role="status">
-            Das nuLiga-Archiv ist gerade nicht erreichbar.
-          </p>
-          <p v-else-if="!unverifiedSeasons.length" class="text-sm text-muted" role="status">
-            Keine weiteren Spielzeiten zum Prüfen gefunden.
-          </p>
-          <USelectMenu
-            v-else
-            v-model="proposedSeason"
-            :items="unverifiedSeasons"
-            :search-input="unverifiedSeasons.length > 8 ? { placeholder: 'Saison suchen …', autofocus: false } : false"
-            placeholder="Saison wählen"
-            aria-label="Zu prüfende Saison"
-            class="w-full"
-          />
-        </template>
-        <template #footer>
-          <UButton label="Schließen" color="neutral" variant="ghost" @click="discoverOpen = false" />
-          <UButton v-if="unverifiedSeasons.length" label="Saison prüfen" :disabled="!proposedSeason" @click="confirmUnverifiedSeason" />
-        </template>
-      </UModal>
       <TeamCompetition v-if="selectedLeague" :team="selectedLeague" :refreshing="!archiveSeason && leagueRefreshing" />
       <UAlert
         v-else-if="archiveError"

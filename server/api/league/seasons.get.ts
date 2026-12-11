@@ -1,20 +1,23 @@
 import sources from '#team-league-sources'
-import { listArchivedLeagueSeasons } from '../../utils/league/discoverSeasons'
+import { listAvailableLeagueSeasons } from '../../utils/league/discoverSeasons'
 import { readSeasonAvailability } from '../../utils/league/seasonAvailability'
 
 export default defineEventHandler(async (event) => {
-  const { team, discover } = getQuery(event)
+  const { team } = getQuery(event)
   const slug = typeof team === 'string' ? team : ''
   const path = `/mannschaften/${slug}`
   const source = Object.hasOwn(sources, path) ? sources[path] : undefined
   if (!source) {
     throw createError({ statusCode: 404, statusMessage: 'Team not found' })
   }
-  const verified = await readSeasonAvailability(slug)
-  const seasons = Object.keys(verified).filter(season => verified[season] === 'available').sort().reverse()
-  if (discover === 'true') {
-    const archive = await listArchivedLeagueSeasons(event, source)
-    return { seasons, unverified: archive.filter(season => !verified[season]) }
-  }
+  const [verified, available] = await Promise.all([
+    readSeasonAvailability(slug),
+    listAvailableLeagueSeasons(event, source).catch((error: unknown) => {
+      console.warn('[season catalogue]', error)
+      return []
+    }),
+  ])
+  const confirmed = Object.keys(verified).filter(season => verified[season] === 'available')
+  const seasons = [...new Set([...confirmed, ...available])].filter(season => verified[season] !== 'unavailable').sort().reverse()
   return { seasons }
 })

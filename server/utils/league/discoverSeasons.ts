@@ -113,6 +113,43 @@ export function parseClubSeasonMeetings(html: string, season: string, teamName: 
   return { links: [...links.values()], labels: [...labels] }
 }
 
+export function parseClubSeasonTeamIndex(html: string, season: string) {
+  const $ = load(html)
+  const teams = { adult: new Set<string>(), youth: new Set<string>() }
+  const start = Number(season.slice(0, 4))
+  let matchDate = ''
+  $('table.result-set tr').each((_, row) => {
+    const cells = $(row).children('td')
+    const date = cells.eq(1).text().trim().match(/^(\d{2})\.(\d{2})\.(\d{4})$/u)
+    if (date) {
+      matchDate = `${date[3]}-${date[2]}-${date[1]}`
+    }
+    if (matchDate < `${start}-07-01` || matchDate >= `${start + 1}-07-01`) {
+      return
+    }
+    const label = cells.eq(6).text().trim()
+    const result = cells.eq(9).text().trim()
+    // Count only public league results belonging to this club, not cup entries or empty rows.
+    if (!/^(?:\d+(?:[,.]\d+)?|[+-])\s*:\s*(?:\d+(?:[,.]\d+)?|[+-])$/u.test(result) || !label || /pokal|senior/iu.test(label) || !cells.eq(7).text().trim() || !cells.eq(8).text().trim()) {
+      return
+    }
+
+    const youth = /jugend|^vjl\b|\bbjl\b/iu.test(label)
+    const adult = /liga|klasse|^(?:OL|VL|LL|BL|KL|KK|[A-D]K)\b/iu.test(label)
+    if (!youth && !adult) {
+      return
+    }
+
+    for (const cell of [cells.eq(7), cells.eq(8)]) {
+      const team = cell.text().trim()
+      if (/^SF HN-Biberach \d+$/u.test(team)) {
+        teams[youth ? 'youth' : 'adult'].add(team)
+      }
+    }
+  })
+  return { adult: [...teams.adult], youth: [...teams.youth] }
+}
+
 function groupsFromRegion(html: string) {
   const $ = load(html)
   const result = new Map<string, GroupLink>()
@@ -189,9 +226,29 @@ function teamKind(source: LeagueSource): TeamKind {
   return kindFrom(new URL(source.groupUrl).searchParams.get('championship') ?? '') ?? 'adult'
 }
 
-export async function listArchivedLeagueSeasons(event: RequestEvent, source: LeagueSource) {
-  const index = await loadArchive(event)
-  return Object.keys(index).filter(season => index[season]?.[teamKind(source)].length).sort().reverse()
+const loadClubSeasonIndex = defineCachedFunction(
+  async (event: RequestEvent) => {
+    const archive = await loadArchive(event)
+    const seasons = Object.keys(archive).sort().reverse()
+    const catalogue: Record<string, ReturnType<typeof parseClubSeasonTeamIndex>> = {}
+    // One listing per season for the entire club. Do not fetch any team portrait here.
+    for (let offset = 0; offset < seasons.length; offset += 3) {
+      const batch = await Promise.all(seasons.slice(offset, offset + 3).map(async season =>
+        [season, parseClubSeasonTeamIndex(await loadSeasonMeetings(event, season), season)] as const,
+      ))
+      for (const [season, teams] of batch) {
+        catalogue[season] = teams
+      }
+    }
+    return catalogue
+  },
+  { name: 'nuliga-club-season-index', maxAge: DAY, swr: true, getKey: () => CLUB_ID },
+)
+
+export async function listAvailableLeagueSeasons(event: RequestEvent, source: LeagueSource) {
+  const catalogue = await loadClubSeasonIndex(event)
+  const kind = teamKind(source)
+  return Object.keys(catalogue).filter(season => catalogue[season]?.[kind].includes(source.teamName))
 }
 
 export async function currentLeagueSource(event: RequestEvent, fallback: LeagueSource) {

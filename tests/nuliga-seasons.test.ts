@@ -45,3 +45,25 @@ describe('nuLiga season discovery', () => {
     expect(new URL(links[0]!.groupUrl).searchParams.get('group')).toBe('4211')
   })
 })
+
+describe('club-wide season menu evidence', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('uses dated public results for the right club team and family only', async () => {
+    vi.stubGlobal('defineCachedFunction', (fn: unknown) => fn)
+    const { parseClubSeasonTeamIndex } = await import('../server/utils/league/discoverSeasons')
+    const row = (date: string, label: string, team: string, score = '4,0 : 4,0') => `<tr>
+      <td></td><td>${date}</td>${'<td></td>'.repeat(4)}
+      <td>${label}</td><td>${team}</td><td>Gast 1</td><td>${score}</td></tr>`
+    const html = `<table class="result-set">
+      ${row('01.10.2025', 'BL UL', 'SF HN-Biberach 2')}
+      ${row('', 'Bezirksjugendliga UL', 'SF HN-Biberach 2')}
+      ${row('', 'WÜ Pokal', 'SF HN-Biberach 4')}
+      ${row('', 'OL WÜ', 'SF HN-Biberach 1', '–')}
+      ${row('01.10.2026', 'OL WÜ', 'SF HN-Biberach 3')}
+      ${row('', 'OL WÜ', 'TG Biberach 1')}
+    </table>`
+    expect(parseClubSeasonTeamIndex(html, '2025/26')).toEqual({ adult: ['SF HN-Biberach 2'], youth: ['SF HN-Biberach 2'] })
+    expect(parseClubSeasonTeamIndex(html, '2023/24')).toEqual({ adult: [], youth: [] })
+  })
+})
