@@ -250,6 +250,7 @@ function formatContentDate(date?: string | Date) {
         :pulse="pulse"
         :tournament="tournamentHighlight"
         :refreshing="pulseRefreshing"
+        :unavailable="pulseStatus === 'error'"
       />
       <Chessboard class="-z-10" />
       <template #bottom>
@@ -257,6 +258,8 @@ function formatContentDate(date?: string | Date) {
           <ClubPulseResults
             layout="mobile"
             :window="pulse?.resultWindow"
+            :pending="pulseRefreshing"
+            :unavailable="pulseStatus === 'error'"
             :partial="!!pulse && pulse.availableTeams < pulse.configuredTeams"
             class="mb-8 lg:hidden"
           />

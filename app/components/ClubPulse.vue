@@ -14,6 +14,7 @@ const props = defineProps<{
   tournament?: TournamentHighlight | null
   today: string
   refreshing?: boolean
+  unavailable?: boolean
 }>()
 
 const calendarDateFormatter = new Intl.DateTimeFormat('de-DE', {
@@ -139,6 +140,8 @@ function formatFixture(match: ClubPulseTeamMatch) {
     <ClubPulseResults
       layout="desktop"
       :window="pulse?.resultWindow"
+      :pending="refreshing"
+      :unavailable="unavailable"
       :partial="!!pulse && pulse.availableTeams < pulse.configuredTeams"
       class="mt-4"
     />
