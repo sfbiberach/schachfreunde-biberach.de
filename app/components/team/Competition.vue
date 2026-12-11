@@ -72,13 +72,29 @@ const matchColumns: TableColumn<LeagueMatch>[] = [
   {
     accessorKey: 'result',
     header: 'Ergebnis',
-    meta: { class: { th: 'w-22 text-center sm:w-30', td: 'text-center' } },
+    meta: { class: { th: 'w-22 text-center sm:w-30 md:w-44', td: 'text-center' } },
   },
 ]
 
 function formatMatchScore(result: string) {
   return result.split(':').map(part => part.trim().replace(/[,.]0+$/u, '').replace('.', ',')).join(':')
 }
+
+const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
+  const score = match.result?.match(/^\s*(\d+(?:[,.]\d+)?)\s*:\s*(\d+(?:[,.]\d+)?)\s*$/u)
+  const isHome = match.home === props.team.team.name
+  const isAway = match.away === props.team.team.name
+  if (!score?.[1] || !score[2] || isHome === isAway) {
+    return [match.id, undefined]
+  }
+
+  const homePoints = Number(score[1].replace(',', '.'))
+  const awayPoints = Number(score[2].replace(',', '.'))
+  if (homePoints === awayPoints) {
+    return [match.id, 'Remis']
+  }
+  return [match.id, (isHome ? homePoints > awayPoints : awayPoints > homePoints) ? 'Sieg' : 'Niederlage']
+})))
 
 const playerColumns: TableColumn<LeaguePlayer>[] = [
   { accessorKey: 'board', header: 'Brett', meta: { class: { th: 'w-20', td: 'font-medium' } } },
@@ -218,23 +234,24 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
               </template>
 
               <template #result-cell="{ row }">
-                <UBadge
-                  v-if="row.original.result && row.original.reportUrl"
-                  as="a"
-                  :href="row.original.reportUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  color="neutral"
-                  variant="outline"
-                  size="md"
-                  :aria-label="`Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${formatMatchScore(row.original.result)}`"
-                  class="border border-dashed border-accented py-0 leading-[18px] font-semibold whitespace-nowrap text-highlighted tabular-nums ring-0 hover:border-current hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  {{ formatMatchScore(row.original.result) }}
-                </UBadge>
-                <span v-else-if="row.original.result" class="font-semibold whitespace-nowrap text-highlighted tabular-nums">
-                  {{ formatMatchScore(row.original.result) }}
-                </span>
+                <div v-if="row.original.result" class="grid justify-items-center gap-x-2 gap-y-0.5 md:grid-cols-[3.5rem_4rem] md:items-baseline md:justify-center md:px-0">
+                  <a
+                    v-if="row.original.reportUrl"
+                    :href="row.original.reportUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :aria-label="`Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${formatMatchScore(row.original.result)}`"
+                    class="rounded-xs text-base leading-5 font-semibold whitespace-nowrap text-primary underline-offset-4 tabular-nums hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    {{ formatMatchScore(row.original.result) }}
+                  </a>
+                  <span v-else class="text-base leading-5 font-semibold whitespace-nowrap text-highlighted tabular-nums">
+                    {{ formatMatchScore(row.original.result) }}
+                  </span>
+                  <span v-if="matchOutcomes.get(row.original.id)" class="text-xs text-muted md:justify-self-start md:text-sm">
+                    {{ matchOutcomes.get(row.original.id) }}
+                  </span>
+                </div>
                 <span v-else class="text-xs text-muted sm:text-sm">Ausstehend</span>
               </template>
             </UTable>
