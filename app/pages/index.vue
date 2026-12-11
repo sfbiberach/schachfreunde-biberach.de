@@ -304,14 +304,14 @@ function formatContentDate(date?: string | Date) {
             </UFieldGroup>
           </div>
           <ol id="recent-article-timeline" ref="articleTimeline" :class="trackClass" @scroll.passive="updateTimelineDirections">
-            <li v-for="(article, index) in recentArticles" :key="article.path" class="w-[85%] min-w-0 shrink-0 snap-start sm:w-1/2 xl:w-1/4">
+            <li v-for="(article, index) in recentArticles" :key="article.path" class="flex w-[85%] min-w-0 shrink-0 snap-start flex-col sm:w-1/2 xl:w-1/4">
               <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
                 <span class="absolute inset-x-0 border-t border-default" />
                 <span class="relative size-2.5 rounded-full ring-4 ring-(--ui-bg)" :class="index === 0 ? 'bg-primary' : 'bg-accented'" />
               </div>
               <ULink
                 :to="article.path" :aria-label="article.title" :prefetch="false"
-                class="me-3 mt-3 block rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                class="me-3 mt-3 block flex-1 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 @focus="revealArticleLink"
               >
                 <ArticlePreviewMeta :has-date="!!article.date" :reading-minutes="article.readingMinutes" class="text-sm">
@@ -325,7 +325,7 @@ function formatContentDate(date?: string | Date) {
                 </p>
               </ULink>
             </li>
-            <li class="w-[85%] min-w-0 shrink-0 snap-start sm:w-1/2 xl:w-1/4">
+            <li class="flex w-[85%] min-w-0 shrink-0 snap-start flex-col sm:w-1/2 xl:w-1/4">
               <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
                 <span class="absolute inset-x-0 border-t border-default" />
                 <span class="relative size-2.5 rounded-full bg-accented ring-4 ring-(--ui-bg)" />
@@ -334,15 +334,19 @@ function formatContentDate(date?: string | Date) {
                 to="/blog"
                 aria-label="Zum Blog"
                 :prefetch="false"
-                class="group me-3 mt-3 block rounded-lg bg-elevated/45 p-3 no-underline hover:bg-elevated/70 hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                class="me-3 mt-3 block flex-1 rounded-lg p-3 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 @focus="revealArticleLink"
               >
-                <span class="block text-sm text-muted">Vereinsblog</span>
-                <span class="type-editorial mt-1 flex items-center gap-2 font-semibold text-highlighted">
-                  Zum Blog
-                  <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-                </span>
-                <span class="mt-1 block text-sm text-muted">Weitere Beiträge aus dem Vereinsleben lesen.</span>
+                <span class="inline-flex text-sm text-muted">Vereinsblog</span>
+                <h3 class="type-editorial mt-1 line-clamp-2 text-base font-semibold text-highlighted xl:min-h-12">
+                  <span class="inline-flex items-center gap-2">
+                    Zum Blog
+                    <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  </span>
+                </h3>
+                <p class="mt-1 line-clamp-2 text-sm text-muted">
+                  Weitere Beiträge aus dem Vereinsleben lesen.
+                </p>
               </ULink>
             </li>
           </ol>
