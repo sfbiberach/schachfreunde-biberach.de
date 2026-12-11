@@ -55,7 +55,7 @@ function matchLabel({ match }: ClubPulseTeamMatch) {
             :to="entry.team.path"
             :aria-label="matchLabel(entry)"
             variant="subtle"
-            class="h-full"
+            class="h-full ring-inset -outline-offset-3"
             :ui="{ container: layout === 'mobile' ? 'block p-2.5 sm:p-3' : 'block p-3 sm:p-4' }"
           >
             <div
