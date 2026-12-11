@@ -61,23 +61,27 @@ const matchColumns: TableColumn<LeagueMatch>[] = [
   {
     accessorKey: 'date',
     header: 'Termin',
-    meta: { class: { th: 'w-17 sm:w-37' } },
+    meta: { class: { th: 'w-17 sm:w-37 md:w-62' } },
   },
   { id: 'pairing', header: 'Begegnung' },
   {
     accessorKey: 'round',
     header: 'Runde',
-    meta: { class: { th: 'hidden lg:table-cell w-20', td: 'hidden lg:table-cell' } },
+    meta: { class: { th: 'hidden md:table-cell w-20', td: 'hidden md:table-cell' } },
   },
   {
     accessorKey: 'result',
     header: 'Ergebnis',
-    meta: { class: { th: 'w-22 text-right sm:w-30', td: 'text-right' } },
+    meta: { class: { th: 'w-22 text-center sm:w-30', td: 'text-center' } },
   },
 ]
 
+function matchScoreParts(result: string) {
+  return result.split(':').map(part => part.trim().replace(/[,.]0+$/u, '').replace('.', ','))
+}
+
 function formatMatchScore(result: string) {
-  return result.replace(/([,.]0)(?=\s*:|\s*$)/gu, '')
+  return matchScoreParts(result).join(':')
 }
 
 const playerColumns: TableColumn<LeaguePlayer>[] = [
@@ -187,22 +191,22 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
               :data="matches"
               :columns="matchColumns"
               :get-row-id="match => match.id"
-              :meta="{ class: { tr: row => row.original.id === nextMatchId ? 'bg-primary/8' : '' } }"
+              :meta="{ class: { tr: row => row.original.id === nextMatchId ? 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-border-accented)]' : '' } }"
               :ui="{
                 base: 'w-full table-fixed',
                 th: 'px-2 py-3 text-xs sm:px-4 sm:text-sm',
-                td: 'px-2 py-3 align-top whitespace-normal sm:px-4',
+                td: 'px-2 py-3 align-top whitespace-normal sm:px-4 md:align-middle',
               }"
               :caption="`Spielplan der Saison ${team.season}`"
             >
               <template #date-cell="{ row }">
-                <div class="space-y-0.5">
-                  <time :datetime="row.original.date" class="block whitespace-nowrap font-medium text-highlighted">
-                    <span class="sm:hidden">{{ formatCompactDate(row.original.date) }}</span>
-                    <span class="hidden sm:inline">{{ formatLeagueDate(row.original.date) }}</span>
+                <div class="flex flex-col gap-0.5 md:flex-row md:items-baseline md:gap-2">
+                  <time :datetime="row.original.date" class="whitespace-nowrap font-medium text-highlighted">
+                    <span class="md:hidden">{{ formatCompactDate(row.original.date) }}</span>
+                    <span class="hidden md:inline">{{ formatLeagueDate(row.original.date) }}</span>
                   </time>
-                  <span v-if="row.original.time" class="block text-xs whitespace-nowrap">{{ row.original.time }}<span class="hidden sm:inline"> Uhr</span></span>
-                  <span v-if="row.original.round" class="block text-xs lg:hidden">Rd. {{ row.original.round }}</span>
+                  <span v-if="row.original.time" class="text-xs whitespace-nowrap text-muted tabular-nums">{{ row.original.time }}<span class="hidden md:inline"> Uhr</span></span>
+                  <span v-if="row.original.round" class="text-xs md:hidden">Rd. {{ row.original.round }}</span>
                 </div>
               </template>
 
@@ -218,19 +222,23 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
               </template>
 
               <template #result-cell="{ row }">
-                <ULink
-                  v-if="row.original.result && row.original.reportUrl"
-                  :to="row.original.reportUrl"
-                  target="_blank"
-                  class="inline-flex items-center gap-1 rounded-xs font-semibold whitespace-nowrap text-highlighted tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  :aria-label="`Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${formatMatchScore(row.original.result)}`"
+                <component
+                  :is="row.original.reportUrl ? 'a' : 'span'"
+                  v-if="row.original.result"
+                  :href="row.original.reportUrl ?? undefined"
+                  :target="row.original.reportUrl ? '_blank' : undefined"
+                  :rel="row.original.reportUrl ? 'noopener noreferrer' : undefined"
+                  :aria-label="row.original.reportUrl ? `Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${formatMatchScore(row.original.result)}` : undefined"
+                  class="inline-block rounded-xs font-semibold whitespace-nowrap text-highlighted tabular-nums"
+                  :class="row.original.reportUrl ? 'hover:shadow-[0_1px_currentColor] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : ''"
                 >
-                  {{ formatMatchScore(row.original.result) }}
-                  <UIcon name="i-lucide-external-link" class="size-3 shrink-0 text-muted" aria-hidden="true" />
-                </ULink>
-                <span v-else-if="row.original.result" class="font-semibold whitespace-nowrap text-highlighted tabular-nums">
-                  {{ formatMatchScore(row.original.result) }}
-                </span>
+                  <span v-if="matchScoreParts(row.original.result).length === 2" class="inline-grid grid-cols-[1fr_auto_1fr] items-baseline gap-x-0.5">
+                    <span class="min-w-[2.4ch] text-right">{{ matchScoreParts(row.original.result)[0] }}</span><span>:</span><span class="min-w-[2.4ch] text-left">{{ matchScoreParts(row.original.result)[1] }}</span>
+                  </span>
+                  <template v-else>
+                    {{ formatMatchScore(row.original.result) }}
+                  </template>
+                </component>
                 <span v-else class="text-xs text-muted sm:text-sm">Ausstehend</span>
               </template>
             </UTable>
