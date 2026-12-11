@@ -1,9 +1,10 @@
 import sources from '#team-league-sources'
 import { currentLeagueSource, historicalLeagueSource, isLeagueSeason } from '../../utils/league/discoverSeasons'
+import { recordSeasonAvailability } from '../../utils/league/seasonAvailability'
 
 export default defineEventHandler(async (event) => {
-  const slug = getRouterParam(event, 'slug')
-  const path = `/mannschaften/${slug ?? ''}`
+  const slug = getRouterParam(event, 'slug') ?? ''
+  const path = `/mannschaften/${slug}`
   const fallback = Object.hasOwn(sources, path) ? sources[path] : undefined
   if (!fallback) {
     throw createError({ statusCode: 404, statusMessage: 'Team league data not found' })
@@ -16,14 +17,23 @@ export default defineEventHandler(async (event) => {
     }
     const archived = season === fallback.season ? fallback : await historicalLeagueSource(event, fallback, season)
     if (!archived) {
+      recordSeasonAvailability(event, slug, season, 'unavailable')
       throw createError({ statusCode: 404, statusMessage: 'No verified team data for this season' })
     }
-    return getCachedLeagueTeam(event, archived)
+    const data = await getCachedLeagueTeam(event, archived)
+    recordSeasonAvailability(event, slug, season, data.matches.length ? 'available' : 'unavailable')
+    if (!data.matches.length) {
+      throw createError({ statusCode: 404, statusMessage: 'No verified team data for this season' })
+    }
+    return data
   }
 
   const current = await currentLeagueSource(event, fallback)
   try {
     const data = await getCachedLeagueTeam(event, current)
+    if (data.matches.length > 0) {
+      recordSeasonAvailability(event, slug, data.season, 'available')
+    }
     if (data.matches.length > 0 || current.season === fallback.season) {
       return data
     }
@@ -36,5 +46,9 @@ export default defineEventHandler(async (event) => {
   const previousYear = Number(current.season.slice(0, 4)) - 1
   const previousSeason = `${previousYear}/${String(previousYear + 1).slice(-2)}`
   const previous = previousSeason === fallback.season ? fallback : await historicalLeagueSource(event, fallback, previousSeason)
-  return getCachedLeagueTeam(event, previous ?? fallback)
+  const data = await getCachedLeagueTeam(event, previous ?? fallback)
+  if (data.matches.length > 0) {
+    recordSeasonAvailability(event, slug, data.season, 'available')
+  }
+  return data
 })

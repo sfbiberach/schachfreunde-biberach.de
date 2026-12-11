@@ -136,6 +136,12 @@ const seasonDirectory = useState<string[]>(`league-seasons:${leagueEndpoint}`, (
 const seasonDirectoryLoaded = useState<boolean>(`league-seasons-loaded:${leagueEndpoint}`, () => false)
 const directoryLoading = ref(false)
 const directoryError = ref(false)
+const DISCOVER_SEASON = 'discover'
+const discoverOpen = ref(false)
+const discoverLoading = ref(false)
+const discoverError = ref(false)
+const unverifiedSeasons = ref<string[]>([])
+const proposedSeason = ref<string>()
 const archiveLoading = ref(false)
 const archiveError = ref<'missing' | 'failed'>()
 const archiveData = shallowRef<LeagueTeamSnapshot>()
@@ -143,11 +149,12 @@ const archived = new Map<string, LeagueTeamSnapshot>()
 let selection: AbortController | undefined
 
 const seasonItems = computed(() => {
-  const seasons = [...new Set([currentSeason.value, archiveSeason.value, ...seasonDirectory.value].filter((value): value is string => !!value))]
-  return seasons.sort().reverse().map(season => ({
+  const seasons = [...new Set([currentSeason.value, archiveData.value?.season, ...seasonDirectory.value].filter((value): value is string => !!value))]
+  const verified = seasons.sort().reverse().map(season => ({
     value: season,
     label: season === currentSeason.value ? `${season} · Aktuell` : season,
   }))
+  return [...verified, { value: DISCOVER_SEASON, label: 'Weitere Spielzeiten prüfen …' }]
 })
 
 async function loadSeasonDirectory(open: boolean) {
@@ -169,7 +176,40 @@ async function loadSeasonDirectory(open: boolean) {
   }
 }
 
+async function discoverSeasons() {
+  discoverOpen.value = true
+  proposedSeason.value = undefined
+  unverifiedSeasons.value = []
+  discoverError.value = false
+  discoverLoading.value = true
+  try {
+    const { seasons, unverified } = await $fetch('/api/league/seasons', {
+      query: { team: leagueEndpoint.split('/').at(-1), discover: 'true' },
+    })
+    seasonDirectory.value = seasons
+    unverifiedSeasons.value = (unverified ?? []).filter(season => season !== currentSeason.value)
+  }
+  catch {
+    discoverError.value = true
+  }
+  finally {
+    discoverLoading.value = false
+  }
+}
+
+function confirmUnverifiedSeason() {
+  const season = proposedSeason.value
+  if (season) {
+    discoverOpen.value = false
+    chooseSeason(season)
+  }
+}
+
 function chooseSeason(season: string) {
+  if (season === DISCOVER_SEASON) {
+    void discoverSeasons()
+    return
+  }
   if (season === selectedSeason.value) {
     return
   }
@@ -193,11 +233,15 @@ async function loadHistoricalSeason(season: string | undefined) {
     if (!controller.signal.aborted && response.season === season) {
       archiveData.value = response
       archived.set(season, response)
+      seasonDirectory.value = [...new Set([...seasonDirectory.value, season])]
     }
   }
   catch (error) {
     if (!controller.signal.aborted) {
       archiveError.value = (error as { statusCode?: number }).statusCode === 404 ? 'missing' : 'failed'
+      if (archiveError.value === 'missing') {
+        seasonDirectory.value = seasonDirectory.value.filter(item => item !== season)
+      }
     }
   }
   finally {
@@ -251,6 +295,36 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           Saisonliste derzeit nicht verfügbar. Öffne die Auswahl erneut, um es noch einmal zu versuchen.
         </p>
       </div>
+      <UModal
+        v-model:open="discoverOpen"
+        title="Weitere Spielzeiten prüfen"
+        description="Für diese Spielzeiten ist noch kein Spielplan für diese Mannschaft bestätigt."
+      >
+        <template #body>
+          <p v-if="discoverLoading" class="text-sm text-muted" role="status">
+            nuLiga-Archiv wird geladen …
+          </p>
+          <p v-else-if="discoverError" class="text-sm text-muted" role="status">
+            Das nuLiga-Archiv ist gerade nicht erreichbar.
+          </p>
+          <p v-else-if="!unverifiedSeasons.length" class="text-sm text-muted" role="status">
+            Keine weiteren Spielzeiten zum Prüfen gefunden.
+          </p>
+          <USelectMenu
+            v-else
+            v-model="proposedSeason"
+            :items="unverifiedSeasons"
+            :search-input="unverifiedSeasons.length > 8 ? { placeholder: 'Saison suchen …', autofocus: false } : false"
+            placeholder="Saison wählen"
+            aria-label="Zu prüfende Saison"
+            class="w-full"
+          />
+        </template>
+        <template #footer>
+          <UButton label="Schließen" color="neutral" variant="ghost" @click="discoverOpen = false" />
+          <UButton v-if="unverifiedSeasons.length" label="Saison prüfen" :disabled="!proposedSeason" @click="confirmUnverifiedSeason" />
+        </template>
+      </UModal>
       <TeamCompetition v-if="selectedLeague" :team="selectedLeague" :refreshing="!archiveSeason && leagueRefreshing" />
       <UAlert
         v-else-if="archiveError"
