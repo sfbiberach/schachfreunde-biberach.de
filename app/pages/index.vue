@@ -374,7 +374,7 @@ function formatContentDate(date?: string | Date) {
             <h3 class="mb-2 text-xl font-semibold text-highlighted">
               Wöchentliches Training
             </h3>
-            <TrainingTimes layout="rows" weekday-badge />
+            <TrainingTimes layout="rows" />
           </div>
           <div>
             <h3 class="mb-2 text-xl font-semibold text-highlighted">
