@@ -43,24 +43,31 @@ function matchLabel({ match }: ClubPulseTeamMatch) {
           class="h-full"
           :ui="{ container: layout === 'mobile' ? 'block p-2.5 sm:p-3' : 'block p-3 sm:p-4' }"
         >
-          <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center" :class="layout === 'mobile' ? 'gap-2 text-xs leading-4 sm:text-sm sm:leading-5' : 'gap-3 text-sm leading-5'">
-            <div class="min-w-0 wrap-anywhere">
-              <p :class="entry.match.home === entry.team.name ? 'font-semibold text-highlighted' : 'text-toned'">
-                {{ displayTeam(entry.match.home) }}
+          <div
+            class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline"
+            :class="layout === 'mobile' ? 'gap-x-2 text-xs leading-4 sm:text-sm sm:leading-5' : 'gap-x-3 text-sm leading-5'"
+          >
+            <template v-for="(name, side) in [entry.match.home, entry.match.away]" :key="side">
+              <p
+                class="min-w-0 wrap-anywhere"
+                :class="[
+                  entry.sides ? 'col-start-1' : 'col-start-1 col-span-2',
+                  name === entry.team.name ? 'font-semibold text-highlighted' : 'text-toned',
+                ]"
+              >
+                {{ displayTeam(name) }}
               </p>
-              <p :class="entry.match.away === entry.team.name ? 'font-semibold text-highlighted' : 'text-toned'">
-                {{ displayTeam(entry.match.away) }}
-              </p>
-            </div>
-            <span class="inline-flex whitespace-nowrap text-toned tabular-nums" data-match-score>
-              <template v-if="entry.sides">
-                <span :class="{ 'font-bold text-highlighted': entry.match.home === entry.team.name }">{{ entry.sides[0] }}</span>
-                <span>:</span>
-                <span :class="{ 'font-bold text-highlighted': entry.match.away === entry.team.name }">{{ entry.sides[1] }}</span>
-              </template>
-              <template v-else>
-                {{ entry.score }}
-              </template>
+              <span
+                v-if="entry.sides"
+                class="col-start-2 text-end whitespace-nowrap tabular-nums"
+                :class="name === entry.team.name ? 'font-bold text-highlighted' : 'text-toned'"
+                data-match-score
+              >
+                {{ entry.sides[side] }}
+              </span>
+            </template>
+            <span v-if="!entry.sides && entry.score" class="col-span-2 text-toned tabular-nums">
+              {{ entry.score }}
             </span>
           </div>
         </UPageCard>
