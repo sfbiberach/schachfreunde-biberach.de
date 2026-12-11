@@ -76,9 +76,15 @@ const matchColumns: TableColumn<LeagueMatch>[] = [
   },
 ]
 
-function formatMatchScore(result: string) {
-  return result.split(':').map(part => part.trim().replace(/[,.]0+$/u, '').replace('.', ',')).join(':')
-}
+const matchScores = computed(() => new Map(matches.value.flatMap((match) => {
+  if (!match.result) {
+    return []
+  }
+  const parts = match.result.split(':').map(part => part.trim().replace(/[,.]0+$/u, '').replace('.', ','))
+  return [[match.id, { label: parts.join(':'), home: parts.length === 2 ? parts[0] : undefined, away: parts[1] }] as const]
+})))
+
+const outcomeColors = { Sieg: 'success', Remis: 'neutral', Niederlage: 'error' } as const
 
 const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
   const score = match.result?.match(/^\s*(\d+(?:[,.]\d+)?)\s*:\s*(\d+(?:[,.]\d+)?)\s*$/u)
@@ -91,9 +97,9 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
   const homePoints = Number(score[1].replace(',', '.'))
   const awayPoints = Number(score[2].replace(',', '.'))
   if (homePoints === awayPoints) {
-    return [match.id, 'Remis']
+    return [match.id, 'Remis'] as const
   }
-  return [match.id, (isHome ? homePoints > awayPoints : awayPoints > homePoints) ? 'Sieg' : 'Niederlage']
+  return [match.id, (isHome ? homePoints > awayPoints : awayPoints > homePoints) ? 'Sieg' : 'Niederlage'] as const
 })))
 
 const playerColumns: TableColumn<LeaguePlayer>[] = [
@@ -234,25 +240,33 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
               </template>
 
               <template #result-cell="{ row }">
-                <div v-if="row.original.result" class="grid justify-items-center gap-x-2 gap-y-0.5 md:grid-cols-[3.5rem_4rem] md:items-baseline md:justify-center md:px-0">
-                  <a
-                    v-if="row.original.reportUrl"
+                <div class="grid justify-items-center gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center md:justify-center">
+                  <component
+                    :is="row.original.reportUrl ? 'a' : 'span'"
+                    v-if="row.original.result"
                     :href="row.original.reportUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    :aria-label="`Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${formatMatchScore(row.original.result)}`"
-                    class="rounded-xs text-base leading-5 font-semibold whitespace-nowrap text-primary underline-offset-4 tabular-nums hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    :target="row.original.reportUrl ? '_blank' : undefined"
+                    :rel="row.original.reportUrl ? 'noopener noreferrer' : undefined"
+                    :aria-label="row.original.reportUrl ? `Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${matchScores.get(row.original.id)?.label}` : undefined"
+                    class="inline-grid grid-cols-[2.75ch_auto_2.75ch] items-baseline rounded-xs text-sm leading-5 font-normal whitespace-nowrap text-highlighted tabular-nums"
+                    :class="row.original.reportUrl ? '[&>span]:underline [&>span]:decoration-muted [&>span]:underline-offset-3 hover:[&>span]:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : ''"
                   >
-                    {{ formatMatchScore(row.original.result) }}
-                  </a>
-                  <span v-else class="text-base leading-5 font-semibold whitespace-nowrap text-highlighted tabular-nums">
-                    {{ formatMatchScore(row.original.result) }}
-                  </span>
-                  <span v-if="matchOutcomes.get(row.original.id)" class="text-xs text-muted md:justify-self-start md:text-sm">
+                    <template v-if="matchScores.get(row.original.id)?.home && matchScores.get(row.original.id)?.away">
+                      <span class="justify-self-end">{{ matchScores.get(row.original.id)?.home }}</span><span>:</span><span class="justify-self-start">{{ matchScores.get(row.original.id)?.away }}</span>
+                    </template>
+                    <span v-else class="col-span-3">{{ matchScores.get(row.original.id)?.label }}</span>
+                  </component>
+                  <UBadge
+                    v-if="matchOutcomes.get(row.original.id)"
+                    :color="outcomeColors[matchOutcomes.get(row.original.id) ?? 'Remis']"
+                    variant="subtle"
+                    size="sm"
+                    class="md:col-start-2 md:justify-self-start"
+                  >
                     {{ matchOutcomes.get(row.original.id) }}
-                  </span>
+                  </UBadge>
+                  <span v-else-if="!row.original.result" class="text-xs text-muted md:col-start-2 md:justify-self-start md:text-sm">Ausstehend</span>
                 </div>
-                <span v-else class="text-xs text-muted sm:text-sm">Ausstehend</span>
               </template>
             </UTable>
           </UCard>
