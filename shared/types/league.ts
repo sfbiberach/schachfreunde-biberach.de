@@ -35,6 +35,7 @@ export interface LeagueTeamSnapshot {
     name: string
     competition?: string
   }
+  lineupRestricted?: boolean
   players: LeaguePlayer[]
   matches: LeagueMatch[]
 }

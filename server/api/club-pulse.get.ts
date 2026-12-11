@@ -4,6 +4,7 @@ import { queryCollection } from '@nuxt/content/server'
 import sources, { useBuildTeamRoster } from '#team-league-sources'
 import { hasOpenLeagueResultInRefreshWindow } from '../../shared/constants/league'
 import { buildClubPulseResponse } from '../utils/clubPulse'
+import { currentLeagueSource } from '../utils/league/discoverSeasons'
 
 function getBerlinDateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -27,7 +28,7 @@ export default defineEventHandler(async (event) => {
         .select('path', 'title', 'league', 'published')
         .all()).filter(page => page.league)
   const snapshots = await Promise.allSettled(
-    configuredPages.map(page => getCachedLeagueTeam(event, page.league as LeagueSource)),
+    configuredPages.map(async page => getCachedLeagueTeam(event, await currentLeagueSource(event, page.league as LeagueSource))),
   )
 
   const teams = snapshots.reduce<ClubPulseTeamInput[]>((result, settled, index) => {

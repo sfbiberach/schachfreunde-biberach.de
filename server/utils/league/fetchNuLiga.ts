@@ -7,7 +7,7 @@ import { createLeagueTeamCache } from './teamCache'
 const USER_AGENT = 'schachfreunde-biberach.de/1.0 (+https://schachfreunde-biberach.de/impressum)'
 const MAX_HTML_BYTES = 1_000_000
 
-async function fetchHtml(url: string) {
+export async function fetchNuLigaHtml(url: string) {
   const response = await fetch(url, {
     headers: {
       'accept': 'text/html,application/xhtml+xml',
@@ -35,9 +35,12 @@ async function fetchHtml(url: string) {
 
 export async function fetchNuLigaTeam(sourceInput: LeagueSource) {
   const source = leagueSourceSchema.parse(sourceInput)
-  const groupHtml = await fetchHtml(source.groupUrl)
+  const groupHtml = await fetchNuLigaHtml(source.groupUrl)
   const teamUrl = resolveNuLigaTeamUrl(groupHtml, source)
-  const teamHtml = await fetchHtml(teamUrl)
+  const teamHtml = await fetchNuLigaHtml(teamUrl)
+  if (!verifyNuLigaClub(teamHtml, '11740')) {
+    throw new Error('Unexpected club in nuLiga team portrait')
+  }
 
   return leagueTeamSnapshotSchema.parse(parseNuLigaTeamPage(teamHtml, source, teamUrl))
 }

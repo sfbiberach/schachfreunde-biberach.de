@@ -17,6 +17,11 @@ if (!page.value) {
 }
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'team' })
+const route = useRoute()
+const archiveSeason = computed(() => {
+  const value = route.query.saison
+  return typeof value === 'string' && /^20\d{2}-\d{2}$/u.test(value) ? value.replace('-', '/') : undefined
+})
 const leagueEndpoint = `/api/teams/${page.value.path.split('/').at(-1)}`
 const recentTeam = useState<{ snapshot: LeagueTeamSnapshot, expires: number } | null>(`recent:${leagueEndpoint}`, () => null)
 const {
@@ -28,6 +33,7 @@ const {
   deep: false,
   server: false,
   lazy: true,
+  immediate: !archiveSeason.value,
   getCachedData: (_key, _app, { cause }) => {
     const entry = recentTeam.value
     if (cause === 'initial' && entry && entry.expires > Date.now() && !isLeagueSnapshotStale(entry.snapshot)) {
@@ -102,12 +108,12 @@ async function refreshStaleLeague(initialFetchedAt: string, controller: AbortCon
 
 onMounted(() => {
   stopLeagueWatcher = watch(
-    () => league.value?.fetchedAt,
-    (fetchedAt) => {
+    [() => league.value?.fetchedAt, archiveSeason],
+    ([fetchedAt, selectedArchive]) => {
       refreshController?.abort()
       refreshController = undefined
 
-      if (!fetchedAt || !league.value || !isLeagueSnapshotStale(league.value)) {
+      if (selectedArchive || !fetchedAt || !league.value || !isLeagueSnapshotStale(league.value)) {
         leagueRefreshing.value = false
         return
       }
@@ -124,6 +130,94 @@ onScopeDispose(() => {
   stopLeagueWatcher?.()
   refreshController?.abort()
 })
+const currentSeason = computed(() => displayedLeague.value?.season ?? page.value?.league?.season)
+const selectedSeason = computed(() => archiveSeason.value ?? currentSeason.value)
+const seasonDirectory = useState<string[]>(`league-seasons:${leagueEndpoint}`, () => [])
+const seasonDirectoryLoaded = useState<boolean>(`league-seasons-loaded:${leagueEndpoint}`, () => false)
+const directoryLoading = ref(false)
+const directoryError = ref(false)
+const archiveLoading = ref(false)
+const archiveError = ref<'missing' | 'failed'>()
+const archiveData = shallowRef<LeagueTeamSnapshot>()
+const archived = new Map<string, LeagueTeamSnapshot>()
+let selection: AbortController | undefined
+
+const seasonItems = computed(() => {
+  const seasons = [...new Set([currentSeason.value, archiveSeason.value, ...seasonDirectory.value].filter((value): value is string => !!value))]
+  return seasons.sort().reverse().map(season => ({
+    value: season,
+    label: season === currentSeason.value ? `${season} · Aktuell` : season,
+  }))
+})
+
+async function loadSeasonDirectory(open: boolean) {
+  if (!open || directoryLoading.value || seasonDirectoryLoaded.value) {
+    return
+  }
+  directoryLoading.value = true
+  directoryError.value = false
+  try {
+    const { seasons } = await $fetch('/api/league/seasons', { query: { team: leagueEndpoint.split('/').at(-1) } })
+    seasonDirectory.value = seasons
+    seasonDirectoryLoaded.value = true
+  }
+  catch {
+    directoryError.value = true
+  }
+  finally {
+    directoryLoading.value = false
+  }
+}
+
+function chooseSeason(season: string) {
+  if (season === selectedSeason.value) {
+    return
+  }
+  void navigateTo({ query: { ...route.query, saison: season === currentSeason.value ? undefined : season.replace('/', '-') } })
+}
+
+async function loadHistoricalSeason(season: string | undefined) {
+  selection?.abort()
+  selection = undefined
+  archiveData.value = season ? archived.get(season) : undefined
+  archiveError.value = undefined
+  archiveLoading.value = false
+  if (!season || archiveData.value) {
+    return
+  }
+  const controller = new AbortController()
+  selection = controller
+  archiveLoading.value = true
+  try {
+    const response = await $fetch<LeagueTeamSnapshot>(leagueEndpoint, { query: { season }, signal: controller.signal })
+    if (!controller.signal.aborted && response.season === season) {
+      archiveData.value = response
+      archived.set(season, response)
+    }
+  }
+  catch (error) {
+    if (!controller.signal.aborted) {
+      archiveError.value = (error as { statusCode?: number }).statusCode === 404 ? 'missing' : 'failed'
+    }
+  }
+  finally {
+    if (selection === controller) {
+      archiveLoading.value = false
+      selection = undefined
+    }
+  }
+}
+
+const selectedLeague = computed(() => archiveSeason.value ? archiveData.value : displayedLeague.value)
+const showArchiveLoading = useDelayedPending(() => archiveLoading.value, 400)
+onMounted(() => watch(archiveSeason, (season, previous) => {
+  void loadHistoricalSeason(season)
+  if (!season && previous && !displayedLeague.value && leagueStatus.value !== 'pending') {
+    void refreshLeague()
+  }
+}, { immediate: true }))
+onScopeDispose(() => selection?.abort())
+
 const copyBody = useTemplateRef<HTMLElement>('copyBody')
 </script>
 
@@ -133,10 +227,55 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
       <ContentRenderer :value="page" />
     </div>
 
-    <section v-if="page.league" class="mt-12 min-h-[38rem] sm:min-h-[33rem]" aria-label="Mannschaftsdaten" :aria-busy="leaguePending || leagueRefreshing">
-      <TeamCompetition v-if="displayedLeague" :team="displayedLeague" :refreshing="leagueRefreshing" />
+    <section v-if="page.league" class="mt-12 min-h-[38rem] sm:min-h-[33rem]" aria-label="Mannschaftsdaten" :aria-busy="archiveSeason ? archiveLoading : leaguePending || leagueRefreshing">
+      <div class="not-prose mb-4 flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+        <label id="team-season-label" class="text-sm font-medium text-muted">Saison</label>
+        <USelectMenu
+          :model-value="selectedSeason"
+          :items="seasonItems"
+          value-key="value"
+          :search-input="{ placeholder: 'Saison suchen …' }"
+          :loading="directoryLoading"
+          icon="i-lucide-calendar-days"
+          color="neutral"
+          aria-labelledby="team-season-label"
+          class="min-w-38"
+          @update:model-value="chooseSeason"
+          @update:open="loadSeasonDirectory"
+        >
+          <template #empty>
+            {{ directoryLoading ? 'Saisons werden geladen …' : 'Keine passende Saison' }}
+          </template>
+        </USelectMenu>
+        <p v-if="directoryError" class="basis-full text-sm text-muted sm:text-right" role="status">
+          Saisonliste derzeit nicht verfügbar. Öffne die Auswahl erneut, um es noch einmal zu versuchen.
+        </p>
+      </div>
+      <TeamCompetition v-if="selectedLeague" :team="selectedLeague" :refreshing="!archiveSeason && leagueRefreshing" />
       <UAlert
-        v-else-if="leagueError"
+        v-else-if="archiveError"
+        class="not-prose"
+        color="neutral"
+        variant="subtle"
+        :title="archiveError === 'missing' ? 'Keine Mannschaftsdaten für diese Saison' : 'Saison derzeit nicht verfügbar'"
+        :description="archiveError === 'missing' ? 'Für diese Mannschaft ließ sich in nuLiga kein eindeutiger Eintrag finden.' : 'Die Saison konnte gerade nicht aus nuLiga geladen werden.'"
+        :actions="[archiveError === 'missing' ? {
+          label: 'Zur aktuellen Saison',
+          onClick: () => currentSeason && chooseSeason(currentSeason),
+          color: 'neutral',
+          variant: 'outline',
+        } : {
+          label: 'Erneut versuchen',
+          onClick: () => loadHistoricalSeason(archiveSeason),
+          color: 'neutral',
+          variant: 'outline',
+        }]"
+      />
+      <p v-else-if="archiveSeason && showArchiveLoading" class="not-prose text-sm text-muted" role="status">
+        Saison {{ archiveSeason }} wird geladen …
+      </p>
+      <UAlert
+        v-else-if="!archiveSeason && leagueError"
         class="not-prose"
         color="warning"
         variant="subtle"
@@ -151,7 +290,7 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           variant: 'outline',
         }]"
       />
-      <p v-else-if="showLeagueLoading" class="not-prose text-sm text-muted">
+      <p v-else-if="!archiveSeason && showLeagueLoading" class="not-prose text-sm text-muted">
         Mannschaftsdaten werden geladen …
       </p>
     </section>

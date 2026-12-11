@@ -16,6 +16,7 @@ export const leagueTeamSnapshotSchema = z.object({
     name: z.string().min(1),
     competition: z.string().min(1).optional(),
   }),
+  lineupRestricted: z.boolean().optional(),
   players: z.array(z.object({
     board: z.string().min(1),
     name: z.string().min(1),
@@ -23,7 +24,7 @@ export const leagueTeamSnapshotSchema = z.object({
     role: z.enum(['starter', 'reserve']),
     appearances: z.number().int().nonnegative().optional(),
     boardPoints: z.string().min(1).optional(),
-  })).min(1),
+  })),
   matches: z.array(z.object({
     id: z.string().min(1),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

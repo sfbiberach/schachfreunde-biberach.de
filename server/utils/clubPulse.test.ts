@@ -106,6 +106,7 @@ describe('buildClubPulseResponse', () => {
 const { queryCollection } = vi.hoisted(() => ({ queryCollection: vi.fn() }))
 vi.mock('@nuxt/content/server', () => ({ queryCollection }))
 vi.mock('#team-league-sources', () => ({ useBuildTeamRoster: false, default: {} }))
+vi.mock('./league/discoverSeasons', () => ({ currentLeagueSource: async (_event: unknown, source: unknown) => source }))
 
 describe('club pulse API availability', () => {
   afterEach(() => {

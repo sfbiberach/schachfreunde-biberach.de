@@ -185,6 +185,12 @@ export function resolveNuLigaTeamUrl(groupHtml: string, source: LeagueSource) {
   return absoluteNuLigaUrl(href, source.groupUrl)
 }
 
+export function verifyNuLigaClub(teamHtml: string, clubId: string) {
+  const $ = load(teamHtml)
+  const club = $('tr').filter((_, row) => $(row).children('td').first().text().trim() === 'Verein').find('a[href*="clubInfoDisplay?"]').first().attr('href')
+  return club ? new URL(club, NULIGA_ORIGIN).searchParams.get('club') === clubId : false
+}
+
 export function parseNuLigaTeamPage(
   teamHtml: string,
   source: LeagueSource,
@@ -192,6 +198,11 @@ export function parseNuLigaTeamPage(
   fetchedAt = new Date().toISOString(),
 ): LeagueTeamSnapshot {
   const $ = load(teamHtml)
+  const lineupRestricted = $('#historicalDataForm').length > 0
+  const players = lineupRestricted ? [] : parsePlayers($)
+  if (!lineupRestricted && !players.length) {
+    throw new Error('nuLiga lineup not found')
+  }
   const snapshot: LeagueTeamSnapshot = {
     schemaVersion: 1,
     sourceUrl,
@@ -201,7 +212,8 @@ export function parseNuLigaTeamPage(
       name: source.teamName,
       competition: parseCompetition($),
     },
-    players: parsePlayers($),
+    players,
+    ...(lineupRestricted && { lineupRestricted }),
     matches: parseMatches($, sourceUrl),
   }
 

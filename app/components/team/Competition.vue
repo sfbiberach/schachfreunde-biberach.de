@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn, TabsItem } from '@nuxt/ui'
-import type { LeagueMatch, LeaguePlayer, LeagueTeamSnapshot } from '../../../shared/types/league'
+import type { LeagueMatch, LeagueTeamSnapshot } from '../../../shared/types/league'
 
 const props = defineProps<{
   team: LeagueTeamSnapshot
@@ -25,9 +25,6 @@ const compactDateFormatter = new Intl.DateTimeFormat('de-DE', {
 function formatCompactDate(date: string) {
   return compactDateFormatter.format(new Date(`${date}T12:00:00Z`))
 }
-const starters = computed(() => props.team.players.filter(player => player.role === 'starter'))
-const reserves = computed(() => props.team.players.filter(player => player.role === 'reserve'))
-
 const tabItems = computed<TabsItem[]>(() => [
   {
     label: 'Spiele',
@@ -41,7 +38,7 @@ const tabItems = computed<TabsItem[]>(() => [
     icon: 'i-ph-users-three-duotone',
     value: 'lineup',
     slot: 'lineup',
-    badge: props.team.players.length,
+    badge: props.team.lineupRestricted ? undefined : props.team.players.length,
   },
 ])
 
@@ -101,22 +98,6 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
   }
   return [match.id, (isHome ? homePoints > awayPoints : awayPoints > homePoints) ? 'Sieg' : 'Niederlage'] as const
 })))
-
-const playerColumns: TableColumn<LeaguePlayer>[] = [
-  { accessorKey: 'board', header: 'Brett', meta: { class: { th: 'w-20', td: 'font-medium' } } },
-  { accessorKey: 'name', header: 'Spieler' },
-  { accessorKey: 'rating', header: 'DWZ', meta: { class: { th: 'text-right w-24', td: 'text-right' } } },
-  {
-    accessorKey: 'appearances',
-    header: 'Einsätze',
-    meta: { class: { th: 'hidden sm:table-cell text-right w-24', td: 'hidden sm:table-cell text-right' } },
-  },
-  {
-    accessorKey: 'boardPoints',
-    header: 'Brettpunkte',
-    meta: { class: { th: 'hidden md:table-cell text-right w-32', td: 'hidden md:table-cell text-right' } },
-  },
-]
 </script>
 
 <template>
@@ -294,45 +275,21 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
             </p>
           </div>
 
-          <div class="space-y-8">
-            <div v-if="starters.length" class="space-y-3">
-              <h3 class="text-lg font-semibold text-highlighted">
-                Stammspieler
-              </h3>
-              <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0' }">
-                <UTable :data="starters" :columns="playerColumns">
-                  <template #rating-cell="{ row }">
-                    {{ row.original.rating ?? '–' }}
-                  </template>
-                  <template #appearances-cell="{ row }">
-                    {{ row.original.appearances ?? '–' }}
-                  </template>
-                  <template #boardPoints-cell="{ row }">
-                    {{ row.original.boardPoints ?? '–' }}
-                  </template>
-                </UTable>
-              </UCard>
-            </div>
-
-            <div v-if="reserves.length" class="space-y-3">
-              <h3 class="text-lg font-semibold text-highlighted">
-                Ersatzspieler
-              </h3>
-              <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0' }">
-                <UTable :data="reserves" :columns="playerColumns">
-                  <template #rating-cell="{ row }">
-                    {{ row.original.rating ?? '–' }}
-                  </template>
-                  <template #appearances-cell="{ row }">
-                    {{ row.original.appearances ?? '–' }}
-                  </template>
-                  <template #boardPoints-cell="{ row }">
-                    {{ row.original.boardPoints ?? '–' }}
-                  </template>
-                </UTable>
-              </UCard>
-            </div>
-          </div>
+          <UAlert
+            v-if="team.lineupRestricted"
+            color="neutral"
+            variant="subtle"
+            title="Historische Aufstellung bei nuLiga"
+            description="nuLiga weist für diese Saison auf einen Zugang für personenbezogene Archivdaten hin. Die Aufstellung stellen wir deshalb nicht erneut öffentlich dar."
+            :actions="[{
+              label: 'Bei nuLiga öffnen',
+              to: team.sourceUrl,
+              target: '_blank',
+              color: 'neutral',
+              variant: 'outline',
+            }]"
+          />
+          <TeamLineupTable v-else :players="team.players" />
         </section>
       </template>
     </UTabs>
