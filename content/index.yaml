@@ -4,8 +4,8 @@ gallery:
   title: Einblicke ins Vereinsleben
   description: Die neuesten bebilderten Berichte aus Mannschaftskämpfen, Turnieren und unserer Jugendarbeit – ein Klick führt zum vollständigen Beitrag.
 hero:
-  title: Herzlich Willkommen
-  description: bei den <b>Schachfreunden Heilbronn-Biberach 1978 e.&nbsp;V.</b>&nbsp; <br class="hidden xl:block">Wir sind ein junger, dynamischer Verein aus Baden-Württemberg.
+  title: Herzlich willkommen
+  description: bei den Schachfreunden Heilbronn-Biberach. Wir sind ein junger, dynamischer Verein.
   orientation: horizontal
   ui:
     container: py-16 sm:py-20 lg:py-24
