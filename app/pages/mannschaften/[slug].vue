@@ -146,7 +146,7 @@ const seasonItems = computed(() => {
   const seasons = [...new Set([currentSeason.value, archiveData.value?.season, ...seasonDirectory.value].filter((value): value is string => !!value))]
   return seasons.sort().reverse().map(season => ({
     value: season,
-    label: season === currentSeason.value ? `${season} · Aktuell` : season,
+    label: season,
   }))
 })
 
