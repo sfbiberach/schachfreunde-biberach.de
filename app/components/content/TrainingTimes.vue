@@ -21,9 +21,9 @@ const weekday = computed(() => {
       <h3 class="mb-2 text-xl font-semibold text-highlighted">
         Training am {{ weekday }}
       </h3>
-      <p class="flex flex-wrap gap-x-6 gap-y-1">
+      <p class="flex flex-wrap gap-x-1 gap-y-1">
         <span class="whitespace-nowrap">
-          Jugend <span class="font-medium text-highlighted tabular-nums">{{ data.training.youthTime }} Uhr</span>
+          Jugend <span class="font-medium text-highlighted tabular-nums">{{ data.training.youthTime }} Uhr</span>,
         </span>
         <span class="whitespace-nowrap">
           Erwachsene <span class="font-medium text-highlighted tabular-nums">{{ data.training.adultTime }} Uhr</span>
