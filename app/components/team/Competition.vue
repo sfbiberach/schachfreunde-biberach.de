@@ -76,12 +76,8 @@ const matchColumns: TableColumn<LeagueMatch>[] = [
   },
 ]
 
-function matchScoreParts(result: string) {
-  return result.split(':').map(part => part.trim().replace(/[,.]0+$/u, '').replace('.', ','))
-}
-
 function formatMatchScore(result: string) {
-  return matchScoreParts(result).join(':')
+  return result.split(':').map(part => part.trim().replace(/[,.]0+$/u, '').replace('.', ',')).join(':')
 }
 
 const playerColumns: TableColumn<LeaguePlayer>[] = [
@@ -222,23 +218,23 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
               </template>
 
               <template #result-cell="{ row }">
-                <component
-                  :is="row.original.reportUrl ? 'a' : 'span'"
-                  v-if="row.original.result"
-                  :href="row.original.reportUrl ?? undefined"
-                  :target="row.original.reportUrl ? '_blank' : undefined"
-                  :rel="row.original.reportUrl ? 'noopener noreferrer' : undefined"
-                  :aria-label="row.original.reportUrl ? `Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${formatMatchScore(row.original.result)}` : undefined"
-                  class="inline-block rounded-xs font-semibold whitespace-nowrap text-highlighted tabular-nums"
-                  :class="row.original.reportUrl ? 'hover:shadow-[0_1px_currentColor] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : ''"
+                <UBadge
+                  v-if="row.original.result && row.original.reportUrl"
+                  as="a"
+                  :href="row.original.reportUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  color="neutral"
+                  variant="outline"
+                  size="md"
+                  :aria-label="`Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${formatMatchScore(row.original.result)}`"
+                  class="border border-dashed border-accented py-0 leading-[18px] font-semibold whitespace-nowrap text-highlighted tabular-nums ring-0 hover:border-current hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <span v-if="matchScoreParts(row.original.result).length === 2" class="inline-grid grid-cols-[1fr_auto_1fr] items-baseline gap-x-0.5">
-                    <span class="min-w-[2.4ch] text-right">{{ matchScoreParts(row.original.result)[0] }}</span><span>:</span><span class="min-w-[2.4ch] text-left">{{ matchScoreParts(row.original.result)[1] }}</span>
-                  </span>
-                  <template v-else>
-                    {{ formatMatchScore(row.original.result) }}
-                  </template>
-                </component>
+                  {{ formatMatchScore(row.original.result) }}
+                </UBadge>
+                <span v-else-if="row.original.result" class="font-semibold whitespace-nowrap text-highlighted tabular-nums">
+                  {{ formatMatchScore(row.original.result) }}
+                </span>
                 <span v-else class="text-xs text-muted sm:text-sm">Ausstehend</span>
               </template>
             </UTable>
