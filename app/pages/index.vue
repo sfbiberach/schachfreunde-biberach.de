@@ -317,7 +317,7 @@ function formatContentDate(date?: string | Date) {
                 <ArticlePreviewMeta :has-date="!!article.date" :reading-minutes="article.readingMinutes" class="text-sm">
                   <time :datetime="article.date">{{ formatContentDate(article.date) }}</time>
                 </ArticlePreviewMeta>
-                <h3 class="type-editorial mt-1 line-clamp-2 text-base font-semibold text-highlighted xl:min-h-12">
+                <h3 class="type-editorial mt-1 line-clamp-2 text-base font-semibold text-highlighted">
                   {{ article.title }}
                 </h3>
                 <p class="mt-1 line-clamp-2 text-sm text-muted">
@@ -338,7 +338,7 @@ function formatContentDate(date?: string | Date) {
                 @focus="revealArticleLink"
               >
                 <span class="inline-flex text-sm text-muted">Vereinsblog</span>
-                <h3 class="type-editorial mt-1 line-clamp-2 text-base font-semibold text-highlighted xl:min-h-12">
+                <h3 class="type-editorial mt-1 line-clamp-2 text-base font-semibold text-highlighted">
                   <span class="inline-flex items-center gap-2">
                     Zum Blog
                     <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -373,13 +373,8 @@ function formatContentDate(date?: string | Date) {
       </template>
 
       <template #description>
-        <div class="type-functional space-y-8 text-lg leading-relaxed text-muted">
-          <div>
-            <h3 class="mb-2 text-xl font-semibold text-highlighted">
-              Wöchentliches Training
-            </h3>
-            <TrainingTimes layout="rows" />
-          </div>
+        <div class="type-functional space-y-8 text-base leading-6 text-muted">
+          <TrainingTimes layout="compact" />
           <div>
             <h3 class="mb-2 text-xl font-semibold text-highlighted">
               Adresse
