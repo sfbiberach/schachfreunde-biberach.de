@@ -29,7 +29,7 @@ const groups = computed(() => [
           <th scope="col" class="hidden w-24 px-4 py-3 text-right font-semibold sm:table-cell">
             Einsätze
           </th>
-          <th scope="col" class="hidden w-28 px-4 py-3 text-right font-semibold sm:table-cell">
+          <th scope="col" class="hidden w-33 px-4 py-3 text-right font-semibold whitespace-nowrap sm:table-cell">
             Brettpunkte
           </th>
         </tr>
