@@ -187,7 +187,7 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
               :data="matches"
               :columns="matchColumns"
               :get-row-id="match => match.id"
-              :meta="{ class: { tr: row => row.original.id === nextMatchId ? 'bg-primary/8' : undefined } }"
+              :meta="{ class: { tr: row => row.original.id === nextMatchId ? 'bg-primary/8' : '' } }"
               :ui="{
                 base: 'w-full table-fixed',
                 th: 'px-2 py-3 text-xs sm:px-4 sm:text-sm',
