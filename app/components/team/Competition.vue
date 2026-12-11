@@ -72,7 +72,7 @@ const matchColumns: TableColumn<LeagueMatch>[] = [
   {
     accessorKey: 'result',
     header: 'Ergebnis',
-    meta: { class: { th: 'w-22 text-center sm:w-30 md:w-44', td: 'text-center' } },
+    meta: { class: { th: 'w-22 text-left sm:w-30 md:w-44', td: 'text-left' } },
   },
 ]
 
@@ -240,7 +240,7 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
               </template>
 
               <template #result-cell="{ row }">
-                <div class="grid justify-items-center gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center md:justify-center">
+                <div class="grid justify-items-start gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center">
                   <component
                     :is="row.original.reportUrl ? 'a' : 'span'"
                     v-if="row.original.result"
@@ -249,7 +249,7 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
                     :rel="row.original.reportUrl ? 'noopener noreferrer' : undefined"
                     :aria-label="row.original.reportUrl ? `Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${matchScores.get(row.original.id)?.label}` : undefined"
                     class="inline-grid grid-cols-[2.75ch_auto_2.75ch] items-baseline rounded-xs text-sm leading-5 font-normal whitespace-nowrap text-highlighted tabular-nums"
-                    :class="row.original.reportUrl ? '[&>span]:underline [&>span]:decoration-muted [&>span]:underline-offset-3 hover:[&>span]:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : ''"
+                    :class="row.original.reportUrl ? '[&>span]:underline-offset-3 hover:[&>span]:underline focus-visible:[&>span]:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : ''"
                   >
                     <template v-if="matchScores.get(row.original.id)?.home && matchScores.get(row.original.id)?.away">
                       <span class="justify-self-end">{{ matchScores.get(row.original.id)?.home }}</span><span>:</span><span class="justify-self-start">{{ matchScores.get(row.original.id)?.away }}</span>
@@ -265,7 +265,7 @@ const playerColumns: TableColumn<LeaguePlayer>[] = [
                   >
                     {{ matchOutcomes.get(row.original.id) }}
                   </UBadge>
-                  <span v-else-if="!row.original.result" class="text-xs text-muted md:col-start-2 md:justify-self-start md:text-sm">Ausstehend</span>
+                  <span v-else-if="!row.original.result" class="text-xs text-muted md:col-span-2 md:text-sm">Ausstehend</span>
                 </div>
               </template>
             </UTable>
