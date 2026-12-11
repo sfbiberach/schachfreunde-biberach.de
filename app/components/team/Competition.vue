@@ -103,8 +103,8 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
 <template>
   <div class="not-prose space-y-8">
     <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0', footer: 'py-3 sm:py-3' }">
-      <dl class="grid grid-cols-2 divide-x divide-y divide-default sm:grid-cols-4 sm:divide-y-0">
-        <div class="space-y-1 p-4 sm:p-5">
+      <dl class="grid grid-cols-2 sm:grid-cols-3">
+        <div class="col-span-2 space-y-1 p-4 sm:col-span-1 sm:p-5">
           <dt class="flex items-center gap-2 text-sm text-muted">
             <UIcon name="i-ph-trophy-duotone" class="size-4 shrink-0" />
             Liga
@@ -113,16 +113,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
             {{ team.team.competition ?? 'Mannschaftswettbewerb' }}
           </dd>
         </div>
-        <div class="space-y-1 p-4 sm:p-5">
-          <dt class="flex items-center gap-2 text-sm text-muted">
-            <UIcon name="i-ph-calendar-blank-duotone" class="size-4 shrink-0" />
-            Saison
-          </dt>
-          <dd class="font-semibold text-highlighted">
-            {{ team.season }}
-          </dd>
-        </div>
-        <div class="space-y-1 p-4 sm:p-5">
+        <div class="space-y-1 border-t border-default p-4 sm:border-t-0 sm:border-l sm:p-5">
           <dt class="flex items-center gap-2 text-sm text-muted">
             <UIcon name="i-ph-users-three-duotone" class="size-4 shrink-0" />
             Spieler
@@ -131,7 +122,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
             {{ team.players.length }}
           </dd>
         </div>
-        <div class="space-y-1 p-4 sm:p-5">
+        <div class="space-y-1 border-t border-l border-default p-4 sm:border-t-0 sm:p-5">
           <dt class="flex items-center gap-2 text-sm text-muted">
             <UIcon name="i-ph-calendar-check-duotone" class="size-4 shrink-0" />
             Spiele
@@ -158,6 +149,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
             size="sm"
             trailing-icon="i-lucide-external-link"
             label="Quelle: nuLiga"
+            class="px-0 whitespace-nowrap"
           />
         </div>
       </template>
@@ -180,9 +172,6 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
             <h2 id="matches-heading" class="text-2xl font-bold text-highlighted">
               Spielplan
             </h2>
-            <p class="mt-1 text-sm text-muted">
-              Saison {{ team.season }}
-            </p>
           </div>
 
           <UCard v-if="matches.length" variant="subtle" :ui="{ body: 'p-0 sm:p-0' }">
