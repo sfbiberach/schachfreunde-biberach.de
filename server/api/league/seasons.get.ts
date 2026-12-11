@@ -14,10 +14,10 @@ export default defineEventHandler(async (event) => {
     readSeasonAvailability(slug),
     listAvailableLeagueSeasons(event, source).catch((error: unknown) => {
       console.warn('[season catalogue]', error)
-      return []
+      return { seasons: [], partial: true }
     }),
   ])
   const confirmed = Object.keys(verified).filter(season => verified[season] === 'available')
-  const seasons = [...new Set([...confirmed, ...available])].filter(season => verified[season] !== 'unavailable').sort().reverse()
-  return { seasons }
+  const seasons = [...new Set([...confirmed, ...available.seasons])].filter(season => verified[season] !== 'unavailable').sort().reverse()
+  return { seasons, partial: available.partial }
 })

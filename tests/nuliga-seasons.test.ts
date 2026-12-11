@@ -35,6 +35,39 @@ describe('nuLiga season discovery', () => {
     })
   })
 
+  it('keeps the other years across batches when a season fails, without fetching any team details', async () => {
+    const { listAvailableLeagueSeasons } = await import('../server/utils/league/discoverSeasons')
+    const years = [25, 24, 23, 22]
+    const archive = years.map(year => `<a href="${base}/leaguePage?championship=W%C3%9C+${year}%2F${year + 1}">Archiv</a>`).join('')
+    let unavailable = true
+    const fetch = vi.fn(async (input: string) => {
+      const url = new URL(input)
+      if (url.pathname.endsWith('/championshipArchive')) {
+        return new Response(`<table class="matrix"><tr><td>${archive}</td></tr></table>`)
+      }
+      const year = url.searchParams.get('searchTimeRangeFrom')?.slice(-4)
+      if (unavailable && year === '2024') {
+        return new Response(null, { status: 503 })
+      }
+      return new Response(`<table class="result-set"><tr><td></td><td>01.10.${year}</td>${'<td></td>'.repeat(4)}
+        <td>OL WÜ</td><td>SF HN-Biberach 1</td><td>Gast 1</td><td>4:4</td></tr></table>`)
+    })
+    vi.stubGlobal('fetch', fetch)
+    const source = { provider: 'nuliga', teamName: 'SF HN-Biberach 1', season: '2026/27', groupUrl: `https://svw-schach.liga.nu${group('WÜ 26/27', 1)}` } as const
+    const event = {} as Parameters<typeof listAvailableLeagueSeasons>[0]
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      expect(await listAvailableLeagueSeasons(event, source)).toEqual({ seasons: ['2025/26', '2023/24', '2022/23'], partial: true })
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(fetch.mock.calls.map(([url]) => new URL(url).pathname.split('/').at(-1))).toEqual(['championshipArchive', ...years.map(() => 'clubMeetings')])
+      unavailable = false
+      expect(await listAvailableLeagueSeasons(event, source)).toEqual({ seasons: ['2025/26', '2024/25', '2023/24', '2022/23'], partial: false })
+    }
+    finally {
+      warn.mockRestore()
+    }
+  })
+
   it('finds the requested club team group in one selected season and omits the cup', async () => {
     const { parseClubSeasonMeetings } = await import('../server/utils/league/discoverSeasons')
     const row = (championship: string, id: number, club = '11740') => `<tr>${'<td></td>'.repeat(6)}<td>OL WÜ</td><td>SF HN-Biberach 1</td><td>Gast 1</td><td><a title="Spielbericht" href="${base}/clubMeetingReport?championship=${encodeURIComponent(championship)}&group=${id}&club=${club}">4:4</a></td></tr>`

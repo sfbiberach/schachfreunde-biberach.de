@@ -2,6 +2,8 @@
 import type { LeagueTeamSnapshot } from '../../../shared/types/league'
 import { isLeagueSnapshotStale } from '#shared/constants/league'
 
+type TeamData = LeagueTeamSnapshot & { groupUrl: string }
+
 const LEAGUE_REFRESH_DELAYS_MS = [1_000, 2_000, 4_000] as const
 
 definePageMeta({
@@ -23,13 +25,13 @@ const archiveSeason = computed(() => {
   return typeof value === 'string' && /^20\d{2}-\d{2}$/u.test(value) ? value.replace('-', '/') : undefined
 })
 const leagueEndpoint = `/api/teams/${page.value.path.split('/').at(-1)}`
-const recentTeam = useState<{ snapshot: LeagueTeamSnapshot, expires: number } | null>(`recent:${leagueEndpoint}`, () => null)
+const recentTeam = useState<{ snapshot: TeamData, expires: number } | null>(`recent:${leagueEndpoint}`, () => null)
 const {
   data: league,
   error: leagueError,
   status: leagueStatus,
   refresh: refreshLeague,
-} = await useFetch<LeagueTeamSnapshot>(leagueEndpoint, {
+} = await useFetch<TeamData>(leagueEndpoint, {
   deep: false,
   server: false,
   lazy: true,
@@ -41,7 +43,7 @@ const {
     }
   },
   onResponse({ response }) {
-    const snapshot: LeagueTeamSnapshot | undefined = response._data
+    const snapshot: TeamData | undefined = response._data
     if (response.ok && snapshot && !isLeagueSnapshotStale(snapshot) && (snapshot.players.length || snapshot.matches.length)) {
       recentTeam.value = { snapshot, expires: Date.now() + 30_000 }
     }
@@ -134,12 +136,13 @@ const currentSeason = computed(() => displayedLeague.value?.season ?? page.value
 const selectedSeason = computed(() => archiveSeason.value ?? currentSeason.value)
 const seasonDirectory = useState<string[]>(`league-seasons:${leagueEndpoint}`, () => [])
 const seasonDirectoryExpires = useState<number>(`league-seasons-expires:${leagueEndpoint}`, () => 0)
+const directoryPartial = useState<boolean>(`league-seasons-partial:${leagueEndpoint}`, () => false)
 const directoryLoading = ref(false)
 const directoryError = ref(false)
 const archiveLoading = ref(false)
 const archiveError = ref<'missing' | 'failed'>()
-const archiveData = shallowRef<LeagueTeamSnapshot>()
-const archived = new Map<string, LeagueTeamSnapshot>()
+const archiveData = shallowRef<TeamData>()
+const archived = new Map<string, TeamData>()
 let selection: AbortController | undefined
 
 const seasonItems = computed(() => {
@@ -157,9 +160,10 @@ async function loadSeasonDirectory() {
   directoryLoading.value = true
   directoryError.value = false
   try {
-    const { seasons } = await $fetch('/api/league/seasons', { query: { team: leagueEndpoint.split('/').at(-1) } })
+    const { seasons, partial } = await $fetch('/api/league/seasons', { query: { team: leagueEndpoint.split('/').at(-1) } })
     seasonDirectory.value = seasons
-    seasonDirectoryExpires.value = Date.now() + 30 * 60_000
+    directoryPartial.value = partial
+    seasonDirectoryExpires.value = Date.now() + (partial ? 5 : 30) * 60_000
   }
   catch {
     directoryError.value = true
@@ -189,7 +193,7 @@ async function loadHistoricalSeason(season: string | undefined) {
   selection = controller
   archiveLoading.value = true
   try {
-    const response = await $fetch<LeagueTeamSnapshot>(leagueEndpoint, { query: { season }, signal: controller.signal })
+    const response = await $fetch<TeamData>(leagueEndpoint, { query: { season }, signal: controller.signal })
     if (!controller.signal.aborted && response.season === season) {
       archiveData.value = response
       archived.set(season, response)
@@ -213,6 +217,24 @@ async function loadHistoricalSeason(season: string | undefined) {
 }
 
 const selectedLeague = computed(() => archiveSeason.value ? archiveData.value : displayedLeague.value)
+const detailPage = computed(() => {
+  const team = page.value
+  const league = team?.league
+  if (!league || !team?.links?.length) {
+    return team
+  }
+  const snapshot = selectedLeague.value
+  const links = team.links.map((link) => {
+    if (link.to !== league.groupUrl) {
+      return link
+    }
+    if (snapshot?.groupUrl && snapshot.season === selectedSeason.value) {
+      return { ...link, to: snapshot.groupUrl }
+    }
+    return archiveSeason.value ? { ...link, label: `Liga ${league.season} bei nuLiga` } : link
+  })
+  return { ...team, links }
+})
 const showArchiveLoading = useDelayedPending(() => archiveLoading.value, 400)
 onMounted(() => watch(archiveSeason, (season, previous) => {
   void loadHistoricalSeason(season)
@@ -229,7 +251,7 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
 </script>
 
 <template>
-  <ArticleDetailLayout v-if="page" :page="page" collection="team" :copy-body="copyBody">
+  <ArticleDetailLayout v-if="page && detailPage" :page="detailPage" collection="team" :copy-body="copyBody">
     <div ref="copyBody" data-team-detail>
       <ContentRenderer :value="page" />
     </div>
@@ -254,8 +276,8 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
             {{ directoryLoading ? 'Saisons werden geladen …' : 'Keine passende Saison' }}
           </template>
         </USelectMenu>
-        <p v-if="directoryError" class="basis-full text-sm text-muted sm:text-right" role="status">
-          Saisonliste derzeit nicht verfügbar.
+        <p v-if="directoryError || directoryPartial" class="basis-full text-sm text-muted sm:text-right" role="status">
+          {{ directoryError ? 'Saisonliste derzeit nicht verfügbar.' : 'Saisonliste derzeit unvollständig.' }}
         </p>
       </div>
       <TeamCompetition v-if="selectedLeague" :team="selectedLeague" :refreshing="!archiveSeason && leagueRefreshing" />

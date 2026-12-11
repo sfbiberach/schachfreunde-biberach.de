@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
     if (!data.matches.length) {
       throw createError({ statusCode: 404, statusMessage: 'No verified team data for this season' })
     }
-    return data
+    return { ...data, groupUrl: archived.groupUrl }
   }
 
   const current = await currentLeagueSource(event, fallback)
@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
       recordSeasonAvailability(event, slug, data.season, 'available')
     }
     if (data.matches.length > 0 || current.season === fallback.season) {
-      return data
+      return { ...data, groupUrl: current.groupUrl }
     }
   }
   catch (error) {
@@ -50,5 +50,5 @@ export default defineEventHandler(async (event) => {
   if (data.matches.length > 0) {
     recordSeasonAvailability(event, slug, data.season, 'available')
   }
-  return data
+  return { ...data, groupUrl: (previous ?? fallback).groupUrl }
 })

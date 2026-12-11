@@ -119,7 +119,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
             Spieler
           </dt>
           <dd class="font-semibold text-highlighted">
-            {{ team.players.length }}
+            {{ team.lineupRestricted ? 'Nicht öffentlich' : team.players.length }}
           </dd>
         </div>
         <div class="space-y-1 border-t border-l border-default p-4 sm:border-t-0 sm:p-5">

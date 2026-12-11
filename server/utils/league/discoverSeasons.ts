@@ -231,24 +231,39 @@ const loadClubSeasonIndex = defineCachedFunction(
     const archive = await loadArchive(event)
     const seasons = Object.keys(archive).sort().reverse()
     const catalogue: Record<string, ReturnType<typeof parseClubSeasonTeamIndex>> = {}
+    let partial = false
     // One listing per season for the entire club. Do not fetch any team portrait here.
     for (let offset = 0; offset < seasons.length; offset += 3) {
-      const batch = await Promise.all(seasons.slice(offset, offset + 3).map(async season =>
+      const batch = await Promise.allSettled(seasons.slice(offset, offset + 3).map(async season =>
         [season, parseClubSeasonTeamIndex(await loadSeasonMeetings(event, season), season)] as const,
       ))
-      for (const [season, teams] of batch) {
+      for (const result of batch) {
+        if (result.status === 'rejected') {
+          partial = true
+          console.warn('[season meetings]', result.reason)
+          continue
+        }
+        const [season, teams] = result.value
         catalogue[season] = teams
       }
     }
-    return catalogue
+    return { catalogue, partial }
   },
-  { name: 'nuliga-club-season-index', maxAge: DAY, swr: true, getKey: () => CLUB_ID },
+  {
+    name: 'nuliga-club-season-index-v2',
+    maxAge: DAY,
+    swr: true,
+    // Back off briefly on outages. Keep successful per-season listings in their own cache.
+    getMaxAge: entry => entry.value?.partial ? { maxAge: 300, staleMaxAge: 0 } : undefined,
+    getKey: () => CLUB_ID,
+  },
 )
 
 export async function listAvailableLeagueSeasons(event: RequestEvent, source: LeagueSource) {
-  const catalogue = await loadClubSeasonIndex(event)
+  const { catalogue, partial } = await loadClubSeasonIndex(event)
   const kind = teamKind(source)
-  return Object.keys(catalogue).filter(season => catalogue[season]?.[kind].includes(source.teamName))
+  const seasons = Object.keys(catalogue).filter(season => catalogue[season]?.[kind].includes(source.teamName))
+  return { seasons, partial }
 }
 
 export async function currentLeagueSource(event: RequestEvent, fallback: LeagueSource) {

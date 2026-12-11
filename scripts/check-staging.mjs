@@ -19,6 +19,7 @@ assert.equal(config.routes, undefined)
 
 const require = createRequire(import.meta.url)
 const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve('wrangler/package.json'))('miniflare')
+const leagueBase = '/cgi-bin/WebObjects/nuLigaSCHACHDE.woa/wa'
 const group = await readFile('tests/fixtures/nuliga-group.html', 'utf8')
 const team = await readFile('tests/fixtures/nuliga-team.html', 'utf8')
 const groupWithClubTeams = group.replace(/^.+SF HN-Biberach 1.+$/m, row =>
@@ -63,6 +64,21 @@ const worker = new Miniflare(convertV4MiniflareOptions({
       return new Response(null, { status: 503 })
     }
     leagueReads++
+    if (url.pathname.endsWith('/clubTeams')) {
+      return new Response(`<table><tr><td>Mannschaft 1</td><td><a href="${leagueBase}/groupPage?championship=W%C3%9C+26%2F27&group=5863">OL</a></td></tr></table>`)
+    }
+    if (url.pathname.endsWith('/championshipArchive')) {
+      const years = ['24%2F25', '25%2F26'].map(year => `<a href="${leagueBase}/leaguePage?championship=W%C3%9C+${year}">WÜ</a>`)
+      return new Response(`<table class="matrix"><tr><td>${years.join('')}</td></tr></table>`)
+    }
+    if (url.pathname.endsWith('/clubMeetings')) {
+      if (url.searchParams.get('searchTimeRangeFrom') === '01.07.2024') {
+        return new Response(null, { status: 503 })
+      }
+      return new Response(`<table class="result-set"><tr><td></td><td>01.10.2025</td>${'<td></td>'.repeat(4)}
+        <td>OL WÜ</td><td>SF HN-Biberach 2</td><td>Gast 1</td>
+        <td><a title="Spielbericht" href="${leagueBase}/clubMeetingReport?championship=W%C3%9C+25%2F26&group=4211&club=11740">4:4</a></td></tr></table>`)
+    }
     const fixture = url.pathname.endsWith('/groupPage')
       ? groupWithClubTeams
       : team.replaceAll('SF HN-Biberach 1', `SF HN-Biberach ${Number(url.searchParams.get('teamtable')) - 100}`)
@@ -98,6 +114,16 @@ try {
   assert(reads > 0)
   assert.equal((await request('/api/club-pulse')).status, 200)
   assert.equal(leagueReads, reads)
+
+  const seasonsPath = '/api/league/seasons?team=mannschaft-2'
+  for (let visit = 0; visit < 2; visit++) {
+    assert.deepEqual(await (await request(seasonsPath)).json(), { seasons: ['2025/26'], partial: true })
+    assert.equal(leagueReads, reads + 3, 'Only the directory and two season listings, no team portraits')
+  }
+  const historical = await (await request('/api/teams/mannschaft-2?season=2025%2F26')).json()
+  assert.equal(new URL(historical.groupUrl).searchParams.get('group'), '4211')
+  assert.equal(leagueReads, reads + 5, 'Only fetch the selected group and portrait')
+  console.log('PASS partial season directory, warm reuse and lazy historical group URL')
 
   const home = await request('/')
   assert.equal(home.status, 200)

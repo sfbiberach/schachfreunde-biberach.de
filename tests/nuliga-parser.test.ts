@@ -1,7 +1,7 @@
 import type { LeagueSource } from '../shared/types/league'
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { parseNuLigaTeamPage, resolveNuLigaTeamUrl } from '../server/utils/league/parseNuLiga'
+import { parseNuLigaTeamPage, resolveNuLigaTeamUrl, verifyNuLigaClub } from '../server/utils/league/parseNuLiga'
 
 const source: LeagueSource = {
   provider: 'nuliga',
@@ -32,6 +32,18 @@ describe('nuLiga parser', () => {
       { board: '9', name: 'Beispiel, Alex', role: 'reserve', appearances: 1, boardPoints: '0,5 : 0,5' },
     ])
     expect(snapshot.players[0]).not.toHaveProperty('memberNumber')
+  })
+
+  it('identifies the club and distinguishes a restricted historical lineup from a missing table', async () => {
+    const html = await fixture('nuliga-team.html')
+    expect(verifyNuLigaClub(html, '11740')).toBe(true)
+    expect(verifyNuLigaClub(html, '999')).toBe(false)
+    const restricted = html.replace('<body>', '<body><form id="historicalDataForm"></form>')
+    const snapshot = parseNuLigaTeamPage(restricted, source, source.groupUrl)
+    expect(snapshot.lineupRestricted).toBe(true)
+    expect(snapshot.players).toEqual([])
+    expect(snapshot.matches).toHaveLength(2)
+    expect(() => parseNuLigaTeamPage('<body></body>', source, source.groupUrl)).toThrow('nuLiga player table not found')
   })
 
   it('fails closed when the configured team is missing', async () => {
