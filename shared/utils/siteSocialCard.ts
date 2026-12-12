@@ -76,7 +76,7 @@ export function createSiteCardProps(source: SiteSocialSource | null | undefined,
     : undefined
 
   return {
-    accent: accentColors[accentName],
+    accent: accentColors[options.kind === 'team' ? 'verein' : accentName],
     accentName,
     description,
     eyebrow: options.eyebrow || resolveEyebrow(options.kind, source?.category),

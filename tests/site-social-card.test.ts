@@ -37,6 +37,18 @@ describe('site social cards', () => {
     })
   })
 
+  it.each(['1. Mannschaft', '4. Mannschaft', '1. Jugendmannschaft', '2. Jugendmannschaft'])('uses club blue for %s', (title) => {
+    const team = createSiteCardProps({ title, category: title.includes('Jugend') ? 'Jugend' : 'Mannschaft' }, { kind: 'team' })
+
+    expect(team).toMatchObject({ accent: '#3b82f6', accentName: 'mannschaft' })
+  })
+
+  it('keeps the category accent for team articles', () => {
+    const article = createSiteCardProps({ category: 'Mannschaft' }, { kind: 'article' })
+
+    expect(article.accent).toBe('#22c55e')
+  })
+
   it('maps team and tournament metadata', () => {
     const team = createSiteCardProps({
       title: '1. Mannschaft',
