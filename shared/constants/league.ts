@@ -1,4 +1,4 @@
-import type { LeagueTeamSnapshot } from '../types/league'
+import type { LeaguePosition, LeagueTeamSnapshot } from '../types/league'
 
 export const LEAGUE_CACHE_MAX_AGE_SECONDS = 6 * 60 * 60
 export const LEAGUE_CACHE_MAX_AGE_MS = LEAGUE_CACHE_MAX_AGE_SECONDS * 1000
@@ -15,6 +15,29 @@ const berlinClock = new Intl.DateTimeFormat('en-CA', {
   minute: '2-digit',
   hourCycle: 'h23',
 })
+
+export function currentLeagueSeason(now = Date.now()) {
+  const parts = berlinClock.formatToParts(now)
+  const year = Number(parts.find(part => part.type === 'year')?.value)
+  const month = Number(parts.find(part => part.type === 'month')?.value)
+  const start = month < 7 ? year - 1 : year
+  return `${start}/${String(start + 1).slice(-2)}`
+}
+
+export function leaguePosition({ standings, team, season, fetchedAt }: LeagueTeamSnapshot): LeaguePosition | undefined {
+  if (!standings || standings.length < 2 || !standings.some(row => Number(row.played) > 0)) {
+    return
+  }
+  // An official shared rank need not match a team's row number.
+  const own = standings.find(row => row.teamName === team.name)
+  if (!own || new Set(standings.map(row => row.teamName)).size !== standings.length) {
+    return
+  }
+  const rank = Number(own.rank)
+  if (Number.isInteger(rank) && rank > 0 && rank <= standings.length) {
+    return { rank, total: standings.length, season, fetchedAt }
+  }
+}
 
 export function hasOpenLeagueResultInRefreshWindow(snapshot: Pick<LeagueTeamSnapshot, 'matches'>, now = Date.now()) {
   const parts = berlinClock.formatToParts(now)

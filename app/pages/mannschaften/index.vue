@@ -15,9 +15,20 @@ if (import.meta.prerender && teams.value) {
   prerenderRoutes(teams.value.map(team => team.path))
 }
 
+// Hydrate the prerendered cards first, even when a warm Worker responds immediately.
+const { data: positions, execute: loadPositions } = await useFetch('/api/league/positions', { server: false, immediate: false, retry: 0 })
+onMounted(() => loadPositions())
+
+// Reserve the standard footer inset and one text-sm line while a position is missing.
+const cardUi = { container: 'gap-y-1 p-4 sm:p-5', description: 'line-clamp-3' }
+const cardWithoutPositionUi = { ...cardUi, body: 'pb-9' }
+const cards = computed(() => (teams.value ?? []).map((team) => {
+  const position = positions.value?.[team.path]
+  return { ...team, position: position?.season === team.league?.season ? position : undefined }
+}))
 const teamGroups = computed(() => [
-  { label: 'Erwachsene', entries: (teams.value ?? []).filter(team => !team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
-  { label: 'Jugend', entries: (teams.value ?? []).filter(team => team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
+  { label: 'Erwachsene', entries: cards.value.filter(team => !team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
+  { label: 'Jugend', entries: cards.value.filter(team => team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
 ].filter(group => group.entries.length))
 
 usePageSeo(page)
@@ -44,15 +55,22 @@ const header = computed(() => resolvePageHeader(page.value))
             <li v-for="team in group.entries" :key="team.path" class="min-w-0">
               <UPageCard
                 :to="team.path"
+                :aria-describedby="team.position ? `position-${team.stem}` : undefined"
                 :title="team.title"
                 :description="team.description"
                 variant="subtle"
                 class="h-full"
-                :ui="{ container: 'gap-y-1 p-4 sm:p-5', description: 'line-clamp-3' }"
+                :ui="team.position || !team.league ? cardUi : cardWithoutPositionUi"
               >
                 <template v-if="team.league?.competition" #header>
                   <p class="text-sm text-muted">
                     {{ team.league.competition }}
+                  </p>
+                </template>
+                <template v-if="team.position" #footer>
+                  <p :id="`position-${team.stem}`" class="text-sm font-medium text-toned tabular-nums">
+                    <span>{{ formatLeaguePosition(team.position) }}</span>
+                    <span class="sr-only"> · nuLiga · Stand: {{ formatLeagueDateTime(team.position.fetchedAt) }}</span>
                   </p>
                 </template>
               </UPageCard>

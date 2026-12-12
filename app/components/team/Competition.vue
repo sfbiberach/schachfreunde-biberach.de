@@ -2,6 +2,7 @@
 import type { TableColumn, TabsItem } from '@nuxt/ui'
 import type { LeagueMatch, LeagueTeamSnapshot } from '../../../shared/types/league'
 import { useDocumentVisibility } from '@vueuse/core'
+import { leaguePosition } from '#shared/constants/league'
 
 const props = defineProps<{
   team: LeagueTeamSnapshot & { groupUrl: string }
@@ -9,6 +10,7 @@ const props = defineProps<{
 }>()
 
 const route = useRoute()
+const position = computed(() => leaguePosition(props.team))
 const matches = computed(() => props.team.matches.toSorted((left, right) =>
   left.date.localeCompare(right.date)
   || (left.time ?? '24:00').localeCompare(right.time ?? '24:00')
@@ -141,6 +143,9 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
           </dt>
           <dd class="font-semibold text-highlighted">
             {{ team.team.competition ?? 'Mannschaftswettbewerb' }}
+          </dd>
+          <dd v-if="position" class="text-sm font-medium text-toned tabular-nums">
+            {{ formatLeaguePosition(position) }}
           </dd>
         </div>
         <div class="space-y-1 border-t border-default p-4 sm:border-t-0 sm:border-l sm:p-5">

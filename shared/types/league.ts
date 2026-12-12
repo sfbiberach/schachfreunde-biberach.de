@@ -34,6 +34,13 @@ export interface LeagueStanding {
   boardPoints: string
 }
 
+export interface LeaguePosition {
+  season: string
+  fetchedAt: string
+  rank: number
+  total: number
+}
+
 export interface LeagueTeamSnapshot {
   schemaVersion: 1
   sourceUrl: string

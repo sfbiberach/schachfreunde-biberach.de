@@ -17,12 +17,7 @@ export function createLeagueTeamCache(now: () => number = Date.now, onError: (er
   const retryAfterFailure = new Map<string, number>()
   const recentWrites = new Map<string, { entry: LeagueCacheEntry, until: number }>()
 
-  return async function readTeam(
-    key: string,
-    storage: LeagueCacheAccess,
-    fetchTeam: () => Promise<LeagueTeamSnapshot>,
-    options: { includeStandings?: boolean } = {},
-  ) {
+  async function peek(key: string, storage: Pick<LeagueCacheAccess, 'read'>) {
     const persisted = await storage.read(key).catch((error: unknown) => {
       onError(error)
       return null
@@ -31,10 +26,19 @@ export function createLeagueTeamCache(now: () => number = Date.now, onError: (er
     if (recent && recent.until <= now()) {
       recentWrites.delete(key)
     }
-    const cached = recent && recent.until > now()
+    return recent && recent.until > now()
       && (!persisted?.value || recent.entry.value.fetchedAt >= persisted.value.fetchedAt)
       ? recent.entry
       : persisted
+  }
+
+  async function readTeam(
+    key: string,
+    storage: LeagueCacheAccess,
+    fetchTeam: () => Promise<LeagueTeamSnapshot>,
+    options: { includeStandings?: boolean } = {},
+  ) {
+    const cached = await peek(key, storage)
 
     async function save(entry: LeagueCacheEntry) {
       // Keep the new value available to this isolate while the KV write propagates.
@@ -83,4 +87,6 @@ export function createLeagueTeamCache(now: () => number = Date.now, onError: (er
     }
     return cached.value
   }
+
+  return Object.assign(readTeam, { peek })
 }

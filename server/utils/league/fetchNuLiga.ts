@@ -1,6 +1,7 @@
 import type { RequestEvent } from 'nuxt/server'
-import type { LeagueSource } from '../../../shared/types/league'
+import type { LeaguePosition, LeagueSource } from '../../../shared/types/league'
 import type { LeagueCacheEntry } from './teamCache'
+import { currentLeagueSeason, isLeagueSnapshotStale, leaguePosition } from '../../../shared/constants/league'
 import { parseNuLigaGroupPage, parseNuLigaTeamPage, verifyNuLigaClub } from './parseNuLiga'
 import { leagueSourceSchema, leagueTeamSnapshotSchema } from './schemas'
 import { createLeagueTeamCache } from './teamCache'
@@ -53,16 +54,43 @@ function sourceCacheKey(source: LeagueSource) {
     hash ^= value.charCodeAt(index)
     hash = Math.imul(hash, 16_777_619)
   }
-  return Math.abs(hash >>> 0).toString(36)
+  // Keep Nitro's previous key so existing season snapshots remain available.
+  return `nitro/functions:nuliga-team:${Math.abs(hash >>> 0).toString(36)}.json`
 }
 
 const readTeam = createLeagueTeamCache()
 
+// Opening the directory never populates or refreshes a nuLiga snapshot.
+export async function readLeaguePositions(sources: Record<string, LeagueSource>, now = Date.now()) {
+  const cache = useStorage('cache')
+  const season = currentLeagueSeason(now)
+  const positions: Record<string, LeaguePosition> = {}
+  await Promise.all(Object.entries(sources).map(async ([path, source]) => {
+    if (source.season !== season) {
+      return
+    }
+    const entry = await readTeam.peek(sourceCacheKey(source), { read: key => cache.getItem<LeagueCacheEntry>(key) })
+    const snapshot = leagueTeamSnapshotSchema.safeParse(entry?.value).data
+    if (!snapshot || snapshot.season !== season || snapshot.team.name !== source.teamName
+      || Date.parse(snapshot.fetchedAt) > now || isLeagueSnapshotStale(snapshot, now)) {
+      return
+    }
+    const portrait = new URL(snapshot.sourceUrl)
+    const group = new URL(source.groupUrl)
+    if (portrait.origin !== group.origin || (portrait.searchParams.has('group') && portrait.searchParams.get('group') !== group.searchParams.get('group'))) {
+      return
+    }
+    const position = leaguePosition(snapshot)
+    if (position) {
+      positions[path] = position
+    }
+  }))
+  return positions
+}
+
 export function getCachedLeagueTeam(event: RequestEvent, source: LeagueSource, options?: { includeStandings?: boolean }) {
   const cache = useStorage('cache')
-  // Reuse Nitro's previous key and value envelope, so existing snapshots remain available.
-  const key = `nitro/functions:nuliga-team:${sourceCacheKey(source)}.json`
-  return readTeam(key, {
+  return readTeam(sourceCacheKey(source), {
     read: key => cache.getItem<LeagueCacheEntry>(key),
     write: (key, entry) => cache.setItem(key, entry),
     defer: (promise) => {

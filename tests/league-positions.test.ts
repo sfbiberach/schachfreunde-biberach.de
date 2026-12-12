@@ -1,0 +1,120 @@
+import type { LeagueSource, LeagueTeamSnapshot } from '../shared/types/league'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatLeaguePosition } from '../app/utils/league'
+import { readLeaguePositions } from '../server/utils/league/fetchNuLiga'
+import { createLeagueTeamCache } from '../server/utils/league/teamCache'
+import { currentLeagueSeason, LEAGUE_CACHE_MAX_AGE_MS, leaguePosition } from '../shared/constants/league'
+
+const fetchedAt = '2026-12-12T12:05:00.000Z'
+const now = Date.parse(fetchedAt)
+const base = 'https://svw-schach.liga.nu/cgi-bin/WebObjects/nuLigaSCHACHDE.woa/wa'
+const adult: LeagueSource = {
+  season: '2026/27',
+  teamName: 'SF HN-Biberach 1',
+  provider: 'nuliga',
+  groupUrl: `${base}/groupPage?championship=W%C3%9C+26%2F27&group=5863`,
+}
+const youth = { ...adult, groupUrl: `${base}/groupPage?championship=W%C3%9C+Jugend+26%2F27&group=5946` }
+const first = { rank: '1', teamName: 'Gast', played: '3', matchPoints: '4', boardPoints: '12,0' }
+const own = { ...first, rank: '2.', teamName: adult.teamName }
+const snapshot: LeagueTeamSnapshot = {
+  schemaVersion: 1,
+  fetchedAt,
+  season: adult.season,
+  sourceUrl: `${base}/teamPortrait?teamtable=101&group=5863`,
+  team: { name: adult.teamName },
+  standings: [first, own],
+  matches: [],
+  players: [{ name: 'Not in the response', board: '1', role: 'starter' }],
+}
+
+describe('team positions', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('uses the reported rank, not the row index, including tied places', () => {
+    expect(formatLeaguePosition(leaguePosition(snapshot)!)).toBe('Platz 2 von 2')
+    const tied = { ...snapshot, standings: [first, { ...own, rank: '1' }] }
+    expect(formatLeaguePosition(leaguePosition(tied)!)).toBe('Platz 1 von 2')
+  })
+
+  it('does not guess a position for an empty, ambiguous or incomplete group', () => {
+    const cases = [
+      undefined,
+      [own],
+      [own, own],
+      [first, { ...first, teamName: 'B' }],
+      [first, { ...own, rank: '3' }],
+      [first, own].map(row => ({ ...row, played: '0' })),
+    ]
+    for (const standings of cases) {
+      expect(leaguePosition({ ...snapshot, standings })).toBeUndefined()
+    }
+  })
+
+  it('switches league seasons at local midnight on July 1 in Berlin', () => {
+    expect(currentLeagueSeason(Date.parse('2027-06-30T21:59:59Z'))).toBe('2026/27')
+    expect(currentLeagueSeason(Date.parse('2027-06-30T22:00:00Z'))).toBe('2027/28')
+  })
+
+  it('reads only the existing group-specific keys and exposes no portrait, player or fixture data', async () => {
+    const junior = { ...snapshot, sourceUrl: snapshot.sourceUrl.replace('5863', '5946'), standings: [{ ...own, rank: '1' }, first] }
+    const getItem = vi.fn(async (key: string) => ({ value: key.endsWith(':1tu5f7d.json') ? snapshot : junior }))
+    vi.stubGlobal('useStorage', () => ({ getItem }))
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    expect(await readLeaguePositions({ adult, youth }, now)).toEqual({
+      adult: { rank: 2, total: 2, season: adult.season, fetchedAt },
+      youth: { rank: 1, total: 2, season: youth.season, fetchedAt },
+    })
+    expect(getItem.mock.calls.flat()).toEqual(['nitro/functions:nuliga-team:1tu5f7d.json', 'nitro/functions:nuliga-team:1e6uo9f.json'])
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('can read the same recent write before KV propagation without triggering a refresh', async () => {
+    const cache = createLeagueTeamCache(() => now)
+    const store = { read: vi.fn(async () => null), write: vi.fn(async () => {}) }
+    const fetch = vi.fn(async () => snapshot)
+    expect(await cache.peek('key', store)).toBeNull()
+    await cache('key', store, fetch)
+    expect((await cache.peek('key', store))?.value).toBe(snapshot)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(store.write).toHaveBeenCalledOnce()
+  })
+
+  it('drops missing, old, future, invalid and mismatched values without fetching, writing or revalidating', async () => {
+    const getItem = vi.fn()
+    const setItem = vi.fn()
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    vi.stubGlobal('useStorage', () => ({ getItem, setItem }))
+    expect(await readLeaguePositions({ adult: { ...adult, season: '2025/26' } }, now)).toEqual({})
+    expect(getItem).not.toHaveBeenCalled()
+    const cases = [
+      null,
+      {},
+      { ...snapshot, standings: undefined },
+      { ...snapshot, season: '2025/26' },
+      { ...snapshot, team: { name: 'B' } },
+      { ...snapshot, sourceUrl: snapshot.sourceUrl.replace('5863', '5946') },
+      { ...snapshot, fetchedAt: new Date(now - LEAGUE_CACHE_MAX_AGE_MS).toISOString() },
+      { ...snapshot, fetchedAt: new Date(now + 1000).toISOString() },
+      {
+        ...snapshot,
+        fetchedAt: new Date(now - 30 * 60_000).toISOString(),
+        matches: [{ id: 'game', date: '2026-12-12', time: '10:00', status: 'scheduled', home: 'A', away: 'B' }],
+      },
+    ]
+    for (const value of cases) {
+      getItem.mockResolvedValueOnce(value && { value })
+      expect(await readLeaguePositions({ adult }, now)).toEqual({})
+    }
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    getItem.mockResolvedValueOnce({ value: snapshot }).mockRejectedValueOnce(new Error('KV unavailable'))
+    expect(Object.keys(await readLeaguePositions({ adult, youth }, now))).toEqual(['adult'])
+    expect(fetch).not.toHaveBeenCalled()
+    expect(setItem).not.toHaveBeenCalled()
+  })
+})

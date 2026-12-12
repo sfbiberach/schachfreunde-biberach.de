@@ -1,4 +1,4 @@
-import type { LeagueMatch } from '../../shared/types/league'
+import type { LeagueMatch, LeaguePosition } from '../../shared/types/league'
 
 const dateFormatter = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',
@@ -23,6 +23,10 @@ export function formatLeagueDate(date: string) {
 
 export function formatLeagueDateTime(value: string) {
   return dateTimeFormatter.format(new Date(value))
+}
+
+export function formatLeaguePosition({ rank, total }: LeaguePosition) {
+  return `Platz ${rank} von ${total}`
 }
 
 export function getBerlinDateKey(now = new Date()) {
