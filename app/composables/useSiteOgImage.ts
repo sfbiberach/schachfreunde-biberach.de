@@ -10,6 +10,7 @@ import {
 interface UseSiteOgImageOptions {
   kind: SiteSocialKind
   eyebrow?: string
+  url?: string
 }
 
 export function useSiteOgImage<T extends SiteSocialSource>(
@@ -32,6 +33,7 @@ export function useSiteOgImage<T extends SiteSocialSource>(
     ...dimensions,
     alt,
     extension: 'png',
+    url: format === 'og' ? options.url : undefined,
     key: format,
   })
 

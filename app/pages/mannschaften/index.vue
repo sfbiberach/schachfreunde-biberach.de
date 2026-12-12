@@ -32,7 +32,7 @@ const teamGroups = computed(() => [
 ].filter(group => group.entries.length))
 
 usePageSeo(page)
-useSiteOgImage(page, { kind: 'page', eyebrow: 'Spielbetrieb' })
+useSiteOgImage(page, { kind: 'page', eyebrow: 'Spielbetrieb', url: '/og/mannschaften.png' })
 const overviewHero = useAppConfig().app.overviewHero
 const header = computed(() => resolvePageHeader(page.value))
 </script>
