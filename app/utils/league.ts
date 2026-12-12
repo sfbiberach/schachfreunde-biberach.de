@@ -36,6 +36,25 @@ export function getBerlinDateKey(now = new Date()) {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
+const berlinTime = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'Europe/Berlin',
+  hourCycle: 'h23',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+export function nextLeagueMatchId(orderedMatches: readonly LeagueMatch[], now: Date) {
+  const today = getBerlinDateKey(now)
+  const time = berlinTime.format(now)
+  return orderedMatches.find((match) => {
+    if (match.status !== 'scheduled' || match.result || match.date < today) {
+      return false
+    }
+    // nuLiga uses midnight for an unknown start. Keep date-only matches through that Berlin day.
+    return match.date > today || !match.time || match.time === '00:00' || match.time > time
+  })?.id
+}
+
 export function splitLeagueScore(result?: string) {
   const match = result?.match(/^\s*(\d+(?:[.,]\d+)?)\s*:\s*(\d+(?:[.,]\d+)?)\s*$/u)
   return match ? { home: match[1]!, away: match[2]! } : null

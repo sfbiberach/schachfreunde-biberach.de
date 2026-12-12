@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TableColumn, TabsItem } from '@nuxt/ui'
 import type { LeagueMatch, LeagueTeamSnapshot } from '../../../shared/types/league'
+import { useDocumentVisibility } from '@vueuse/core'
 
 const props = defineProps<{
   team: LeagueTeamSnapshot
@@ -8,14 +9,32 @@ const props = defineProps<{
 }>()
 
 const route = useRoute()
-const today = getBerlinDateKey()
 const matches = computed(() => props.team.matches.toSorted((left, right) =>
   left.date.localeCompare(right.date)
   || (left.time ?? '24:00').localeCompare(right.time ?? '24:00')
   || (left.round ?? '').localeCompare(right.round ?? '', 'de', { numeric: true })
   || left.id.localeCompare(right.id),
 ))
-const nextMatchId = computed(() => matches.value.find(match => match.status === 'scheduled' && !match.result && match.date >= today)?.id)
+const now = shallowRef(new Date())
+const nextMatchId = computed(() => nextLeagueMatchId(matches.value, now.value))
+const visibility = useDocumentVisibility()
+
+// Advance the marker at minute boundaries without polling nuLiga or ticking in a hidden tab.
+onMounted(() => watch([visibility, matches], ([state], _, onCleanup) => {
+  if (state !== 'visible') {
+    return
+  }
+  let timer: ReturnType<typeof setTimeout>
+  function tick() {
+    now.value = new Date()
+    if (nextMatchId.value) {
+      timer = setTimeout(tick, 60_000 - now.value.getTime() % 60_000)
+    }
+  }
+  tick()
+  onCleanup(() => clearTimeout(timer))
+}, { immediate: true }))
+
 const compactDateFormatter = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
   month: '2-digit',
@@ -162,7 +181,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       :unmount-on-hide="false"
       :ui="{
         list: 'w-full border-b border-default',
-        trigger: 'flex-1 sm:flex-none',
+        trigger: 'flex-auto scroll-mt-24 px-2 sm:flex-none sm:px-3',
         content: 'pt-8',
       }"
     >
@@ -219,7 +238,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
                     :rel="row.original.reportUrl ? 'noopener noreferrer' : undefined"
                     :aria-label="row.original.reportUrl ? `Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${matchScores.get(row.original.id)?.label}` : undefined"
                     class="inline-grid grid-cols-[2.75ch_auto_2.75ch] items-baseline rounded-xs text-sm leading-5 font-normal whitespace-nowrap text-highlighted tabular-nums"
-                    :class="row.original.reportUrl ? '[&>span]:underline-offset-3 hover:[&>span]:underline focus-visible:[&>span]:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : ''"
+                    :class="row.original.reportUrl ? '-mt-2 -mb-1 scroll-mt-24 py-1.5 md:-my-1.5 [&>span]:underline-offset-3 hover:[&>span]:underline focus-visible:[&>span]:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary' : ''"
                   >
                     <template v-if="matchScores.get(row.original.id)?.home && matchScores.get(row.original.id)?.away">
                       <span class="justify-self-end">{{ matchScores.get(row.original.id)?.home }}</span><span>:</span><span class="justify-self-start">{{ matchScores.get(row.original.id)?.away }}</span>
