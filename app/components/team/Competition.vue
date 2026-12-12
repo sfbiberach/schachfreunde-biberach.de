@@ -139,10 +139,10 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
         <div class="space-y-1 border-t border-default p-4 sm:border-t-0 sm:border-l sm:p-5">
           <dt class="flex items-center gap-2 text-sm text-muted">
             <UIcon name="i-ph-users-three-duotone" class="size-4 shrink-0" />
-            Spieler
+            {{ team.lineupRestricted ? 'Aufstellung' : 'Spieler' }}
           </dt>
           <dd class="font-semibold text-highlighted">
-            {{ team.lineupRestricted ? 'Nicht öffentlich' : team.players.length }}
+            {{ team.lineupRestricted ? 'Bei nuLiga mit Anmeldung' : team.players.length }}
           </dd>
         </div>
         <div class="space-y-1 border-t border-l border-default p-4 sm:border-t-0 sm:p-5">
@@ -285,7 +285,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
             <h2 id="lineup-heading" class="text-2xl font-bold text-highlighted">
               Mannschaftsaufstellung
             </h2>
-            <p class="mt-1 text-sm text-muted">
+            <p v-if="!team.lineupRestricted" class="mt-1 text-sm text-muted">
               Gemeldete Spieler und ihre bisherigen Einsätze.
             </p>
           </div>
@@ -295,7 +295,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
             color="neutral"
             variant="subtle"
             title="Historische Aufstellung bei nuLiga"
-            description="nuLiga weist für diese Saison auf einen Zugang für personenbezogene Archivdaten hin. Die Aufstellung stellen wir deshalb nicht erneut öffentlich dar."
+            description="Für diese historische Aufstellung verweist nuLiga auf die Anmeldung."
             :actions="[{
               label: 'Bei nuLiga öffnen',
               to: team.sourceUrl,
