@@ -56,6 +56,7 @@ export const archiveSourceSchema = z.object({
   description: z.string().trim().min(1).max(500),
   date: z.string().regex(/^\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/),
   sourceTitle: z.string().trim().min(1),
+  issuePath: z.string().regex(/^\/chronik\/quellen\/ausgabe-\d{4}-\d{2}-\d{2}(?:#[a-z0-9_-]+)?$/u).optional(),
   sourceUrl: z.url().refine((value) => {
     const url = URL.parse(value)
     return url?.protocol === 'https:' && !url.hash && !url.username && !url.password
@@ -70,6 +71,9 @@ export const archiveSourceSchema = z.object({
   authors: z.array(z.string().trim().min(1)).min(1).optional(),
   category: z.string().trim().min(1).optional(),
 }).superRefine((entry, context) => {
+  if (entry.issuePath && entry.archiveArticle) {
+    context.addIssue({ code: 'custom', path: ['issuePath'], message: 'Only a source notice can refer to an existing issue' })
+  }
   if (!entry.sourceUrl && entry.archiveArticle !== true) {
     context.addIssue({ code: 'custom', path: ['sourceUrl'], message: 'A source notice requires a working source URL' })
   }

@@ -52,6 +52,15 @@ describe('historical archive', () => {
     expect(archiveSourceLink(htmlSource)).toBe(htmlSource)
   })
 
+  it('allows a notice to point only to a local issue or its section and never hides a full article', () => {
+    const issuePath = '/chronik/quellen/ausgabe-2012-12-18#_3-mannschaft-b-klasse'
+    expect(archiveSourceSchema.parse({ ...source, issuePath }).issuePath).toBe(issuePath)
+    expect(archiveSourceSchema.safeParse({ ...source, issuePath, archiveArticle: true }).success).toBe(false)
+    for (const target of ['https://example.invalid', '/chronik/quellen/other', '/chronik/quellen/ausgabe-2009-01-22/../other']) {
+      expect(archiveSourceSchema.safeParse({ ...source, issuePath: target }).success).toBe(false)
+    }
+  })
+
   it('keeps a readable article with a print citation, but never a source notice without a URL', () => {
     const printCitation = { ...source, sourceUrl: undefined }
     expect(archiveSourceSchema.safeParse(printCitation).success).toBe(false)

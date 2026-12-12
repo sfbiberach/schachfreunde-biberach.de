@@ -1,6 +1,7 @@
 ---
-title: "Vereinsbeitrag (Originaltext ausstehend)"
-description: "Der Originaltext wurde noch nicht für das Archiv abgeglichen."
+title: "Vierte Mannschaft bei Schwäbisch Hall V"
+description: "Der Bericht steht in den Biberacher Nachrichten vom 3. Dezember 2012."
+issuePath: "/chronik/quellen/ausgabe-2012-12-03#_4-mannschaft-d-klasse"
 category: "Mannschaft"
 date: "2012-12-02"
 sourcePage: 3

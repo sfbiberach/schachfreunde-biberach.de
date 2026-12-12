@@ -3,6 +3,7 @@ import { dirname, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { load } from 'cheerio'
+import { parse } from 'yaml'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const contentDir = resolve(rootDir, 'content')
@@ -177,10 +178,10 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
   // remaining notice instead of reserving one dated entry forever.
   const sourceDir = resolve(contentDir, 'archiv/quellen')
   const sourceFiles = (await readdir(sourceDir)).filter(file => file.endsWith('.md')).sort()
-  const sourceFlags = await Promise.all(sourceFiles.map(async file => ({
-    file,
-    notice: !/^archiveArticle:\s*true\s*$/m.test((await readFile(resolve(sourceDir, file), 'utf8')).split('---', 2)[1] ?? ''),
-  })))
+  const sourceFlags = await Promise.all(sourceFiles.map(async (file) => {
+    const { archiveArticle, issuePath } = parse((await readFile(resolve(sourceDir, file), 'utf8')).split('---', 2)[1])
+    return { file, issuePath, notice: !archiveArticle && !issuePath }
+  }))
   const noticeFile = sourceFlags.find(item => item.notice)?.file
   const notice = noticeFile ? `${index}/quellen/${noticeFile.slice(0, -3)}` : undefined
   const representative = [source, report, ...(notice ? [notice] : [])]
@@ -209,6 +210,19 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
     if (!payloadRoutes.includes(`/${route}`)) {
       throw new Error(`Generated archive index payload omits /${route}`)
     }
+  }
+  // Old bookmarks retain the exact PDF page and link to a single, indexed issue.
+  for (const { file, issuePath } of sourceFlags) {
+    if (!issuePath) {
+      continue
+    }
+    const path = `/${index}/quellen/${file.slice(0, -3)}`
+    const [issue, section] = issuePath.split('#')
+    if (payloadRoutes.includes(path) || !payloadRoutes.includes(issue)) {
+      throw new Error(`Expected only the original issue in the archive index: ${path} -> ${issue}`)
+    }
+    await assertRoute(path.slice(1), [`href="${issuePath}"`, '.pdf#page='])
+    await assertRoute(issue.slice(1), ['Min. Lesezeit', ...(section ? [`id="${section}"`] : [])])
   }
   const milestones = indexHtml('#chronicle-timeline a')
   if (milestones.length < 2) {

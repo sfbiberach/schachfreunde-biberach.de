@@ -81,6 +81,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     <template #context>
       <template v-if="entry.kind === 'quellen'">
         <DetailPageLink
+          v-if="entry.item.issuePath"
+          :to="entry.item.issuePath"
+          label="Zum Bericht in der Chronik"
+        />
+        <DetailPageLink
           v-if="entry.item.sourceUrl"
           :to="archiveSourceLink(entry.item.sourceUrl, entry.item.sourcePage)"
           :label="sourceLabel"

@@ -46,7 +46,7 @@ const search = computed({
 
 const { data: entries } = await useAsyncData('historical-archive:list', async () => {
   const [sources, reports] = await Promise.all([
-    queryArchiveCollection('archiveSource').select('path', 'title', 'description', 'date', 'category', 'author', 'authors', 'sourceTitle', 'topics', 'archiveArticle', 'readingMinutes').all(),
+    queryArchiveCollection('archiveSource').where('issuePath', 'IS NULL').select('path', 'title', 'description', 'date', 'category', 'author', 'authors', 'sourceTitle', 'topics', 'archiveArticle', 'readingMinutes').all(),
     queryArchiveCollection('archiveReport').select('path', 'title', 'description', 'date', 'category', 'readingMinutes').all(),
   ])
   return [

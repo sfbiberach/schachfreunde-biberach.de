@@ -22,6 +22,7 @@ export interface ArchiveItem {
 interface ArchiveCollectionRows {
   archiveSource: PageCollectionItemBase & Pick<ArchiveItem, 'date' | 'author' | 'authors' | 'category' | 'topics' | 'archiveArticle' | 'readingMinutes'> & {
     sourceTitle: string
+    issuePath?: string | null
     sourceUrl?: string | null
     sourcePage?: number
     sourceEndPage?: number

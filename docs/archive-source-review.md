@@ -14,7 +14,7 @@ Die Meldung des IUST-Teams vom 1. August 2022 ist im Original von der Turnierweb
 
 Der vom Vereinsvorstand gezeichnete Nachruf und der Biberacher Jugendbericht von Dimi Triantafillidis wurden aus den belegten Vereinsbeiträgen im Newsletter Württemberg übernommen. Die Nachruf-Bilder bleiben im verlinkten Original-PDF. Der Bezirksbericht zur Verbandsliga stammt dagegen nicht vom Verein.
 
-Die folgenden Einträge bleiben Quellenhinweise. Die Liste dokumentiert den konkreten Prüfschritt, nicht die Behauptung, dass kein Original existiert.
+Der Quellenhinweis von 2023 bleibt in der Übersicht. Die fünf älteren Adressen führen über `issuePath` zum Bericht in der jeweiligen Ausgabe und behalten ihren direkten PDF-Link. In der Übersicht erscheint jeweils nur die Ausgabe.
 
 | Eintrag | Grund |
 | --- | --- |
