@@ -20,6 +20,15 @@ if (!page.value) {
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'team' })
 const route = useRoute()
+// Keep the tab across season loads. Old bookmarks select it once.
+const initialTab = route.query.bereich
+const activeTab = ref<string | number>(initialTab === 'aufstellung' || initialTab === 'tabelle' ? initialTab : 'matches')
+onMounted(() => {
+  if (initialTab !== undefined) {
+    void navigateTo({ query: { ...route.query, bereich: undefined }, hash: route.hash }, { replace: true })
+  }
+})
+
 const archiveSeason = computed(() => {
   const value = route.query.saison
   return typeof value === 'string' && /^20\d{2}-\d{2}$/u.test(value) ? value.replace('-', '/') : undefined
@@ -286,7 +295,7 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           {{ directoryError ? 'Saisonliste derzeit nicht verfügbar.' : 'Saisonliste derzeit unvollständig.' }}
         </p>
       </div>
-      <TeamCompetition v-if="selectedLeague" :team="selectedLeague" :refreshing="!archiveSeason && leagueRefreshing" />
+      <TeamCompetition v-if="selectedLeague" v-model="activeTab" :team="selectedLeague" :refreshing="!archiveSeason && leagueRefreshing" />
       <UAlert
         v-else-if="archiveError"
         class="not-prose"

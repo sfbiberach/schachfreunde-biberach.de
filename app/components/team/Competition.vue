@@ -9,7 +9,7 @@ const props = defineProps<{
   refreshing?: boolean
 }>()
 
-const route = useRoute()
+const activeTab = defineModel<string | number>({ required: true })
 const position = computed(() => leaguePosition(props.team))
 const matches = computed(() => props.team.matches.toSorted((left, right) =>
   left.date.localeCompare(right.date)
@@ -73,18 +73,6 @@ const tabItems = computed<TabsItem[]>(() => [
     slot: 'standings',
   },
 ])
-
-const activeTab = computed<string | number>({
-  get: () => tabItems.value.find(item => item.value === route.query.bereich)?.value ?? 'matches',
-  set: (value) => {
-    void navigateTo({
-      query: {
-        ...route.query,
-        bereich: value === 'matches' ? undefined : String(value),
-      },
-    }, { replace: true })
-  },
-})
 
 const matchColumns: TableColumn<LeagueMatch>[] = [
   {
