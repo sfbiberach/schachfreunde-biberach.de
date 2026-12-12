@@ -12,12 +12,17 @@ interface LeagueCacheAccess {
 }
 
 export function createLeagueTeamCache(now: () => number = Date.now, onError: (error: unknown) => void = console.warn) {
-  // Share the in-flight marker within one Worker isolate. Stale reads never wait for another request's I/O.
-  const refreshing = new Set<string>()
+  // Only a legacy detail request waits for an upgrade. Ordinary stale reads still return immediately.
+  const refreshing = new Map<string, Promise<void>>()
   const retryAfterFailure = new Map<string, number>()
   const recentWrites = new Map<string, { entry: LeagueCacheEntry, until: number }>()
 
-  return async function readTeam(key: string, storage: LeagueCacheAccess, fetchTeam: () => Promise<LeagueTeamSnapshot>) {
+  return async function readTeam(
+    key: string,
+    storage: LeagueCacheAccess,
+    fetchTeam: () => Promise<LeagueTeamSnapshot>,
+    options: { includeStandings?: boolean } = {},
+  ) {
     const persisted = await storage.read(key).catch((error: unknown) => {
       onError(error)
       return null
@@ -48,9 +53,11 @@ export function createLeagueTeamCache(now: () => number = Date.now, onError: (er
       return value
     }
 
-    if (isLeagueSnapshotStale(cached.value, now()) && (retryAfterFailure.get(key) ?? 0) <= now() && !refreshing.has(key)) {
-      refreshing.add(key)
-      const revalidation = (async () => {
+    // Missing means this snapshot predates standings. A checked group without a usable table stores null.
+    const upgrade = options.includeStandings && cached.value.standings === undefined
+    let revalidation = refreshing.get(key)
+    if ((upgrade || isLeagueSnapshotStale(cached.value, now())) && (retryAfterFailure.get(key) ?? 0) <= now() && !revalidation) {
+      revalidation = (async () => {
         try {
           const value = await fetchTeam()
           await save({ value })
@@ -65,7 +72,14 @@ export function createLeagueTeamCache(now: () => number = Date.now, onError: (er
           refreshing.delete(key)
         }
       })()
-      storage.defer?.(revalidation)
+      refreshing.set(key, revalidation)
+      if (!upgrade) {
+        storage.defer?.(revalidation)
+      }
+    }
+    if (upgrade && revalidation) {
+      await revalidation
+      return recentWrites.get(key)?.entry.value ?? cached.value
     }
     return cached.value
   }

@@ -43,7 +43,7 @@ export async function fetchNuLigaTeam(sourceInput: LeagueSource) {
     throw new Error('Unexpected club in nuLiga team portrait')
   }
 
-  return leagueTeamSnapshotSchema.parse({ ...parseNuLigaTeamPage(teamHtml, source, teamUrl), standings })
+  return leagueTeamSnapshotSchema.parse({ ...parseNuLigaTeamPage(teamHtml, source, teamUrl), standings: standings ?? null })
 }
 
 function sourceCacheKey(source: LeagueSource) {
@@ -58,7 +58,7 @@ function sourceCacheKey(source: LeagueSource) {
 
 const readTeam = createLeagueTeamCache()
 
-export function getCachedLeagueTeam(event: RequestEvent, source: LeagueSource) {
+export function getCachedLeagueTeam(event: RequestEvent, source: LeagueSource, options?: { includeStandings?: boolean }) {
   const cache = useStorage('cache')
   // Reuse Nitro's previous key and value envelope, so existing snapshots remain available.
   const key = `nitro/functions:nuliga-team:${sourceCacheKey(source)}.json`
@@ -70,5 +70,5 @@ export function getCachedLeagueTeam(event: RequestEvent, source: LeagueSource) {
         event.waitUntil(promise)
       }
     },
-  }, () => fetchNuLigaTeam(source))
+  }, () => fetchNuLigaTeam(source), options)
 }

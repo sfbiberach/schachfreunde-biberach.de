@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
       recordSeasonAvailability(event, slug, season, 'unavailable')
       throw createError({ statusCode: 404, statusMessage: 'No verified team data for this season' })
     }
-    const data = await getCachedLeagueTeam(event, archived)
+    const data = await getCachedLeagueTeam(event, archived, { includeStandings: true })
     recordSeasonAvailability(event, slug, season, data.matches.length ? 'available' : 'unavailable')
     if (!data.matches.length) {
       throw createError({ statusCode: 404, statusMessage: 'No verified team data for this season' })
@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
 
   const current = await currentLeagueSource(event, fallback)
   try {
-    const data = await getCachedLeagueTeam(event, current)
+    const data = await getCachedLeagueTeam(event, current, { includeStandings: true })
     if (data.matches.length > 0) {
       recordSeasonAvailability(event, slug, data.season, 'available')
     }
@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
   const previousYear = Number(current.season.slice(0, 4)) - 1
   const previousSeason = `${previousYear}/${String(previousYear + 1).slice(-2)}`
   const previous = previousSeason === fallback.season ? fallback : await historicalLeagueSource(event, fallback, previousSeason)
-  const data = await getCachedLeagueTeam(event, previous ?? fallback)
+  const data = await getCachedLeagueTeam(event, previous ?? fallback, { includeStandings: true })
   if (data.matches.length > 0) {
     recordSeasonAvailability(event, slug, data.season, 'available')
   }

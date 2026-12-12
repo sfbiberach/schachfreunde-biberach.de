@@ -60,7 +60,7 @@ describe('official nuLiga standings', () => {
     })
     vi.stubGlobal('fetch', fetch)
     const snapshot = await fetchNuLigaTeam(source)
-    expect(snapshot.standings).toBeUndefined()
+    expect(snapshot.standings).toBeNull()
     expect(snapshot.matches).toHaveLength(2)
     expect(snapshot.players).toHaveLength(2)
     expect(fetch).toHaveBeenCalledTimes(2)

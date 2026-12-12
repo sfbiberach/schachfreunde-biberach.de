@@ -44,20 +44,25 @@ const compactDateFormatter = new Intl.DateTimeFormat('de-DE', {
 function formatCompactDate(date: string) {
   return compactDateFormatter.format(new Date(`${date}T12:00:00Z`))
 }
+
+function countBadge(count: number) {
+  return { label: String(count), color: 'neutral', variant: 'soft' } as const
+}
+
 const tabItems = computed<TabsItem[]>(() => [
   {
     label: 'Spiele',
     icon: 'i-ph-calendar-duotone',
     value: 'matches',
     slot: 'matches',
-    badge: props.team.matches.length,
+    badge: countBadge(props.team.matches.length),
   },
   {
     label: 'Aufstellung',
     icon: 'i-ph-users-three-duotone',
     value: 'aufstellung',
     slot: 'lineup',
-    badge: props.team.lineupRestricted ? undefined : props.team.players.length,
+    badge: props.team.lineupRestricted ? undefined : countBadge(props.team.players.length),
   },
   {
     label: 'Tabelle',

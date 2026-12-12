@@ -89,3 +89,83 @@ describe('league team cache on request', () => {
     expect(refresh).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('legacy standings migration on team details', () => {
+  const old = snapshot([finished])
+  const options = { includeStandings: true }
+  const updated = {
+    ...snapshot([finished], '2026-12-13T10:30:00.000Z'),
+    standings: [
+      { rank: '1', teamName: 'A', played: '1', matchPoints: '1', boardPoints: '4,0' },
+      { rank: '2', teamName: 'B', played: '1', matchPoints: '1', boardPoints: '4,0' },
+    ],
+  }
+
+  it('preserves a fresh older snapshot for Club Pulse, then upgrades it once for simultaneous team visits', async () => {
+    const cache = createLeagueTeamCache(() => at(updated.fetchedAt))
+    let finish!: (value: LeagueTeamSnapshot) => void
+    const task = new Promise<LeagueTeamSnapshot>((resolve) => {
+      finish = resolve
+    })
+    const fetch = vi.fn(() => task)
+    const storage = { read: vi.fn(async () => ({ value: old })), write: vi.fn(async () => {}) }
+    expect(await cache('group', storage, fetch)).toBe(old)
+    expect(fetch).not.toHaveBeenCalled()
+    const first = cache('group', storage, fetch, options)
+    const second = cache('group', storage, fetch, options)
+    expect(await cache('group', storage, fetch)).toBe(old)
+    expect(fetch).toHaveBeenCalledOnce()
+    finish(updated)
+    expect(await Promise.all([first, second])).toEqual([updated, updated])
+    // A propagating KV read still returns the pre-feature value.
+    expect(await cache('group', storage, fetch, options)).toBe(updated)
+    expect(storage.write).toHaveBeenCalledOnce()
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+
+  it('records a checked but unsupported table across isolates without a fetch loop', async () => {
+    const cache = () => createLeagueTeamCache(() => at(updated.fetchedAt))
+    const checked = { ...updated, standings: null }
+    const fetch = vi.fn(async () => checked)
+    let persisted = { value: old }
+    const storage = {
+      read: async () => persisted,
+      write: async (_key: string, entry: typeof persisted) => {
+        persisted = JSON.parse(JSON.stringify(entry))
+      },
+    }
+    expect(await cache()('group', storage, fetch, options)).toEqual(checked)
+    expect(await cache()('group', storage, fetch, options)).toEqual(checked)
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+
+  it('keeps games and the roster on failure, backs off and allows a later upgrade', async () => {
+    let now = at(updated.fetchedAt)
+    const cache = createLeagueTeamCache(() => now, vi.fn())
+    const legacy = { ...old, players: [{ name: 'Test', board: '1', role: 'starter' as const }] }
+    const storage = { read: async () => ({ value: legacy }), write: vi.fn(async () => {}) }
+    const fetch = vi.fn(async () => updated).mockRejectedValueOnce(new Error('Unavailable'))
+    expect(await cache('group', storage, fetch, options)).toBe(legacy)
+    now += 29 * 60_000
+    expect(await cache('group', storage, fetch, options)).toBe(legacy)
+    expect(storage.write).not.toHaveBeenCalled()
+    expect(fetch).toHaveBeenCalledOnce()
+    now += 60_000
+    expect(await cache('group', storage, fetch, options)).toBe(updated)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps normal stale-while-revalidate behavior once a table was checked', async () => {
+    const now = at(updated.fetchedAt) + LEAGUE_CACHE_MAX_AGE_MS
+    const cache = createLeagueTeamCache(() => now)
+    const tasks: Promise<void>[] = []
+    const storage = { read: async () => ({ value: updated }), write: vi.fn(async () => {}), defer: (task: Promise<void>) => tasks.push(task) }
+    const fresh = { ...updated, fetchedAt: new Date(now).toISOString() }
+    const fetch = vi.fn(async () => fresh)
+    expect(await cache('group', storage, fetch, options)).toBe(updated)
+    expect(tasks).toHaveLength(1)
+    await Promise.all(tasks)
+    expect(await cache('group', storage, fetch, options)).toBe(fresh)
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+})

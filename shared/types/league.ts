@@ -46,5 +46,5 @@ export interface LeagueTeamSnapshot {
   lineupRestricted?: boolean
   players: LeaguePlayer[]
   matches: LeagueMatch[]
-  standings?: LeagueStanding[]
+  standings?: LeagueStanding[] | null
 }

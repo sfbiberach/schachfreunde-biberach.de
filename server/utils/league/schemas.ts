@@ -26,7 +26,7 @@ export const leagueTeamSnapshotSchema = z.object({
     competition: z.string().min(1).optional(),
   }),
   lineupRestricted: z.boolean().optional(),
-  standings: leagueStandingsSchema.optional(),
+  standings: leagueStandingsSchema.nullish(),
   players: z.array(z.object({
     board: z.string().min(1),
     name: z.string().min(1),
