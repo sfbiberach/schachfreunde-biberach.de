@@ -256,7 +256,13 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
       <ContentRenderer :value="page" />
     </div>
 
-    <section v-if="page.league" class="mt-12 min-h-[38rem] sm:min-h-[33rem]" aria-label="Mannschaftsdaten" :aria-busy="archiveSeason ? archiveLoading : leaguePending || leagueRefreshing">
+    <section
+      v-if="page.league"
+      class="min-h-[38rem] sm:min-h-[33rem]"
+      :class="{ 'mt-12': page.body?.value?.length }"
+      aria-label="Mannschaftsdaten"
+      :aria-busy="archiveSeason ? archiveLoading : leaguePending || leagueRefreshing"
+    >
       <div class="not-prose mb-4 flex flex-wrap items-center justify-between gap-2 sm:justify-end">
         <label id="team-season-label" class="text-sm font-medium text-muted">Saison</label>
         <USelectMenu
@@ -267,6 +273,7 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           :loading="directoryLoading"
           icon="i-lucide-calendar-days"
           color="neutral"
+          size="sm"
           aria-labelledby="team-season-label"
           @update:model-value="chooseSeason"
           @update:open="open => open && loadSeasonDirectory()"

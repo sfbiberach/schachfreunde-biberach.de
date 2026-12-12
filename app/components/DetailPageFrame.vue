@@ -4,7 +4,7 @@ import type { HArticleHeaderBody } from '#components'
 
 type HeaderContextProps = InstanceType<typeof HArticleHeaderBody>['$props']
 
-const props = defineProps<{
+defineProps<{
   breadcrumbs?: BreadcrumbItem[]
   currentBreadcrumb?: BreadcrumbItem
   header?: PageHeaderProps
@@ -14,8 +14,6 @@ const props = defineProps<{
   contextCollection?: HeaderContextProps['collection']
   contextMobileOnly?: boolean
 }>()
-
-const parentBreadcrumb = computed(() => props.breadcrumbs?.at(-1))
 </script>
 
 <template>
@@ -33,17 +31,9 @@ const parentBreadcrumb = computed(() => props.breadcrumbs?.at(-1))
       <template v-if="currentBreadcrumb || $slots.headline" #headline>
         <HBreadcrumbs
           v-if="currentBreadcrumb"
-          :items="breadcrumbs ?? []"
-          :current="currentBreadcrumb"
-          class="hidden lg:block"
+          :items="[...(breadcrumbs ?? []), currentBreadcrumb]"
+          aria-label="Brotkrümelnavigation"
         />
-        <nav v-if="parentBreadcrumb?.to && currentBreadcrumb" aria-label="Brotkrümelnavigation" class="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-muted lg:hidden">
-          <ULink :to="parentBreadcrumb.to" class="shrink-0 hover:text-highlighted hover:underline">
-            {{ parentBreadcrumb.label }}
-          </ULink>
-          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0" aria-hidden="true" />
-          <span class="min-w-0 truncate" aria-current="page">{{ currentBreadcrumb.label }}</span>
-        </nav>
         <slot name="headline" />
       </template>
       <template v-if="$slots.actions" #links>

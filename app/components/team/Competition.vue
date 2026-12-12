@@ -153,23 +153,25 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       </dl>
 
       <template #footer>
-        <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-          <span role="status" aria-live="polite" class="flex items-center gap-1.5">
-            <UIcon v-if="refreshing" name="i-lucide-loader-circle" class="size-4 animate-spin" />
-            <span>
-              Aktualisiert {{ formatLeagueDateTime(team.fetchedAt) }}<template v-if="refreshing"> · Neue Daten werden geladen</template>
-            </span>
+        <div class="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+          <span role="status" aria-live="polite">
+            Stand: <time :datetime="team.fetchedAt">{{ formatLeagueDateTime(team.fetchedAt) }}</time>
+            <span v-if="refreshing" class="sr-only"> · Neue Daten werden geladen</span>
           </span>
-          <UButton
-            :to="team.sourceUrl"
-            target="_blank"
-            color="neutral"
-            variant="link"
-            size="sm"
-            trailing-icon="i-lucide-external-link"
-            label="Quelle: nuLiga"
-            class="px-0 whitespace-nowrap"
-          />
+          <span v-if="team.sourceUrl" class="inline-flex items-center gap-1.5">
+            <span aria-hidden="true">·</span>
+            <UButton
+              :to="team.sourceUrl"
+              target="_blank"
+              color="neutral"
+              variant="link"
+              size="sm"
+              trailing-icon="i-lucide-external-link"
+              label="nuLiga"
+              class="px-0 whitespace-nowrap"
+            />
+          </span>
+          <UIcon v-if="refreshing" name="i-lucide-loader-circle" class="size-4 motion-safe:animate-spin" aria-hidden="true" />
         </div>
       </template>
     </UCard>
