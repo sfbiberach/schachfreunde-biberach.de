@@ -26,6 +26,14 @@ export interface LeagueMatch {
   reportUrl?: string
 }
 
+export interface LeagueStanding {
+  rank: string
+  teamName: string
+  played: string
+  matchPoints: string
+  boardPoints: string
+}
+
 export interface LeagueTeamSnapshot {
   schemaVersion: 1
   sourceUrl: string
@@ -38,4 +46,5 @@ export interface LeagueTeamSnapshot {
   lineupRestricted?: boolean
   players: LeaguePlayer[]
   matches: LeagueMatch[]
+  standings?: LeagueStanding[]
 }

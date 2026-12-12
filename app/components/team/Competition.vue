@@ -4,7 +4,7 @@ import type { LeagueMatch, LeagueTeamSnapshot } from '../../../shared/types/leag
 import { useDocumentVisibility } from '@vueuse/core'
 
 const props = defineProps<{
-  team: LeagueTeamSnapshot
+  team: LeagueTeamSnapshot & { groupUrl: string }
   refreshing?: boolean
 }>()
 
@@ -55,19 +55,25 @@ const tabItems = computed<TabsItem[]>(() => [
   {
     label: 'Aufstellung',
     icon: 'i-ph-users-three-duotone',
-    value: 'lineup',
+    value: 'aufstellung',
     slot: 'lineup',
     badge: props.team.lineupRestricted ? undefined : props.team.players.length,
+  },
+  {
+    label: 'Tabelle',
+    icon: 'i-ph-ranking-duotone',
+    value: 'tabelle',
+    slot: 'standings',
   },
 ])
 
 const activeTab = computed<string | number>({
-  get: () => route.query.bereich === 'aufstellung' ? 'lineup' : 'matches',
+  get: () => tabItems.value.find(item => item.value === route.query.bereich)?.value ?? 'matches',
   set: (value) => {
     void navigateTo({
       query: {
         ...route.query,
-        bereich: value === 'lineup' ? 'aufstellung' : undefined,
+        bereich: value === 'matches' ? undefined : String(value),
       },
     }, { replace: true })
   },
@@ -184,6 +190,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       :ui="{
         list: 'w-full border-b border-default',
         trigger: 'flex-auto scroll-mt-24 px-2 sm:flex-none sm:px-3',
+        leadingIcon: 'max-sm:hidden',
         content: 'pt-8',
       }"
     >
@@ -300,6 +307,34 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
             }]"
           />
           <TeamLineupTable v-else :players="team.players" />
+        </section>
+      </template>
+
+      <template #standings>
+        <section v-if="activeTab === 'tabelle'" aria-labelledby="standings-heading">
+          <h2 id="standings-heading" class="mb-6 text-2xl font-bold text-highlighted">
+            Staffeltabelle
+          </h2>
+          <TeamStandingsTable
+            v-if="team.standings?.length"
+            :rows="team.standings"
+            :team-name="team.team.name"
+            :season="team.season"
+          />
+          <UAlert
+            v-else
+            color="neutral"
+            variant="subtle"
+            title="Tabelle derzeit nicht verfügbar"
+            :actions="[{
+              label: 'Staffel bei nuLiga öffnen',
+              to: team.groupUrl,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              color: 'neutral',
+              variant: 'outline',
+            }]"
+          />
         </section>
       </template>
     </UTabs>

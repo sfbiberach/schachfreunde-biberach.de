@@ -1,6 +1,6 @@
 import type { LeagueMatch, LeaguePlayer, LeagueSource, LeagueTeamSnapshot } from '../../../shared/types/league'
 import { load } from 'cheerio/slim'
-import { leagueTeamSnapshotSchema } from './schemas'
+import { leagueStandingsSchema, leagueTeamSnapshotSchema } from './schemas'
 
 const NULIGA_ORIGIN = 'https://svw-schach.liga.nu'
 type Document = ReturnType<typeof load>
@@ -169,13 +169,12 @@ function parseCompetition($: Document) {
   return lines.at(1)
 }
 
-export function resolveNuLigaTeamUrl(groupHtml: string, source: LeagueSource) {
+function teamPortraitLink($: Document, source: LeagueSource) {
   const groupUrl = new URL(source.groupUrl)
   if (groupUrl.origin !== NULIGA_ORIGIN) {
     throw new Error(`Unexpected nuLiga origin: ${groupUrl.origin}`)
   }
 
-  const $ = load(groupHtml)
   const link = $('a[title="Mannschaftsportrait"]').filter((_, element) => {
     return normalizeText($(element).text()) === source.teamName
   }).first()
@@ -184,7 +183,62 @@ export function resolveNuLigaTeamUrl(groupHtml: string, source: LeagueSource) {
     throw new Error(`nuLiga team not found in group: ${source.teamName}`)
   }
 
-  return absoluteNuLigaUrl(href, source.groupUrl)
+  return href
+}
+
+export function resolveNuLigaTeamUrl(groupHtml: string, source: LeagueSource) {
+  return absoluteNuLigaUrl(teamPortraitLink(load(groupHtml), source), source.groupUrl)
+}
+
+function parseStandings($: Document, source: LeagueSource, portrait: string) {
+  const group = new URL(portrait, source.groupUrl).searchParams.get('group')
+  const season = $('h1').first().text().match(/20\d{2}\/\d{2}/u)?.[0]
+  if (season !== source.season || (group && group !== new URL(source.groupUrl).searchParams.get('group'))) {
+    return
+  }
+
+  // The number of head-to-head columns varies by division. Read only the official totals.
+  const columns = ['Rang', 'Mannschaft', 'Sp', 'MP', 'BP']
+  const headers = $('tr').filter((_, row) => {
+    const values = $(row).children('th, td').map((_, cell) => normalizeText($(cell).text())).get()
+    return columns.every(label => values.includes(label) && values.indexOf(label) === values.lastIndexOf(label))
+  })
+  if (headers.length !== 1) {
+    return
+  }
+  const labels = headers.children('th, td').map((_, cell) => normalizeText($(cell).text())).get()
+  const teamIndex = labels.indexOf('Mannschaft')
+  const rows = []
+  for (const row of headers.closest('table').find('tr').not(headers).toArray()) {
+    const cells = $(row).children('td, th')
+    if (cells.length !== labels.length) {
+      return
+    }
+    const value = (label: string) => normalizeText(cells.eq(labels.indexOf(label)).text())
+    const teamName = value('Mannschaft')
+    if (teamName === source.teamName && cells.eq(teamIndex).find('a[title="Mannschaftsportrait"]').attr('href') !== portrait) {
+      return
+    }
+
+    rows.push({ rank: value('Rang'), teamName, played: value('Sp'), matchPoints: value('MP'), boardPoints: value('BP') })
+  }
+
+  const names = new Set(rows.map(row => row.teamName))
+  const matrixSize = labels.filter(label => /^\d+$/u.test(label)).length
+  if (names.size !== rows.length || !names.has(source.teamName) || (matrixSize && matrixSize !== rows.length)) {
+    return
+  }
+  // A partial table must never make a valid fixture list or team portrait unavailable.
+  return leagueStandingsSchema.safeParse(rows).data
+}
+
+export function parseNuLigaGroupPage(groupHtml: string, source: LeagueSource) {
+  const $ = load(groupHtml)
+  const portrait = teamPortraitLink($, source)
+  return {
+    teamUrl: absoluteNuLigaUrl(portrait, source.groupUrl),
+    standings: parseStandings($, source, portrait),
+  }
 }
 
 export function verifyNuLigaClub(teamHtml: string, clubId: string) {

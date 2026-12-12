@@ -1,6 +1,7 @@
 import type { RequestEvent } from 'nuxt/server'
 import type { LeagueSource } from '../../../shared/types/league'
 import type { LeagueCacheEntry } from './teamCache'
+import { parseNuLigaGroupPage, parseNuLigaTeamPage, verifyNuLigaClub } from './parseNuLiga'
 import { leagueSourceSchema, leagueTeamSnapshotSchema } from './schemas'
 import { createLeagueTeamCache } from './teamCache'
 
@@ -36,13 +37,13 @@ export async function fetchNuLigaHtml(url: string) {
 export async function fetchNuLigaTeam(sourceInput: LeagueSource) {
   const source = leagueSourceSchema.parse(sourceInput)
   const groupHtml = await fetchNuLigaHtml(source.groupUrl)
-  const teamUrl = resolveNuLigaTeamUrl(groupHtml, source)
+  const { teamUrl, standings } = parseNuLigaGroupPage(groupHtml, source)
   const teamHtml = await fetchNuLigaHtml(teamUrl)
   if (!verifyNuLigaClub(teamHtml, '11740')) {
     throw new Error('Unexpected club in nuLiga team portrait')
   }
 
-  return leagueTeamSnapshotSchema.parse(parseNuLigaTeamPage(teamHtml, source, teamUrl))
+  return leagueTeamSnapshotSchema.parse({ ...parseNuLigaTeamPage(teamHtml, source, teamUrl), standings })
 }
 
 function sourceCacheKey(source: LeagueSource) {

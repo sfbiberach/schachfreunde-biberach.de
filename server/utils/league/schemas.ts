@@ -7,6 +7,15 @@ export const leagueSourceSchema = z.object({
   teamName: z.string().min(1),
 })
 
+const points = z.string().regex(/^-?\d+(?:[,.]\d+)?$/u)
+export const leagueStandingsSchema = z.array(z.object({
+  rank: z.string().regex(/^[1-9]\d*\.?$/u),
+  teamName: z.string().min(1),
+  played: z.string().regex(/^\d+$/u),
+  matchPoints: points,
+  boardPoints: points,
+})).min(2)
+
 export const leagueTeamSnapshotSchema = z.object({
   schemaVersion: z.literal(1),
   sourceUrl: z.url(),
@@ -17,6 +26,7 @@ export const leagueTeamSnapshotSchema = z.object({
     competition: z.string().min(1).optional(),
   }),
   lineupRestricted: z.boolean().optional(),
+  standings: leagueStandingsSchema.optional(),
   players: z.array(z.object({
     board: z.string().min(1),
     name: z.string().min(1),
