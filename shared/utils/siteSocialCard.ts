@@ -44,6 +44,8 @@ export const siteSocialDimensions: Record<SiteSocialFormat, { width: number, hei
   portrait: { width: 1080, height: 1350 },
 }
 
+const clubName = 'Schachfreunde Heilbronn-Biberach'
+
 const accentColors: Record<SiteSocialAccent, string> = {
   verein: '#3b82f6',
   jugend: '#f97316',
@@ -64,7 +66,7 @@ export function resolveSiteSocialFormat(value: unknown): SiteSocialFormat {
 export function createSiteCardProps(source: SiteSocialSource | null | undefined, options: SiteSocialOptions): SiteCardProps {
   const format = options.format || 'og'
   const accentName = resolveAccent(options.kind, source?.category)
-  const title = cleanText(source?.title) || 'Schachfreunde Heilbronn-Biberach'
+  const title = cleanText(source?.title) || clubName
   const description = truncateText(
     cleanText(source?.description) || 'Schach, Gemeinschaft und Nachwuchsarbeit im Heilbronner Stadtteil Biberach.',
     format === 'og' ? 155 : 190,
@@ -88,8 +90,8 @@ export function createSiteCardProps(source: SiteSocialSource | null | undefined,
 }
 
 export function createSiteSocialAlt(source: SiteSocialSource | null | undefined) {
-  const title = cleanText(source?.title) || 'Schachfreunde Heilbronn-Biberach'
-  return `${title} – Schachfreunde Heilbronn-Biberach`
+  const title = cleanText(source?.title) || clubName
+  return title === clubName ? clubName : `${title} – ${clubName}`
 }
 
 function resolveAccent(kind: SiteSocialKind, category?: string): SiteSocialAccent {

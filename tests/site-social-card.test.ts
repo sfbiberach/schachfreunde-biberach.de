@@ -66,6 +66,8 @@ describe('site social cards', () => {
     const landing = createSiteCardProps({ title: 'Schachfreunde Heilbronn-Biberach' }, { kind: 'landing' })
     const overview = createSiteCardProps({ title: 'Mannschaften' }, { kind: 'page', eyebrow: 'Spielbetrieb' })
 
+    expect(createSiteSocialAlt(landing)).toBe('Schachfreunde Heilbronn-Biberach')
+    expect(createSiteSocialAlt(null)).toBe('Schachfreunde Heilbronn-Biberach')
     expect(landing.eyebrow).toBe('Schachverein')
     expect(overview.eyebrow).toBe('Spielbetrieb')
   })
