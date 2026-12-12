@@ -268,7 +268,6 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           icon="i-lucide-calendar-days"
           color="neutral"
           aria-labelledby="team-season-label"
-          class="min-w-38"
           @update:model-value="chooseSeason"
           @update:open="open => open && loadSeasonDirectory()"
         >
