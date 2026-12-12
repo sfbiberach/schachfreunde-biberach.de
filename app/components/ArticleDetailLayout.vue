@@ -169,8 +169,12 @@ const backLink = computed(() => {
 
       <slot name="related" />
 
+      <ArticleRelatedNavigation v-if="collection === 'team' && hasSurround" title="Weitere Mannschaften">
+        <HSurround :collection="collection" v-bind="config.surround" :query="config.query" class="mt-0!" />
+      </ArticleRelatedNavigation>
+
       <HSurround
-        v-if="!isBlog && hasSurround"
+        v-else-if="!isBlog && hasSurround"
         :collection="collection"
         v-bind="config.surround"
         :query="config.query"
