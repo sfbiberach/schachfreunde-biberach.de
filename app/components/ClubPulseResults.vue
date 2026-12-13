@@ -4,7 +4,6 @@ import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 const props = defineProps<{
   teams: { title: string, path: string }[]
   week?: ClubPulseResponse['week']
-  now: number
   layout: 'mobile' | 'desktop'
   pending?: boolean
   unavailable?: boolean
@@ -32,7 +31,7 @@ const cards = computed(() => props.teams.map((team) => {
   const sides = score?.split(/\s*:\s*/u)
   const status = entry === null ? 'Spielfrei' : 'Keine Daten'
   const pending = !props.week && props.pending
-  const fixture = match && !score ? leagueFixtureLabel(match, new Date(props.now)) : undefined
+  const fixture = match && !score ? leagueFixtureLabel(match) : undefined
   const extra = entry && entry.count > 1 ? `+${entry.count - 1} weitere` : undefined
   const label = match
     ? [team.title, match.home, score, match.away, fixture, extra].filter(Boolean).join(' · ')

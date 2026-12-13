@@ -49,12 +49,8 @@ const berlinTime = new Intl.DateTimeFormat('de-DE', {
 
 const fixtureDate = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' })
 
-export function leagueFixtureLabel(match: Pick<LeagueMatch, 'date' | 'time'>, now: Date) {
-  const today = getBerlinDateKey(now)
+export function leagueFixtureLabel(match: Pick<LeagueMatch, 'date' | 'time'>) {
   const time = match.time === '00:00' ? undefined : match.time
-  if (match.date < today || (match.date === today && time && time <= berlinTime.format(now))) {
-    return 'Ergebnis ausstehend'
-  }
   const date = fixtureDate.format(new Date(match.date))
   return time ? `${date} · ${time}` : date
 }
@@ -62,13 +58,11 @@ export function leagueFixtureLabel(match: Pick<LeagueMatch, 'date' | 'time'>, no
 export function nextLeagueMatchId(orderedMatches: readonly LeagueMatch[], now: Date) {
   const today = getBerlinDateKey(now)
   const time = berlinTime.format(now)
-  return orderedMatches.find((match) => {
-    if (match.status !== 'scheduled' || match.result || match.date < today) {
-      return false
-    }
-    // nuLiga uses midnight for an unknown start. Keep date-only matches through that Berlin day.
-    return match.date > today || !match.time || match.time === '00:00' || match.time > time
-  })?.id
+  const open = orderedMatches.filter(match => match.status === 'scheduled' && !match.result && match.date >= today)
+  // A start time is not a result. On a double round, move to the later
+  // fixture at its own start. Keep date-only games behind known times today.
+  const timed = open.filter(match => match.date === today && match.time && match.time !== '00:00')
+  return (timed.findLast(match => match.time! <= time) ?? timed[0] ?? open[0])?.id
 }
 
 export function splitLeagueScore(result?: string) {

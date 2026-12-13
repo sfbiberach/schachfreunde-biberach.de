@@ -84,8 +84,8 @@ describe('buildClubPulseResponse', () => {
     const { teams } = response.week
     expect(teams['/adult-2']).toMatchObject({ count: 3, match: { away: 'latest', result: '0 : 4' } })
     expect(teams['/youth-2']?.match.result).toBeUndefined()
-    expect(leagueFixtureLabel(teams['/youth-2']!.match, new Date(generatedAt))).toContain('10:00')
-    expect(leagueFixtureLabel(teams['/waiting']!.match, new Date(generatedAt))).toBe('Ergebnis ausstehend')
+    expect(leagueFixtureLabel(teams['/youth-2']!.match)).toContain('10:00')
+    expect(leagueFixtureLabel(teams['/waiting']!.match)).toContain('10:00')
     expect(teams['/idle']).toBeNull()
     expect(teams['/old']).toBeUndefined()
     expect(teams['/missing']).toBeUndefined()
@@ -125,11 +125,11 @@ describe('buildClubPulseResponse', () => {
     expect(buildClubPulseResponse(options).week.teams['/team-0']).toBeUndefined()
   })
 
-  it('marks an unconfirmed kickoff pending at the Berlin minute, keeping date-only fixtures undetermined', () => {
-    const match = { date: '2026-10-25', time: '10:00' }
-    expect(leagueFixtureLabel(match, new Date('2026-10-25T08:59Z'))).toContain('10:00')
-    expect(leagueFixtureLabel(match, new Date('2026-10-25T09:00Z'))).toBe('Ergebnis ausstehend')
-    expect(leagueFixtureLabel({ ...match, time: '00:00' }, new Date('2026-10-25T09:00Z'))).not.toBe('Ergebnis ausstehend')
+  it('shows the listed fixture until a score is confirmed and never prints an artificial midnight', () => {
+    const match = { date: '2026-12-13', time: '10:00' }
+    expect(leagueFixtureLabel(match)).toMatch(/13\.12\..*10:00/u)
+    expect(leagueFixtureLabel({ ...match, time: '00:00' })).toBe(leagueFixtureLabel({ date: match.date }))
+    expect(leagueFixtureLabel({ date: match.date })).not.toContain(':')
   })
 
   it('includes the full latest weekend without spilling into the prior Sunday', () => {

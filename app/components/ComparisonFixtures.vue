@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WeekFixture } from '~~/shared/types/clubPulse'
 
-defineProps<{ games: WeekFixture[], now: number }>()
+defineProps<{ games: WeekFixture[] }>()
 function team(name: string, game: WeekFixture) {
   const label = name === game.own && game.path.startsWith('/mannschaften/mannschaft-jugend-')
     ? name.replace(/^SF HN-Biberach /u, 'Biberach Jugend ')
@@ -20,7 +20,6 @@ function team(name: string, game: WeekFixture) {
           <span :class="{ 'font-semibold text-highlighted': game.away === game.own }">{{ team(game.away, game) }}</span>
         </span>
         <strong v-if="game.result" class="shrink-0 text-highlighted tabular-nums">{{ game.result }}</strong>
-        <span v-else-if="leagueFixtureLabel(game, new Date(now)) === 'Ergebnis ausstehend'" class="text-muted">Ergebnis ausstehend</span>
       </ULink>
     </li>
   </ul>

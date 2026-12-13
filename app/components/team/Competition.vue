@@ -18,6 +18,7 @@ const matches = computed(() => props.team.matches.toSorted((left, right) =>
   || left.id.localeCompare(right.id),
 ))
 const now = shallowRef(new Date())
+const today = computed(() => getBerlinDateKey(now.value))
 const nextMatchId = computed(() => nextLeagueMatchId(matches.value, now.value))
 const visibility = useDocumentVisibility()
 
@@ -225,7 +226,10 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
               </template>
 
               <template #pairing-cell="{ row }">
-                <span v-if="row.original.id === nextMatchId" class="sr-only">Nächstes Spiel: </span>
+                <template v-if="row.original.id === nextMatchId">
+                  <span v-if="row.original.date === today" class="block text-xs font-medium text-toned sm:me-2 sm:inline">Heute</span>
+                  <span v-else class="sr-only">Nächstes Spiel: </span>
+                </template>
                 <span class="block wrap-break-word sm:inline" :class="row.original.home === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.home }}</span>
                 <span class="mx-1 hidden text-muted sm:inline">–</span>
                 <span class="block wrap-break-word sm:inline" :class="row.original.away === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.away }}</span>

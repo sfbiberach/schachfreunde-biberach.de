@@ -31,14 +31,9 @@ const start = new Intl.DateTimeFormat('de-DE', {
 <template>
   <div class="space-y-4 text-sm">
     <section>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="font-semibold text-highlighted">
-          {{ week?.previous ? 'Letzte Spielwoche' : week?.preview ? 'Vorschau' : 'Spielwoche' }}
-        </h2>
-        <UBadge variant="subtle" color="neutral">
-          Variante B
-        </UBadge>
-      </div>
+      <h2 class="font-semibold text-highlighted">
+        {{ week?.previous ? 'Letzte Spielwoche' : week?.preview ? 'Vorschau' : 'Spielwoche' }}
+      </h2>
       <p v-if="week" class="mt-1 text-muted">
         {{ comparisonRange(week) }}
       </p>
@@ -49,7 +44,7 @@ const start = new Intl.DateTimeFormat('de-DE', {
           </UButton>
         </template>
         <template #content>
-          <ComparisonFixtures :games="games" :now="now" />
+          <ComparisonFixtures :games="games" />
         </template>
       </UCollapsible>
       <p v-else class="mt-1 text-muted">

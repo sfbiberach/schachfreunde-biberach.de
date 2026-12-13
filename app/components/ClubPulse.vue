@@ -14,7 +14,6 @@ const props = defineProps<{
   teams: { title: string, path: string }[]
   tournament?: TournamentHighlight | null
   today: string
-  now: number
   refreshing?: boolean
   unavailable?: boolean
 }>()
@@ -66,6 +65,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
 <template>
   <section
     class="type-functional club-pulse relative isolate overflow-hidden rounded-2xl border border-default p-4 sm:p-7"
+    :class="{ 'standalone-mobile': $slots.results }"
     aria-labelledby="club-pulse-title"
     :aria-busy="refreshing"
   >
@@ -85,7 +85,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
       :aria-label="tournament.title"
       variant="ghost"
       :ui="cardUi"
-      class="group mt-4 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary"
+      class="pulse-highlight group mt-4 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary"
     >
       <div class="flex items-center justify-between gap-2">
         <span class="min-w-0 text-xs font-semibold uppercase tracking-wide text-primary sm:tracking-widest">Nächstes Highlight</span>
@@ -118,7 +118,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
       :aria-label="upcomingMatch.team.title"
       variant="ghost"
       :ui="cardUi"
-      class="group mt-4 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary"
+      class="pulse-highlight group mt-4 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary"
     >
       <div class="flex items-center justify-between gap-2">
         <span class="min-w-0 text-xs font-semibold uppercase tracking-wide text-primary sm:tracking-widest">Nächster Mannschaftskampf</span>
@@ -143,7 +143,6 @@ function formatFixture(match: ClubPulseTeamMatch) {
         layout="desktop"
         :teams="teams"
         :week="pulse?.week"
-        :now="now"
         :pending="refreshing"
         :unavailable="unavailable"
         class="mt-5"
@@ -219,6 +218,25 @@ function formatFixture(match: ClubPulseTeamMatch) {
   background: inherit;
   content: '';
   animation: pulse-ring 2.4s ease-out infinite;
+}
+
+/* The comparison reuses the single event link and the same loaded data. */
+@media (width < 64rem) {
+  .standalone-mobile {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background-image: none;
+  }
+
+  .standalone-mobile > :is(.pulse-sheen, .pulse-corner-light, header) {
+    display: none;
+  }
+
+  .standalone-mobile > .pulse-highlight {
+    margin-top: 0;
+  }
 }
 
 @keyframes pulse-ring {

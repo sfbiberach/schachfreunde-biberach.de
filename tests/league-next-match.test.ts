@@ -11,28 +11,38 @@ const match: LeagueMatch = {
   status: 'scheduled',
 }
 const later = { ...match, time: '14:00', id: 'second' }
+const next = { ...match, date: '2026-12-20', id: 'next' }
 
-describe('next match in the chronological schedule', () => {
-  it('advances at the Berlin start even if a result has not been posted yet', () => {
-    const games = [match, later]
-    expect(nextLeagueMatchId(games, new Date('2026-12-13T08:59:59Z'))).toBe('first')
-    expect(nextLeagueMatchId(games, new Date('2026-12-13T09:00:00Z'))).toBe('second')
-    expect(nextLeagueMatchId(games, new Date('2026-12-13T13:00:00Z'))).toBeUndefined()
+describe('highlight in the chronological schedule', () => {
+  it.each(['08:59:59', '09:00:00', '09:00:01', '10:00:00', '22:59:59'])('retains today’s fixture at %s UTC', (time) => {
+    expect(nextLeagueMatchId([match, next], new Date(`2026-12-13T${time}Z`))).toBe('first')
   })
 
-  it('observes summer time and never marks a finished match or a posted result', () => {
+  it('uses the most recently started match in a double round until a score is known', () => {
+    const games = [match, later, next]
+    expect(nextLeagueMatchId(games, new Date('2026-12-13T10:00:00Z'))).toBe('first')
+    expect(nextLeagueMatchId(games, new Date('2026-12-13T13:00:00Z'))).toBe('second')
+    expect(nextLeagueMatchId([{ ...match, result: '4:4' }, later, next], new Date('2026-12-13T10:00:00Z'))).toBe('second')
+  })
+
+  it.each(['4:4', 'verlegt', 'abgesagt', 'verschoben'])('skips a posted score or change (%s)', (result) => {
+    expect(nextLeagueMatchId([{ ...match, result }, next], new Date('2026-12-13T10:00:00Z'))).toBe('next')
+  })
+
+  it('observes Berlin midnight on a summer time change and skips finished matches', () => {
     const games = [
       { ...match, date: '2026-03-29', status: 'finished' as const },
-      { ...match, date: '2026-03-29', result: '4:4' },
       { ...later, date: '2026-03-29' },
     ]
     expect(nextLeagueMatchId(games, new Date('2026-03-29T07:00:00Z'))).toBe('second')
-    expect(nextLeagueMatchId(games, new Date('2026-03-29T12:00:00Z'))).toBeUndefined()
+    expect(nextLeagueMatchId(games, new Date('2026-03-29T21:59:59Z'))).toBe('second')
+    expect(nextLeagueMatchId(games, new Date('2026-03-29T22:00:00Z'))).toBeUndefined()
   })
 
-  it.each(['00:00', undefined])('keeps an unknown start (%s) only until the end of the Berlin day', (time) => {
-    const games = [{ ...match, time }]
-    expect(nextLeagueMatchId(games, new Date('2026-12-13T22:59:59Z'))).toBe('first')
-    expect(nextLeagueMatchId(games, new Date('2026-12-13T23:00:00Z'))).toBeUndefined()
+  it.each(['00:00', undefined])('uses an unknown start (%s) through the Berlin day, preferring known times', (time) => {
+    const unknown = { ...match, time }
+    expect(nextLeagueMatchId([unknown, later, next], new Date('2026-12-13T10:00:00Z'))).toBe('second')
+    expect(nextLeagueMatchId([unknown, next], new Date('2026-12-13T22:59:59Z'))).toBe('first')
+    expect(nextLeagueMatchId([unknown, next], new Date('2026-12-13T23:00:00Z'))).toBe('next')
   })
 })
