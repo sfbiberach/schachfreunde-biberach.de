@@ -39,9 +39,14 @@ const { data: directory, execute: loadPositions, status } = await useFetch('/api
 })
 onMounted(() => loadPositions())
 
-// Reserve the standard footer inset and one text-sm line while a position is missing.
-const cardUi = { container: 'gap-y-1 p-4 sm:p-5', description: 'line-clamp-3' }
-const cardWithoutPositionUi = { ...cardUi, body: 'pb-9' }
+// Keep the rank slot stable while loading, including a second line if
+// a two-digit position no longer fits at the reader's text size.
+const cardUi = {
+  container: 'gap-y-1 p-4 sm:p-5',
+  description: 'line-clamp-3',
+  wrapper: weeklyFixturesEnabled ? '@container' : undefined,
+  footer: weeklyFixturesEnabled ? 'min-h-9 @max-[7rem]:min-h-14' : 'min-h-9',
+}
 const cards = computed(() => (teams.value ?? []).map((team) => {
   const position = directory.value?.positions[team.path]
   return { ...team, position: position?.season === team.league?.season ? position : undefined }
@@ -66,6 +71,7 @@ const header = computed(() => resolvePageHeader(page.value))
     />
 
     <UContainer v-if="page">
+      <USeparator v-if="weeklyFixturesEnabled" />
       <UPageBody>
         <TeamWeekSchedule v-if="weeklyFixturesEnabled" :schedule="directory?.schedule" :status="status" />
         <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
@@ -81,15 +87,15 @@ const header = computed(() => resolvePageHeader(page.value))
                 :description="team.description"
                 variant="subtle"
                 class="h-full"
-                :ui="team.position || !team.league ? cardUi : cardWithoutPositionUi"
+                :ui="cardUi"
               >
                 <template v-if="team.league?.competition" #header>
                   <p class="text-sm text-muted">
                     {{ team.league.competition }}
                   </p>
                 </template>
-                <template v-if="team.position" #footer>
-                  <p :id="`position-${team.stem}`" class="text-sm font-medium text-toned tabular-nums">
+                <template v-if="team.league" #footer>
+                  <p v-if="team.position" :id="`position-${team.stem}`" class="text-sm font-medium text-toned tabular-nums">
                     <span>{{ formatLeaguePosition(team.position) }}</span>
                     <span class="sr-only"> · nuLiga · Stand: {{ formatLeagueDateTime(team.position.fetchedAt) }}</span>
                   </p>

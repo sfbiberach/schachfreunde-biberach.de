@@ -14,7 +14,7 @@ const week = computed(() => weeks.value[index.value])
 </script>
 
 <template>
-  <section class="space-y-3" aria-labelledby="schedule-title">
+  <section class="space-y-3 first:mb-6" aria-labelledby="schedule-title">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="schedule-title" class="type-functional text-2xl font-semibold text-highlighted">
         Spielplan
@@ -32,24 +32,26 @@ const week = computed(() => weeks.value[index.value])
         <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-chevron-right" aria-label="Nächste Woche" :disabled="index >= weeks.length - 1" @click="index++" />
       </div>
     </div>
-    <p aria-live="polite" class="min-h-5 text-sm font-medium">
-      <template v-if="week">
-        {{ formatMatchWeek(week) }}
-        <span v-if="week.fixtures?.length" class="text-muted">· {{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
-      </template>
-    </p>
-    <!-- Reserve three typical rows from first paint. A different week starts at its first match. -->
-    <div :key="week?.from" class="h-48 overflow-y-auto">
-      <template v-if="week">
-        <p v-if="week.partial" class="text-sm text-muted">
-          Daten für einzelne Teams fehlen.
-        </p>
-        <LeagueFixtures v-if="week.fixtures?.length" :games="week.fixtures" />
-        <UEmpty v-else variant="subtle" :title="week.partial ? 'Keine Begegnungen bekannt' : 'Keine Spiele in dieser Woche'" />
-      </template>
-      <p v-else role="status" class="text-muted">
-        {{ status === 'error' ? 'Spielplan derzeit nicht verfügbar.' : 'Spielplan wird geladen …' }}
+    <!-- Keep the cards below stable even when the week label wraps at large text sizes. -->
+    <div class="flex h-40 flex-col gap-3">
+      <p aria-live="polite" class="min-h-5 shrink-0 text-sm font-medium">
+        <template v-if="week">
+          {{ formatMatchWeek(week) }}
+          <span v-if="week.fixtures?.length" class="text-muted">· {{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
+        </template>
       </p>
+      <div :key="week?.from" class="flex-1 overflow-y-auto">
+        <template v-if="week">
+          <p v-if="week.partial" class="text-sm text-muted">
+            Daten für einzelne Teams fehlen.
+          </p>
+          <LeagueFixtures v-if="week.fixtures?.length" :games="week.fixtures" />
+          <UEmpty v-else variant="subtle" :title="week.partial ? 'Keine Begegnungen bekannt' : 'Keine Spiele in dieser Woche'" />
+        </template>
+        <p v-else role="status" class="text-muted">
+          {{ status === 'error' ? 'Spielplan derzeit nicht verfügbar.' : 'Spielplan wird geladen …' }}
+        </p>
+      </div>
     </div>
   </section>
 </template>
