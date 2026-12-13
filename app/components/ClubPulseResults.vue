@@ -22,7 +22,7 @@ const weekLabel = computed(() => {
     return
   }
   const range = dates.formatRange(new Date(week.from), new Date(week.to))
-  return `${week.previous ? 'Letzte Spielwoche' : 'Spielwoche'} · ${range}`
+  return `${week.previous ? 'Letzte Spielwoche' : week.preview ? 'Vorschau' : 'Spielwoche'} · ${range}`
 })
 
 const cards = computed(() => props.teams.map((team) => {

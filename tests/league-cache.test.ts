@@ -65,6 +65,23 @@ describe('league team cache on request', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
+  it('joins the regular refresh for the pulse without changing detail SWR or adding another fetch', async () => {
+    const now = at('2026-12-14T08:00:00Z')
+    const old = snapshot()
+    const fresh = snapshot([finished], new Date(now).toISOString())
+    const update = Promise.withResolvers<LeagueTeamSnapshot>()
+    const refresh = vi.fn(() => update.promise)
+    const cache = createLeagueTeamCache(() => now)
+    const store = { read: async () => ({ value: old }), write: vi.fn(async () => {}) }
+    expect(await cache('a', store, refresh)).toBe(old)
+    const pulse = cache('a', store, refresh, { waitForRefresh: true })
+    update.resolve(fresh)
+    expect(await pulse).toBe(fresh)
+    expect(await cache('a', store, refresh, { waitForRefresh: true })).toBe(fresh)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(store.write).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the previous data on failure and waits before trying again', async () => {
     let now = at('2026-12-13T12:10:00Z')
     const old = snapshot()

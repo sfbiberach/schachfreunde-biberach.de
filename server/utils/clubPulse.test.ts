@@ -2,7 +2,8 @@ import type { LeagueMatch, LeagueTeamSnapshot } from '~~/shared/types/league'
 import { createApp, defineEventHandler, setResponseHeader, setResponseStatus, toWebHandler } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { leagueFixtureLabel } from '../../app/utils/league'
-import { buildClubPulseResponse } from './clubPulse'
+import { berlinLeagueTime, currentLeagueSeason } from '../../shared/constants/league'
+import { buildClubPulseResponse, canCacheClubPulse } from './clubPulse'
 
 function createSnapshot(name: string, matches: LeagueMatch[]): LeagueTeamSnapshot {
   return {
@@ -90,7 +91,7 @@ describe('buildClubPulseResponse', () => {
     expect(teams['/missing']).toBeUndefined()
   })
 
-  it('uses one previous week only when all schedules bracket a clear break', () => {
+  it('keeps the latest dated week through a break without inventing byes or mixing weeks', () => {
     const generatedAt = '2026-03-29T22:10:00Z' // Monday after the Berlin DST change
     function game(date: string, result?: string): LeagueMatch {
       return { id: date, date, home: 'A', away: 'B', status: result ? 'finished' : 'scheduled', result }
@@ -109,15 +110,19 @@ describe('buildClubPulseResponse', () => {
     expect(week).toMatchObject({ from: '2026-03-23', to: '2026-03-29', previous: true })
     expect(week.teams['/team-0']?.match.result).toBe('1:3')
     expect(week.teams['/team-1']).toBeNull()
-    expect(buildClubPulseResponse({ ...options, teams: teams.slice(1) }).week.previous).toBe(false)
+    const partial = buildClubPulseResponse({ ...options, teams: teams.slice(1) }).week
+    expect(partial.to).toBe('2026-03-22')
+    expect(partial.teams['/team-0']).toBeUndefined()
     teams[0]!.snapshot.matches.push(game('2026-04-05'))
+    expect(buildClubPulseResponse(options).week.to).toBe('2026-03-29')
+    teams[0]!.snapshot.matches.push(game('2026-03-30'))
     expect(buildClubPulseResponse(options).week).toMatchObject({ from: '2026-03-30', to: '2026-04-05', previous: false })
     teams[0]!.snapshot.matches = [game('2026-03-29', '1:3')]
-    expect(buildClubPulseResponse(options).week.teams['/team-0']).toBeUndefined()
+    expect(buildClubPulseResponse(options).week.teams['/team-0']?.match.result).toBe('1:3')
     teams[0]!.snapshot.matches = []
-    expect(buildClubPulseResponse(options).week.previous).toBe(false)
+    expect(buildClubPulseResponse(options).week.teams['/team-0']).toBeUndefined()
     teams[0]!.snapshot = { ...teams[1]!.snapshot, fetchedAt: '2026-03-28T12:00:00Z' }
-    expect(buildClubPulseResponse(options).week.previous).toBe(false)
+    expect(buildClubPulseResponse(options).week.teams['/team-0']).toBeUndefined()
   })
 
   it('marks an unconfirmed kickoff pending at the Berlin minute, keeping date-only fixtures undetermined', () => {
@@ -178,6 +183,79 @@ describe('buildClubPulseResponse', () => {
       upcomingMatches: [],
       recentMatches: [],
     })
+  })
+})
+
+describe('berlin match-week handover', () => {
+  function game(date: string, time = '10:00', result?: string): LeagueMatch {
+    return { id: date + time, date, time, home: 'A', away: 'B', status: result ? 'finished' : 'scheduled', result }
+  }
+
+  function select(at: string, ...plans: LeagueMatch[][]) {
+    const now = Date.parse(at)
+    const teams = plans.map((matches, index) => ({
+      path: `/team-${index}`,
+      title: 'Test',
+      snapshot: { ...createSnapshot('A', matches), fetchedAt: at, season: currentLeagueSeason(now) },
+    }))
+    const { week } = buildClubPulseResponse({ teams, generatedAt: at, today: berlinLeagueTime(now).date })
+    return { ...week, cacheable: canCacheClubPulse(teams, now, 300) }
+  }
+
+  const sunday = game('2026-12-13', '10:00', '4:4')
+  const following = game('2026-12-20')
+
+  it('keeps Sunday through midnight, prioritises a Monday game and keeps that week after kickoff', () => {
+    const games = [following, sunday, game('2026-12-14', '18:30')]
+    expect(select('2026-12-13T22:59:59Z', games)).toMatchObject({ to: sunday.date, previous: false, cacheable: false })
+    expect(select('2026-12-13T23:00:00Z', games)).toMatchObject({ from: '2026-12-14', previous: false })
+    expect(select('2026-12-16T13:00:00Z', games).teams['/team-0']).toMatchObject({ count: 2, match: { date: '2026-12-14' } })
+  })
+
+  it('keeps a pending Sunday and a later published result until the Friday threshold', () => {
+    const pending = select('2026-12-14T06:00Z', [game(sunday.date), following])
+    expect(pending).toMatchObject({ previous: true, to: sunday.date, cacheable: false })
+    expect(pending.teams['/team-0']?.match.result).toBeUndefined()
+    expect(select('2026-12-14T06:30Z', [sunday, following]).teams['/team-0']?.match.result).toBe('4:4')
+    expect(select('2026-12-18T08:54:59Z', [sunday, following]).cacheable).toBe(true)
+    expect(select('2026-12-18T08:59:59Z', [sunday, following])).toMatchObject({ previous: true, to: sunday.date, cacheable: false })
+    expect(select('2026-12-18T09:00Z', [sunday, following])).toMatchObject({ previous: false, to: following.date })
+  })
+
+  it.each([
+    ['2026-03-29', '2026-03-27T07:59:59Z', '2026-03-27T08:00Z', '2026-03-22'],
+    ['2026-10-25', '2026-10-23T08:59:59Z', '2026-10-23T09:00Z', '2026-10-18'],
+    ['2027-01-03', '2027-01-01T08:59:59Z', '2027-01-01T09:00Z', '2026-12-27'],
+  ])('uses elapsed hours for %s across the clock or ISO year boundary', (date, before, at, prior) => {
+    const games = [game(prior, '10:00', '3:5'), game(date)]
+    expect(select(before, games).to).toBe(prior)
+    expect(select(at, games).to).toBe(date)
+  })
+
+  it('expires the last played week after 14 Berlin calendar days and previews the next real fixture', () => {
+    const later = game('2027-01-10')
+    expect(select('2026-12-27T22:59:59Z', [sunday, later])).toMatchObject({ to: sunday.date, previous: true })
+    expect(select('2026-12-27T23:00Z', [sunday, later])).toMatchObject({ from: '2027-01-04', to: later.date, previous: false, preview: true })
+    expect(select('2026-12-28T09:00Z', [sunday], [], [])).toMatchObject({ from: '2026-12-28', previous: false, teams: {} })
+    expect(select('2026-12-14T09:00Z', [following])).toMatchObject({ to: following.date, preview: true })
+  })
+
+  it('uses the actual rescheduled date and never infers a bye from an incomplete schedule', () => {
+    const moved = { ...following, date: '2026-12-15' }
+    const week = select('2026-12-14T09:00Z', [sunday, moved], [sunday, game('2026-12-21'), game('2026-12-14', '11:00', 'verlegt')], [sunday, game('2026-12-21'), game('2026-11-31')], [sunday, game('2026-12-21')], [])
+    expect(week.teams['/team-0']?.match.date).toBe(moved.date)
+    expect(week.teams['/team-1']).toBeUndefined()
+    expect(week.teams['/team-2']).toBeUndefined()
+    expect(week.teams['/team-3']).toBeNull()
+    expect(week.teams['/team-4']).toBeUndefined()
+  })
+
+  it.each(['00:00', '28:75', ''])('treats %s as date only and never assumes midnight', (time) => {
+    const games = [sunday, game('2026-12-20', time)]
+    expect(select('2026-12-18T12:00Z', games).previous).toBe(true)
+    const week = select('2026-12-19T12:00Z', games)
+    expect(week.to).toBe('2026-12-20')
+    expect(week.teams['/team-0']?.match.time).toBeUndefined()
   })
 })
 

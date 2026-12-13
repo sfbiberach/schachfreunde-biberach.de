@@ -16,6 +16,15 @@ const berlinClock = new Intl.DateTimeFormat('en-CA', {
   hourCycle: 'h23',
 })
 
+export function berlinLeagueTime(now: number) {
+  const parts = berlinClock.formatToParts(now)
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value
+  return {
+    date: `${part('year')}-${part('month')}-${part('day')}`,
+    time: `${part('hour')}:${part('minute')}`,
+  }
+}
+
 export function currentLeagueSeason(now = Date.now()) {
   const parts = berlinClock.formatToParts(now)
   const year = Number(parts.find(part => part.type === 'year')?.value)
@@ -40,12 +49,10 @@ export function leaguePosition({ standings, team, season, fetchedAt }: LeagueTea
 }
 
 export function hasOpenLeagueResultInRefreshWindow(snapshot: Pick<LeagueTeamSnapshot, 'matches'>, now = Date.now()) {
-  const parts = berlinClock.formatToParts(now)
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value
-  const today = `${part('year')}-${part('month')}-${part('day')}`
+  const { date: today, time } = berlinLeagueTime(now)
   // Subtract a calendar day from the Berlin date label, not 24 hours from the current instant.
   const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10)
-  const minute = Number(part('hour')) * 60 + Number(part('minute'))
+  const minute = Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
   return snapshot.matches.some((match) => {
     if (match.status !== 'scheduled' || match.result) {
       return false

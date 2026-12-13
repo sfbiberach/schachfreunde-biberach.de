@@ -1,6 +1,6 @@
 import type { RequestEvent } from 'nuxt/server'
 import type { LeaguePosition, LeagueSource } from '../../../shared/types/league'
-import type { LeagueCacheEntry } from './teamCache'
+import type { LeagueCacheEntry, LeagueCacheOptions } from './teamCache'
 import { currentLeagueSeason, isLeagueSnapshotStale, leaguePosition } from '../../../shared/constants/league'
 import { parseNuLigaGroupPage, parseNuLigaTeamPage, verifyNuLigaClub } from './parseNuLiga'
 import { leagueSourceSchema, leagueTeamSnapshotSchema } from './schemas'
@@ -88,7 +88,7 @@ export async function readLeaguePositions(sources: Record<string, LeagueSource>,
   return positions
 }
 
-export function getCachedLeagueTeam(event: RequestEvent, source: LeagueSource, options?: { includeStandings?: boolean }) {
+export function getCachedLeagueTeam(event: RequestEvent, source: LeagueSource, options?: LeagueCacheOptions) {
   const cache = useStorage('cache')
   return readTeam(sourceCacheKey(source), {
     read: key => cache.getItem<LeagueCacheEntry>(key),

@@ -1,6 +1,11 @@
 import type { LeagueTeamSnapshot } from '../../../shared/types/league'
 import { isLeagueSnapshotStale, LEAGUE_MATCHDAY_MAX_AGE_MS } from '../../../shared/constants/league'
 
+export interface LeagueCacheOptions {
+  includeStandings?: boolean
+  waitForRefresh?: boolean
+}
+
 export interface LeagueCacheEntry {
   value: LeagueTeamSnapshot
 }
@@ -12,7 +17,6 @@ interface LeagueCacheAccess {
 }
 
 export function createLeagueTeamCache(now: () => number = Date.now, onError: (error: unknown) => void = console.warn) {
-  // Only a legacy detail request waits for an upgrade. Ordinary stale reads still return immediately.
   const refreshing = new Map<string, Promise<void>>()
   const retryAfterFailure = new Map<string, number>()
   const recentWrites = new Map<string, { entry: LeagueCacheEntry, until: number }>()
@@ -36,7 +40,7 @@ export function createLeagueTeamCache(now: () => number = Date.now, onError: (er
     key: string,
     storage: LeagueCacheAccess,
     fetchTeam: () => Promise<LeagueTeamSnapshot>,
-    options: { includeStandings?: boolean } = {},
+    options: LeagueCacheOptions = {},
   ) {
     const cached = await peek(key, storage)
 
@@ -59,6 +63,9 @@ export function createLeagueTeamCache(now: () => number = Date.now, onError: (er
 
     // Missing means this snapshot predates standings. A checked group without a usable table stores null.
     const upgrade = options.includeStandings && cached.value.standings === undefined
+    // The pulse needs the refreshed schedule for week selection. Join the
+    // existing refresh without changing its trigger or normal detail SWR.
+    const wait = upgrade || options.waitForRefresh
     let revalidation = refreshing.get(key)
     if ((upgrade || isLeagueSnapshotStale(cached.value, now())) && (retryAfterFailure.get(key) ?? 0) <= now() && !revalidation) {
       revalidation = (async () => {
@@ -77,11 +84,11 @@ export function createLeagueTeamCache(now: () => number = Date.now, onError: (er
         }
       })()
       refreshing.set(key, revalidation)
-      if (!upgrade) {
+      if (!wait) {
         storage.defer?.(revalidation)
       }
     }
-    if (upgrade && revalidation) {
+    if (wait && revalidation) {
       await revalidation
       return recentWrites.get(key)?.entry.value ?? cached.value
     }

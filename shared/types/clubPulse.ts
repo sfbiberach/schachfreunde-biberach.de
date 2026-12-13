@@ -23,6 +23,7 @@ export interface ClubPulseWeek {
   from: string
   to: string
   previous: boolean
+  preview?: boolean
   // Missing path means unavailable, null means a confirmed bye.
   teams: Record<string, {
     name: string

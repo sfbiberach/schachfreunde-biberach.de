@@ -2,21 +2,11 @@ import type { LeagueSource } from '~~/shared/types/league'
 import type { ClubPulseTeamInput } from '../utils/clubPulse'
 import { queryCollection } from '@nuxt/content/server'
 import sources, { useBuildTeamRoster } from '#team-league-sources'
-import { hasOpenLeagueResultInRefreshWindow } from '../../shared/constants/league'
-import { buildClubPulseResponse } from '../utils/clubPulse'
+import { berlinLeagueTime } from '../../shared/constants/league'
+import { buildClubPulseResponse, canCacheClubPulse } from '../utils/clubPulse'
 import { currentLeagueSource } from '../utils/league/discoverSeasons'
 
-function getBerlinDateKey(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Berlin',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date)
-
-  const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
-  return `${values.year}-${values.month}-${values.day}`
-}
+const cacheSeconds = 300
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
@@ -28,7 +18,7 @@ export default defineEventHandler(async (event) => {
         .select('path', 'title', 'league', 'published')
         .all()).filter(page => page.league)
   const snapshots = await Promise.allSettled(
-    configuredPages.map(async page => getCachedLeagueTeam(event, await currentLeagueSource(event, page.league as LeagueSource))),
+    configuredPages.map(async page => getCachedLeagueTeam(event, await currentLeagueSource(event, page.league as LeagueSource), { waitForRefresh: true })),
   )
 
   const teams = snapshots.reduce<ClubPulseTeamInput[]>((result, settled, index) => {
@@ -43,18 +33,18 @@ export default defineEventHandler(async (event) => {
     return result
   }, [])
 
+  const now = Date.now()
   if (!teams.length) {
     setResponseStatus(event, 503)
   }
-  else if (teams.length === configuredPages.length && !teams.some(({ snapshot }) => hasOpenLeagueResultInRefreshWindow(snapshot))) {
-    // The snapshots already have SWR; do not let an extra six-hour HTTP window hide a match-day refresh.
-    setResponseHeader(event, 'Cache-Control', 'public, max-age=300')
+  else if (teams.length === configuredPages.length && canCacheClubPulse(teams, now, cacheSeconds)) {
+    setResponseHeader(event, 'Cache-Control', `public, max-age=${cacheSeconds}`)
   }
 
   return buildClubPulseResponse({
     teams,
     configuredTeams: configuredPages.length,
-    today: getBerlinDateKey(),
-    generatedAt: new Date().toISOString(),
+    today: berlinLeagueTime(now).date,
+    generatedAt: new Date(now).toISOString(),
   })
 })
