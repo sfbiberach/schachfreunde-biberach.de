@@ -1,10 +1,26 @@
 <script setup lang="ts">
 import type { PageSectionProps } from '@nuxt/ui'
-import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
+import type { LandingPulse } from '~~/shared/types/clubPulse'
 import { useEventListener, useIntervalFn } from '@vueuse/core'
 
 const weeklyFixturesEnabled = useAppConfig().staging
 const calendar = useTemplateRef('calendar')
+const pulseUrl = weeklyFixturesEnabled ? '/api/club-pulse?view=summary' : '/api/club-pulse'
+if (weeklyFixturesEnabled) {
+  useHead({ link: [{ rel: 'preload', as: 'fetch', href: pulseUrl, crossorigin: 'anonymous' }] })
+}
+
+// Start independently of the league. Direct agenda entries already need the full response.
+const training = useFetch('/api/calendar-preview', {
+  key: 'landing-training',
+  method: 'POST',
+  query: { view: 'training' },
+  server: false,
+  immediate: false,
+  timeout: 5000,
+  retry: 0,
+  deep: false,
+})
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
@@ -53,18 +69,17 @@ const {
   data: pulseResponse,
   status: pulseStatus,
   refresh: refreshPulse,
-} = await useFetch<ClubPulseResponse>('/api/club-pulse', {
+} = await useFetch<LandingPulse>(pulseUrl, {
   key: 'club-pulse',
-  query: weeklyFixturesEnabled ? { fixtures: '1' } : undefined,
   deep: false,
   server: false,
   immediate: false,
   watch: false,
   retry: 0,
-  cache: 'no-store',
+  cache: weeklyFixturesEnabled ? 'default' : 'no-store',
 })
 
-const pulse = useState<ClubPulseResponse | null>('club-pulse-last-result', () => null)
+const pulse = useState<LandingPulse | null>('club-pulse-last-result', () => null)
 watch(pulseResponse, (response) => {
   if (!response?.availableTeams) {
     return
@@ -131,18 +146,22 @@ useEventListener('focus', refreshTrainingClock)
 useEventListener(() => import.meta.client ? document : undefined, 'visibilitychange', updateTrainingClockVisibility)
 
 const summaryProps = computed(() => ({
-  week: pulseStatus.value === 'error' ? undefined : pulse.value?.week,
+  week: pulseStatus.value !== 'error' && pulse.value && getBerlinDateKey(new Date(pulse.value.generatedAt)) === today.value
+    ? pulse.value.week
+    : undefined,
   pending: pulseRefreshing.value,
   now: landingNow.value,
-  status: calendar.value?.status,
-  events: calendar.value?.agenda?.events,
+  status: calendar.value?.agenda || training.status.value === 'idle' ? calendar.value?.status : training.status.value,
+  events: calendar.value?.agenda?.events ?? training.data.value?.events,
 }))
 
 onMounted(() => {
-  if (weeklyFixturesEnabled) {
-    void calendar.value?.loadAgenda()
-  }
   updateTrainingClockVisibility()
+  if (weeklyFixturesEnabled) {
+    pulseRefreshStarted.value = true
+    void refreshPulse()
+    return
+  }
   onNuxtReady(() => {
     if (pageScope?.active) {
       const request = refreshPulse()
@@ -406,7 +425,7 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <HomeCalendarPreview ref="calendar" :today="today" />
+      <HomeCalendarPreview ref="calendar" :today="today" @deferred="weeklyFixturesEnabled && training.execute()" />
     </UPageSection>
 
     <USeparator />
@@ -456,7 +475,7 @@ function formatContentDate(date?: string | Date) {
 <style scoped>
 .training-section {
   background-color: color-mix(in oklab, var(--ui-bg-elevated) 40%, var(--ui-bg));
-  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22192%22%20height%3D%22192%22%20viewBox%3D%220%200%20192%20192%22%3E%3Cfilter%20id%3D%22grain%22%20x%3D%220%25%22%20y%3D%220%25%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.8%22%20numOctaves%3D%223%22%20seed%3D%2212%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%221%200%200%200%200%201%200%200%200%200%201%200%200%200%200%200%200%200%200%20.20%22%2F%3E%3C%2Ffilter%3E%3Cpath%20fill%3D%22%23fff%22%20filter%3D%22url(%23grain)%22%20d%3D%22M0%200h192v192H0z%22%2F%3E%3C%2Fsvg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22192%22%20height%3D%22192%22%20viewBox%3D%220%200%20192%20192%22%3E%3Cfilter%20id%3D%22grain%22%20x%3D%220%25%22%20y%3D%220%25%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.8%22%20numOctaves%3D%223%22%20seed%3D%2212%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%221%200%200%200%200%201%200%200%200%200%201%200%200%200%200%200%200%200%200%20.13%22%2F%3E%3C%2Ffilter%3E%3Cpath%20fill%3D%22%23fff%22%20filter%3D%22url(%23grain)%22%20d%3D%22M0%200h192v192H0z%22%2F%3E%3C%2Fsvg%3E");
   background-blend-mode: soft-light;
 }
 </style>

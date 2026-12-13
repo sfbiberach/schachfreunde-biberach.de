@@ -1,4 +1,5 @@
 import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
+import { isClubTraining } from '../../shared/constants/homeCalendar'
 import { getBerlinDateKey } from './league'
 
 const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -13,13 +14,9 @@ const startTime = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'Europe/Berlin',
 })
 
-// Deliberately accept only explicit training titles from the public feed.
-// Exceptions and cancellations have already been resolved by the ICS parser.
-export function nextClubTraining(events: HomeCalendarEvent[], now: number) {
-  const upcoming = events.filter(event =>
-    !event.allDay && Date.parse(event.start) > now
-    && /^(?:Jugendtraining|Training(?: (?:der |für )?(?:Jugend|Erwachsenen?))?|Erwachsenentraining|Herrentraining|Schachtraining)$/iu.test(event.title.trim()),
-  ).sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+export function nextClubTraining(events: Pick<HomeCalendarEvent, 'title' | 'start' | 'allDay'>[], now: number) {
+  const upcoming = events.filter(event => Date.parse(event.start) > now && isClubTraining(event))
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
   const first = upcoming[0]
   if (!first) {
     return

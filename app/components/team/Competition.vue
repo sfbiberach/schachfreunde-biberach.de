@@ -99,7 +99,7 @@ const matchScores = computed(() => new Map(matches.value.flatMap((match) => {
     return []
   }
   const parts = match.result.split(':').map(part => part.trim().replace(/[,.]0+$/u, '').replace('.', ','))
-  return [[match.id, { label: parts.join(':'), home: parts.length === 2 ? parts[0] : undefined, away: parts[1] }] as const]
+  return [[match.id, { label: parts.join(':'), own: ownScoreSide(match, props.team.team.name), home: parts.length === 2 ? parts[0] : undefined, away: parts[1] }] as const]
 })))
 
 const outcomeColors = { Sieg: 'success', Remis: 'neutral', Niederlage: 'error' } as const
@@ -260,7 +260,9 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
                       <span class="sr-only">Ausstehend</span>
                     </span>
                     <template v-else-if="matchScores.get(row.original.id)?.home && matchScores.get(row.original.id)?.away">
-                      <span class="justify-self-end">{{ matchScores.get(row.original.id)?.home }}</span><span>:</span><span class="justify-self-start">{{ matchScores.get(row.original.id)?.away }}</span>
+                      <span class="justify-self-end" :class="{ 'font-semibold': matchScores.get(row.original.id)?.own === 'home' }">{{ matchScores.get(row.original.id)?.home }}</span>
+                      <span>:</span>
+                      <span class="justify-self-start" :class="{ 'font-semibold': matchScores.get(row.original.id)?.own === 'away' }">{{ matchScores.get(row.original.id)?.away }}</span>
                     </template>
                     <span v-else class="col-span-3">{{ matchScores.get(row.original.id)?.label }}</span>
                   </span>

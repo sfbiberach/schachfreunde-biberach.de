@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitLeagueScore } from '../app/utils/league'
+import { ownScoreSide, splitLeagueScore } from '../app/utils/league'
 
 describe('splitLeagueScore', () => {
   it.each([
@@ -13,5 +13,24 @@ describe('splitLeagueScore', () => {
 
   it.each([undefined, '', 'verlegt', '4:?', '4:4:0', '5w:3', ':0'])('does not infer incomplete scores from %s', (result) => {
     expect(splitLeagueScore(result)).toBeNull()
+  })
+})
+
+describe('ownScoreSide', () => {
+  const club = 'SF HN-Biberach 1'
+  const youth = 'SF HN-Biberach 2'
+  it.each([
+    ['SC Grunbach 1', club, '6,0 : 2,0', club, 'away'],
+    ['SF HN-Biberach 3', 'TSG Öhringen 3', '5,5:2,5', 'SF HN-Biberach 3', 'home'],
+    [club, 'Gast', '4 : 4', club, 'home'],
+    ['Gast', youth, '4:0', youth, 'away'],
+    [club, 'Gast', undefined, club, undefined],
+    [club, 'Gast', '4:?', club, undefined],
+    [club, 'Gast', 'NA', club, undefined],
+    [club, 'Gast', '3:4:5', club, undefined],
+    [club, club, '4:4', club, undefined],
+    [club, youth, '4:4', 'SF HN-Biberach', undefined],
+  ] as const)('identifies %s – %s (%s) by exact team identity', (home, away, result, own, expected) => {
+    expect(ownScoreSide({ home, away, result }, own)).toBe(expected)
   })
 })

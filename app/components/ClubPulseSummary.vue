@@ -10,7 +10,7 @@ const props = defineProps<{
   pending: boolean
   now: number
   status?: string
-  events?: HomeCalendarEvent[]
+  events?: Pick<HomeCalendarEvent, 'title' | 'start' | 'allDay'>[]
 }>()
 const games = computed(() => props.week?.fixtures ?? [])
 const summary = computed(() => {

@@ -113,6 +113,10 @@ try {
   const reads = leagueReads
   assert(reads > 0)
   assert.equal((await request('/api/club-pulse')).status, 200)
+  const summary = await (await request('/api/club-pulse?view=summary')).json()
+  assert.equal(summary.availableTeams, 6)
+  assert(Array.isArray(summary.week.fixtures))
+  assert(!('recentMatches' in summary || 'resultWindow' in summary))
   assert.equal(leagueReads, reads)
 
   const seasonsPath = '/api/league/seasons?team=mannschaft-2'
@@ -140,7 +144,13 @@ try {
   assert.equal((await request('/__nuxt_studio/auth/github')).status, 404)
   assert.equal((await request('/api/calendar-preview', { method: 'POST', headers: { origin: 'https://other.example' } })).status, 404)
   assert.equal(calendarReads, 0)
-  const agenda = await request('/api/calendar-preview', { method: 'POST', headers: { origin } })
+  const calendarRequest = { method: 'POST', headers: { origin } }
+  const [training, agenda] = await Promise.all([
+    request('/api/calendar-preview?view=training', calendarRequest),
+    request('/api/calendar-preview', calendarRequest),
+  ])
+  assert.equal(training.status, 200)
+  assert.deepEqual((await training.json()).events, [], 'The all-day event is only for the full agenda')
   assert.equal(agenda.status, 200)
   assert.equal((await agenda.json()).events[0].title, 'Lokaler Testtermin')
   assert.equal(calendarReads, 1)

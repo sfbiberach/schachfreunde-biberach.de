@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ClubPulseResponse, ClubPulseTeamMatch } from '~~/shared/types/clubPulse'
+import type { ClubPulseTeamMatch, LandingPulse } from '~~/shared/types/clubPulse'
 
 interface TournamentHighlight {
   title: string
@@ -10,7 +10,7 @@ interface TournamentHighlight {
 }
 
 const props = defineProps<{
-  pulse?: ClubPulseResponse | null
+  pulse?: LandingPulse | null
   teams: { title: string, path: string }[]
   tournament?: TournamentHighlight | null
   today: string

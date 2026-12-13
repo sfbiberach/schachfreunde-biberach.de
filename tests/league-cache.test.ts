@@ -43,6 +43,19 @@ describe('league cache freshness', () => {
 })
 
 describe('league team cache on request', () => {
+  it('shares a cold fetch per team and releases a failed attempt', async () => {
+    const cache = createLeagueTeamCache(() => at(fetchedAt))
+    const store = { read: async () => null, write: vi.fn(async () => {}) }
+    const fetch = vi.fn(async () => snapshot()).mockRejectedValueOnce(new Error('network'))
+    const visit = () => cache('group', store, fetch)
+    const failed = await Promise.allSettled([visit(), visit()])
+    expect(failed.map(result => result.status)).toEqual(['rejected', 'rejected'])
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(await Promise.all([visit(), visit()])).toEqual([snapshot(), snapshot()])
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(store.write).toHaveBeenCalledOnce()
+  })
+
   it('does not refresh before expiry, displays the old result during a single refresh and then uses the new snapshot', async () => {
     let now = at('2026-12-13T11:59:59Z')
     const old = snapshot()

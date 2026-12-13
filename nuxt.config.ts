@@ -27,6 +27,8 @@ const prerender = {
   crawlLinks: true,
   autoSubfolderIndex: false,
   failOnError: true,
+  // A landing-page preload is a runtime read, never a static copy of the match week.
+  ...(staging && { ignore: ['/api/club-pulse'] }),
   routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json', ...(archiveEnabled ? archivePrerenderRoutes() : [])],
 } satisfies NonNullable<NitroConfig['prerender']>
 

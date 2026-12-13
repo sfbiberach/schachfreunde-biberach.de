@@ -33,7 +33,7 @@ const week = computed(() => weeks.value[index.value])
       </div>
     </div>
     <!-- Keep the cards below stable even when the week label wraps at large text sizes. -->
-    <div class="flex h-40 flex-col gap-3">
+    <div class="@container flex h-40 flex-col gap-3 lg:h-36">
       <p aria-live="polite" class="min-h-5 shrink-0 text-sm font-medium">
         <template v-if="week">
           {{ formatMatchWeek(week) }}
@@ -45,7 +45,7 @@ const week = computed(() => weeks.value[index.value])
           <p v-if="week.partial" class="text-sm text-muted">
             Daten für einzelne Teams fehlen.
           </p>
-          <UCard v-if="week.fixtures?.length" variant="subtle" class="ring-inset" :ui="{ body: 'p-0 sm:p-0' }">
+          <UCard v-if="week.fixtures?.length" variant="subtle" class="ring-inset" :class="{ '@4xl:max-w-lg': week.fixtures.length === 1 }" :ui="{ body: 'p-0 sm:p-0' }">
             <LeagueFixtures :games="week.fixtures" overview />
           </UCard>
           <UEmpty v-else variant="subtle" :title="week.partial ? 'Keine Begegnungen bekannt' : 'Keine Spiele in dieser Woche'" />

@@ -4,6 +4,7 @@ import { useIntersectionObserver } from '@vueuse/core'
 import { HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
 
 defineProps<{ today: string }>()
+const emit = defineEmits<{ deferred: [] }>()
 
 // With scripting enabled the HTML parser keeps noscript contents as raw text.
 const fallbackLink = `<a href="${HOME_CALENDAR_EMBED.replaceAll('&', '&amp;')}" class="text-sm text-primary underline">Vereinskalender in Google öffnen</a>`
@@ -34,18 +35,25 @@ async function loadAgenda() {
   }
 }
 
-defineExpose({ agenda, status, loadAgenda })
+defineExpose({ agenda, status })
+
+const proximity = 96
 
 const { isSupported, stop } = useIntersectionObserver(calendar, (entries) => {
   if (entries.some(entry => entry.isIntersecting)) {
     stop()
     void loadAgenda()
   }
-}, { rootMargin: '240px 0px' })
+}, { rootMargin: `${proximity}px 0px` })
 
 onMounted(() => {
-  if (window.location.hash === '#training' || !isSupported.value) {
+  const near = calendar.value && calendar.value.getBoundingClientRect().top <= window.innerHeight + proximity
+  if (window.location.hash === '#training' || !isSupported.value || near) {
+    stop()
     void loadAgenda()
+  }
+  else {
+    emit('deferred')
   }
 })
 onUnmounted(() => controller.abort())

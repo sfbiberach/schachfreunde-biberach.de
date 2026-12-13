@@ -17,6 +17,7 @@ interface LeagueCacheAccess {
 }
 
 export function createLeagueTeamCache(now: () => number = Date.now, onError: (error: unknown) => void = console.warn) {
+  const misses = new Map<string, Promise<LeagueTeamSnapshot>>()
   const refreshing = new Map<string, Promise<void>>()
   const retryAfterFailure = new Map<string, number>()
   const recentWrites = new Map<string, { entry: LeagueCacheEntry, until: number }>()
@@ -56,9 +57,16 @@ export function createLeagueTeamCache(now: () => number = Date.now, onError: (er
     }
 
     if (!cached?.value) {
-      const value = await fetchTeam()
-      await save({ value })
-      return value
+      // A cold landing page and a team detail may arrive before either read has populated KV.
+      let pending = misses.get(key)
+      if (!pending) {
+        pending = fetchTeam().then(async (value) => {
+          await save({ value })
+          return value
+        }).finally(() => misses.delete(key))
+        misses.set(key, pending)
+      }
+      return pending
     }
 
     // Missing means this snapshot predates standings. A checked group without a usable table stores null.

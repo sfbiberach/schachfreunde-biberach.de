@@ -70,6 +70,13 @@ export function splitLeagueScore(result?: string) {
   return match ? { home: match[1]!, away: match[2]! } : null
 }
 
+export function ownScoreSide(match: Pick<LeagueMatch, 'home' | 'away' | 'result'>, own: string) {
+  if (!own.trim() || !splitLeagueScore(match.result) || (match.home === own) === (match.away === own)) {
+    return
+  }
+  return match.home === own ? 'home' : 'away'
+}
+
 export function getMatchOutcome(match: LeagueMatch, teamName: string) {
   if (!match.result) {
     return null

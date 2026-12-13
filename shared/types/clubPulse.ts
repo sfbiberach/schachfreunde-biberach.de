@@ -58,3 +58,5 @@ export interface ClubPulseResponse {
   recentMatches: ClubPulseTeamMatch[]
   resultWindow?: ClubPulseResultWindow
 }
+
+export type LandingPulse = Pick<ClubPulseResponse, 'week' | 'generatedAt' | 'availableTeams' | 'upcomingMatches'>
