@@ -1,0 +1,70 @@
+import type { LeagueMatch } from '../shared/types/league'
+import { describe, expect, it } from 'vitest'
+import { nextClubTraining } from '../app/utils/comparison'
+import { clubSchedule } from '../server/utils/clubPulse'
+import { parseHomeCalendar } from '../server/utils/homeCalendar'
+
+const now = Date.parse('2026-12-13T13:00:00Z')
+const today = '2026-12-13'
+const home = 'SF HN-Biberach 1'
+const away = 'SF HN-Biberach 2'
+const game: LeagueMatch = { id: '1', date: today, home, away, status: 'finished', result: '3:5' }
+function plan(name: string, slug: string, matches: LeagueMatch[]) {
+  return {
+    path: `/mannschaften/mannschaft-${slug}`,
+    title: name,
+    snapshot: {
+      schemaVersion: 1 as const,
+      team: { name },
+      season: '2026/27',
+      fetchedAt: new Date(now).toISOString(),
+      sourceUrl: 'https://example.org/',
+      players: [],
+      matches,
+    },
+  }
+}
+
+describe('staging comparisons', () => {
+  it('keeps the same week, includes multiple games, counts a derby once and keeps youth separate', () => {
+    const teams = [
+      plan(home, '1', [game, { ...game, id: '2', date: '2026-12-08', away: 'Test' }]),
+      plan(away, '2', [{ ...game, id: 'other-portrait' }]),
+      plan(home, 'jugend-1', [game]),
+    ]
+    const baseline = clubSchedule(teams, today, now).selected()
+    expect(baseline).not.toHaveProperty('fixtures')
+    const schedule = clubSchedule(teams, today, now, 6)
+    const { fixtures, partial, ...sameWeek } = schedule.selected()
+    expect(sameWeek).toEqual(baseline)
+    expect(fixtures?.map(match => match.away)).toEqual(['Test', away, away])
+    expect(partial).toBe(true)
+    expect(schedule.weeks().weeks[0]?.fixtures).toEqual(fixtures)
+    expect(JSON.stringify(schedule.weeks())).not.toMatch(/players|sourceUrl|teamtable/u)
+  })
+
+  it('bounds the calendar to cached weeks, distinguishes a covered gap from missing data and omits unconfirmed scores', () => {
+    const team = plan(home, '1', [game, { ...game, id: '3', date: '2026-12-27', status: 'scheduled', result: '0:0' }])
+    const weeks = clubSchedule([team], today, now, 1).weeks().weeks
+    expect(weeks).toHaveLength(3)
+    expect(weeks[1]).toMatchObject({ fixtures: [], partial: false })
+    expect(weeks[2]?.fixtures?.[0]?.result).toBeUndefined()
+    expect(clubSchedule([], today, now, 6).selected()).toMatchObject({ fixtures: [], partial: true })
+  })
+
+  it('selects only the explicitly listed 18:00 Berlin youth training, ignoring cancelled, test and 960 events', () => {
+    const calendar = ['BEGIN:VCALENDAR', 'VERSION:2.0', ...['Training', 'Test Jugendtraining', 'Jugendtraining', '960er-Meisterschaft Runde 5'].flatMap((title, i) => [
+      'BEGIN:VEVENT',
+      `UID:${i}`,
+      `SUMMARY:${title}`,
+      ...(i ? [] : ['STATUS:CANCELLED']),
+      `DTSTART:20261218T${['1500', '1600', '1700', '1915'][i]}00Z`,
+      'END:VEVENT',
+    ]), 'END:VCALENDAR'].join('\r\n')
+    const events = parseHomeCalendar(calendar, now)
+    expect(events).toHaveLength(3)
+    expect(nextClubTraining(events, now)).toMatchObject({ title: 'Jugendtraining', start: '2026-12-18T17:00:00.000Z' })
+    expect(nextClubTraining(events, Date.parse('2026-12-18T17:15:00Z'))).toBeUndefined()
+    expect(nextClubTraining([], now)).toBeUndefined()
+  })
+})

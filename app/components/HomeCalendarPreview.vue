@@ -34,6 +34,8 @@ async function loadAgenda() {
   }
 }
 
+defineExpose({ agenda, status, loadAgenda })
+
 const { isSupported, stop } = useIntersectionObserver(calendar, (entries) => {
   if (entries.some(entry => entry.isIntersecting)) {
     stop()

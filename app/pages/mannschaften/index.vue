@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { LeagueSchedule } from '~~/shared/types/clubPulse'
+import type { LeaguePosition } from '~~/shared/types/league'
+
 definePageMeta({
   heroWash: 'overview',
   // A plain header link or browser Back can return here without a query.
@@ -23,14 +26,24 @@ if (import.meta.prerender && teams.value) {
 }
 
 // Hydrate the prerendered cards first, even when a warm Worker responds immediately.
-const { data: positions, execute: loadPositions } = await useFetch('/api/league/positions', { server: false, immediate: false, retry: 0 })
+const comparison = useAppConfig().staging && useRoute().name === 'vergleich-mannschaften'
+type Positions = Record<string, LeaguePosition>
+const { data: directory, execute: loadPositions, status } = await useFetch('/api/league/positions', {
+  server: false,
+  immediate: false,
+  retry: 0,
+  query: comparison ? { fixtures: '1' } : undefined,
+  transform: response => comparison
+    ? response as { positions: Positions, schedule: LeagueSchedule }
+    : { positions: response as Positions, schedule: undefined },
+})
 onMounted(() => loadPositions())
 
 // Reserve the standard footer inset and one text-sm line while a position is missing.
 const cardUi = { container: 'gap-y-1 p-4 sm:p-5', description: 'line-clamp-3' }
 const cardWithoutPositionUi = { ...cardUi, body: 'pb-9' }
 const cards = computed(() => (teams.value ?? []).map((team) => {
-  const position = positions.value?.[team.path]
+  const position = directory.value?.positions[team.path]
   return { ...team, position: position?.season === team.league?.season ? position : undefined }
 }))
 const teamGroups = computed(() => [
@@ -54,6 +67,7 @@ const header = computed(() => resolvePageHeader(page.value))
 
     <UContainer v-if="page">
       <UPageBody>
+        <ComparisonSchedule v-if="comparison" :schedule="directory?.schedule" :status="status" />
         <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
           <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
             {{ group.label }}

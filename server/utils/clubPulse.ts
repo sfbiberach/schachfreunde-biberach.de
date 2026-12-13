@@ -1,4 +1,4 @@
-import type { ClubPulseResponse, ClubPulseResultWindow, ClubPulseTeamMatch, ClubPulseWeek } from '~~/shared/types/clubPulse'
+import type { ClubPulseResponse, ClubPulseResultWindow, ClubPulseTeamMatch, ClubPulseWeek, WeekFixture } from '~~/shared/types/clubPulse'
 import type { LeagueMatch, LeagueTeamSnapshot } from '~~/shared/types/league'
 import { berlinLeagueTime, currentLeagueSeason, hasOpenLeagueResultInRefreshWindow, isLeagueSnapshotStale } from '../../shared/constants/league'
 
@@ -14,6 +14,7 @@ interface BuildClubPulseOptions {
   generatedAt: string
   configuredTeams?: number
   limit?: number
+  includeFixtures?: boolean
 }
 
 function latestResultWindow(matches: ClubPulseTeamMatch[]): ClubPulseResultWindow | undefined {
@@ -83,7 +84,7 @@ export function canCacheClubPulse(teams: ClubPulseTeamInput[], now: number, seco
       && !snapshot.matches.some(match => withinLeadTime(match, horizon) !== withinLeadTime(match, later)))
 }
 
-function matchWeek(teams: ClubPulseTeamInput[], today: string, now: number): ClubPulseWeek {
+export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: number, expected?: number) {
   const season = currentLeagueSeason(now)
   const start = `${season.slice(0, 4)}-07-01`
   const end = `${Number(season.slice(0, 4)) + 1}-07-01`
@@ -112,6 +113,7 @@ function matchWeek(teams: ClubPulseTeamInput[], today: string, now: number): Clu
 
   function collect(date: string, previous: boolean): ClubPulseWeek {
     const { from, to } = weekBounds(date)
+    const fixtures = new Map<string, WeekFixture>()
     const entries: ClubPulseWeek['teams'] = {}
     for (const [path, { name, matches, complete }] of plans) {
       const games = matches.filter(match => match.date >= from && match.date <= to)
@@ -119,6 +121,17 @@ function matchWeek(teams: ClubPulseTeamInput[], today: string, now: number): Clu
       // A gap is only evidence of a bye if this season's plan spans it.
       if (!games.length && (!complete || !matches.some(m => m.date < from) || !matches.some(m => m.date > to))) {
         continue
+      }
+      if (expected) {
+        for (const match of games) {
+          // A club derby can appear in both portraits. Never merge adult and youth fixtures.
+          const youth = path.startsWith('/mannschaften/mannschaft-jugend-')
+          const key = JSON.stringify([youth, match.date, match.home, match.away, match.time])
+          const result = confirmed(match) ? match.result : undefined
+          if (!fixtures.has(key) || result) {
+            fixtures.set(key, { path, own: name, home: match.home, away: match.away, date: match.date, time: match.time, result })
+          }
+        }
       }
       const game = games.findLast(confirmed) ?? games[0]
       entries[path] = game
@@ -135,7 +148,12 @@ function matchWeek(teams: ClubPulseTeamInput[], today: string, now: number): Clu
           }
         : null
     }
-    return { from, to, previous, teams: entries }
+    const week: ClubPulseWeek = { from, to, previous, teams: entries }
+    if (expected) {
+      week.fixtures = [...fixtures.values()].sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.path.localeCompare(b.path))
+      week.partial = Object.keys(entries).length < expected
+    }
+    return week
   }
 
   function confirmed(match: LeagueMatch) {
@@ -145,19 +163,44 @@ function matchWeek(teams: ClubPulseTeamInput[], today: string, now: number): Clu
   const current = weekBounds(today)
   const horizon = berlinLeagueTime(now + leadTime)
   const games = [...plans.values()].flatMap(plan => plan.matches).sort((a, b) => a.date.localeCompare(b.date))
-  if (games.some(game => game.date >= current.from && game.date <= current.to && withinLeadTime(game, horizon))) {
-    return collect(today, false)
+  function selected(): ClubPulseWeek {
+    if (games.some(game => game.date >= current.from && game.date <= current.to && withinLeadTime(game, horizon))) {
+      return collect(today, false)
+    }
+
+    // Exactly the two preceding Monday–Sunday weeks. A published fixture
+    // still counts while its official result is pending.
+    const earliest = new Date(Date.parse(current.from) - 14 * 86_400_000).toISOString().slice(0, 10)
+    const previous = games.findLast(game => game.date >= earliest && game.date < current.from)
+    if (previous) {
+      return collect(previous.date, true)
+    }
+    const next = games.find(game => game.date >= today)
+    return next ? { ...collect(next.date, false), preview: true } : collect(today, false)
   }
 
-  // Exactly the two preceding Monday–Sunday weeks. A published fixture
-  // still counts while its official result is pending.
-  const earliest = new Date(Date.parse(current.from) - 14 * 86_400_000).toISOString().slice(0, 10)
-  const previous = games.findLast(game => game.date >= earliest && game.date < current.from)
-  if (previous) {
-    return collect(previous.date, true)
+  // Browsing spans only the currently cached season. Include intervening
+  // empty weeks, without exposing players, full portraits or cache keys.
+  function weeks() {
+    const chosen = selected()
+    const first = games[0]?.date ?? today
+    const last = games.at(-1)?.date ?? today
+    const result = [chosen]
+    while (result[0]!.from > first) {
+      const date = new Date(Date.parse(result[0]!.from) - 7 * 86_400_000)
+      result.unshift(collect(date.toISOString().slice(0, 10), false))
+    }
+    while (result.at(-1)!.to < last) {
+      const date = new Date(Date.parse(result.at(-1)!.from) + 7 * 86_400_000)
+      result.push(collect(date.toISOString().slice(0, 10), false))
+    }
+    return {
+      start: chosen.from,
+      weeks: result.map(({ from, to, fixtures, partial }) => ({ from, to, fixtures, partial })),
+    }
   }
-  const next = games.find(game => game.date >= today)
-  return next ? { ...collect(next.date, false), preview: true } : collect(today, false)
+
+  return { selected, weeks }
 }
 
 export function buildClubPulseResponse({
@@ -166,6 +209,7 @@ export function buildClubPulseResponse({
   generatedAt,
   configuredTeams = teams.length,
   limit = 3,
+  includeFixtures,
 }: BuildClubPulseOptions): ClubPulseResponse {
   const matches = teams.flatMap(({ path, title, snapshot }) => {
     const team = {
@@ -189,7 +233,7 @@ export function buildClubPulseResponse({
     .sort((a, b) => b.match.date.localeCompare(a.match.date) || a.team.title.localeCompare(b.team.title, 'de'))
 
   return {
-    week: matchWeek(teams, today, Date.parse(generatedAt)),
+    week: clubSchedule(teams, today, Date.parse(generatedAt), includeFixtures ? configuredTeams : undefined).selected(),
     generatedAt,
     configuredTeams,
     availableTeams: teams.length,

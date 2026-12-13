@@ -61,7 +61,11 @@ function sourceCacheKey(source: LeagueSource) {
 const readTeam = createLeagueTeamCache()
 
 // Opening the directory never populates or refreshes a nuLiga snapshot.
-export async function readLeaguePositions(sources: Record<string, LeagueSource>, now = Date.now()) {
+export async function readLeaguePositions(
+  sources: Record<string, LeagueSource>,
+  now = Date.now(),
+  onSnapshot?: (path: string, snapshot: LeagueTeamSnapshot) => void,
+) {
   const cache = useStorage('cache')
   const season = currentLeagueSeason(now)
   const positions: Record<string, LeaguePosition> = {}
@@ -80,6 +84,7 @@ export async function readLeaguePositions(sources: Record<string, LeagueSource>,
     if (portrait.origin !== group.origin || (portrait.searchParams.has('group') && portrait.searchParams.get('group') !== group.searchParams.get('group'))) {
       return
     }
+    onSnapshot?.(path, snapshot)
     const position = leaguePosition(snapshot)
     if (position) {
       positions[path] = position

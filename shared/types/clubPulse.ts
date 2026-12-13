@@ -19,7 +19,19 @@ export interface ClubPulseResultWindow {
   matches: ClubPulseTeamMatch[]
 }
 
+export interface WeekFixture {
+  path: string
+  own: string
+  home: string
+  away: string
+  date: string
+  time?: string
+  result?: string
+}
+
 export interface ClubPulseWeek {
+  fixtures?: WeekFixture[]
+  partial?: boolean
   from: string
   to: string
   previous: boolean
@@ -30,6 +42,11 @@ export interface ClubPulseWeek {
     count: number
     match: Pick<LeagueMatch, 'date' | 'time' | 'home' | 'away' | 'result'>
   } | null>
+}
+
+export interface LeagueSchedule {
+  start: string
+  weeks: Pick<ClubPulseWeek, 'from' | 'to' | 'fixtures' | 'partial'>[]
 }
 
 export interface ClubPulseResponse {

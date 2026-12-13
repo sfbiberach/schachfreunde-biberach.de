@@ -99,7 +99,11 @@ function formatFixture(match: ClubPulseTeamMatch) {
       <p class="mt-2 text-sm font-medium text-primary">
         {{ formatTournamentRange(tournament) }}
       </p>
-      <p v-if="tournament.description" class="mt-3 line-clamp-2 max-w-lg text-sm leading-6 text-muted">
+      <p
+        v-if="tournament.description"
+        class="mt-3 max-w-lg text-sm leading-6 text-muted"
+        :class="{ 'line-clamp-2': !$slots.results }"
+      >
         {{ tournament.description }}
       </p>
       <span class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-highlighted">
@@ -134,15 +138,17 @@ function formatFixture(match: ClubPulseTeamMatch) {
       </span>
     </UPageCard>
 
-    <ClubPulseResults
-      layout="desktop"
-      :teams="teams"
-      :week="pulse?.week"
-      :now="now"
-      :pending="refreshing"
-      :unavailable="unavailable"
-      class="mt-5"
-    />
+    <slot name="results">
+      <ClubPulseResults
+        layout="desktop"
+        :teams="teams"
+        :week="pulse?.week"
+        :now="now"
+        :pending="refreshing"
+        :unavailable="unavailable"
+        class="mt-5"
+      />
+    </slot>
   </section>
 </template>
 

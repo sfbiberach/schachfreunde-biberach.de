@@ -1,7 +1,19 @@
-import sources from '#team-league-sources'
+import type { ClubPulseTeamInput } from '../../utils/clubPulse'
+import sources, { comparisonEnabled } from '#team-league-sources'
+import { berlinLeagueTime } from '../../../shared/constants/league'
+import { clubSchedule } from '../../utils/clubPulse'
 import { readLeaguePositions } from '../../utils/league/fetchNuLiga'
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  return readLeaguePositions(sources)
+  if (!comparisonEnabled || getQuery(event).fixtures !== '1') {
+    return readLeaguePositions(sources)
+  }
+  const now = Date.now()
+  const teams: ClubPulseTeamInput[] = []
+  const positions = await readLeaguePositions(sources, now, (path, snapshot) => {
+    teams.push({ path, title: sources[path]!.title, snapshot })
+  })
+  const schedule = clubSchedule(teams, berlinLeagueTime(now).date, now, Object.keys(sources).length)
+  return { positions, schedule: schedule.weeks() }
 })

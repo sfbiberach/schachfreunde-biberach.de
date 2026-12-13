@@ -3,6 +3,9 @@ import type { PageSectionProps } from '@nuxt/ui'
 import type { ClubPulseResponse } from '~~/shared/types/clubPulse'
 import { useEventListener, useIntervalFn } from '@vueuse/core'
 
+const comparison = useAppConfig().staging && useRoute().name === 'vergleich-startseite'
+const calendar = useTemplateRef('calendar')
+
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
 const today = computed(() => getBerlinDateKey(new Date(landingNow.value)))
@@ -51,7 +54,8 @@ const {
   status: pulseStatus,
   refresh: refreshPulse,
 } = await useFetch<ClubPulseResponse>('/api/club-pulse', {
-  key: 'club-pulse',
+  key: comparison ? 'club-pulse-comparison' : 'club-pulse',
+  query: comparison ? { fixtures: '1' } : undefined,
   deep: false,
   server: false,
   immediate: false,
@@ -60,7 +64,7 @@ const {
   cache: 'no-store',
 })
 
-const pulse = useState<ClubPulseResponse | null>('club-pulse-last-result', () => null)
+const pulse = useState<ClubPulseResponse | null>(comparison ? 'comparison-last-result' : 'club-pulse-last-result', () => null)
 watch(pulseResponse, (response) => {
   if (!response?.availableTeams) {
     return
@@ -126,7 +130,18 @@ function updateTrainingClockVisibility() {
 useEventListener('focus', refreshTrainingClock)
 useEventListener(() => import.meta.client ? document : undefined, 'visibilitychange', updateTrainingClockVisibility)
 
+const comparisonProps = computed(() => ({
+  week: pulseStatus.value === 'error' ? undefined : pulse.value?.week,
+  pending: pulseRefreshing.value,
+  now: landingNow.value,
+  status: calendar.value?.status,
+  events: calendar.value?.agenda?.events,
+}))
+
 onMounted(() => {
+  if (comparison) {
+    void calendar.value?.loadAgenda()
+  }
   updateTrainingClockVisibility()
   onNuxtReady(() => {
     if (pageScope?.active) {
@@ -209,7 +224,7 @@ function formatContentDate(date?: string | Date) {
       }"
       class="relative overflow-hidden"
     >
-      <template #headline>
+      <template v-if="!comparison" #headline>
         <UButton
           v-if="tournamentHighlight"
           id="mobile-tournament-highlight"
@@ -243,7 +258,7 @@ function formatContentDate(date?: string | Date) {
       </template>
 
       <ClubPulse
-        class="hidden lg:block"
+        :class="{ 'hidden lg:block': !comparison }"
         :today="today"
         :pulse="pulse"
         :now="landingNow"
@@ -251,11 +266,16 @@ function formatContentDate(date?: string | Date) {
         :tournament="tournamentHighlight"
         :refreshing="pulseRefreshing"
         :unavailable="pulseStatus === 'error'"
-      />
+      >
+        <template v-if="comparison" #results>
+          <ComparisonPulse v-bind="comparisonProps" class="mt-5" />
+        </template>
+      </ClubPulse>
       <Chessboard class="-z-10" />
       <template #bottom>
         <UContainer id="vereinsleben" class="pb-14 sm:pb-16 lg:pb-18">
           <ClubPulseResults
+            v-if="!comparison"
             layout="mobile"
             :teams="currentContent?.teams ?? []"
             :week="pulse?.week"
@@ -388,7 +408,7 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <HomeCalendarPreview :today="today" />
+      <HomeCalendarPreview ref="calendar" :today="today" />
     </UPageSection>
 
     <USeparator />

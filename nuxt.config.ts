@@ -12,6 +12,15 @@ const staging = readStagingConfig(process.env)
 if (process.env.WORKERS_CI === '1' && process.env.WORKERS_CI_BRANCH === stagingCiBranch && !staging && !process.argv.includes('prepare')) {
   throw new Error('Use the guarded staging build command for this branch.')
 }
+// Only the guarded staging build registers these unlisted routes. Reuse
+// the actual page files so there is no second copy of the site to maintain.
+const comparisons = staging
+  ? [
+      { name: 'vergleich-startseite', path: '/vergleich/startseite', file: fileURLToPath(new URL('./app/pages/index.vue', import.meta.url)) },
+      { name: 'vergleich-mannschaften', path: '/vergleich/mannschaften', file: fileURLToPath(new URL('./app/pages/mannschaften/index.vue', import.meta.url)) },
+    ]
+  : []
+
 const productionBuild = process.env.WORKERS_CI === '1' && process.env.WORKERS_CI_BRANCH === 'main'
 
 function requireBindingId(variable: string, format: RegExp) {
@@ -27,7 +36,7 @@ const prerender = {
   crawlLinks: true,
   autoSubfolderIndex: false,
   failOnError: true,
-  routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json', ...(archiveEnabled ? archivePrerenderRoutes() : [])],
+  routes: [...comparisons.map(page => page.path), '/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json', ...(archiveEnabled ? archivePrerenderRoutes() : [])],
 } satisfies NonNullable<NitroConfig['prerender']>
 
 const runtimeReplacements: Record<string, string> = isolatedReview
@@ -82,7 +91,7 @@ const nitro = {
   virtual: {
     '#team-league-sources': async () => {
       const sources = await readTeamLeagueSources(fileURLToPath(new URL('./content/mannschaften', import.meta.url)))
-      return `export const useBuildTeamRoster = ${isolatedReview}; export default ${JSON.stringify(sources)}`
+      return `export const comparisonEnabled = ${Boolean(staging)}; export const useBuildTeamRoster = ${isolatedReview}; export default ${JSON.stringify(sources)}`
     },
     'sharp': 'export default function sharp() { return {} }',
   },
@@ -191,6 +200,7 @@ export default defineNuxtConfig({
       }
     },
     'pages:extend': (pages) => {
+      pages.push(...comparisons)
       if (!archiveEnabled) {
         for (let index = pages.length - 1; index >= 0; index--) {
           if (pages[index]?.path.startsWith(archiveRoutes.index)) {
@@ -332,7 +342,7 @@ export default defineNuxtConfig({
 
   sitemap: {
     zeroRuntime: true,
-    exclude: [archiveRoutes.index, `${archiveRoutes.index}/**`],
+    exclude: [...comparisons.map(page => page.path), archiveRoutes.index, `${archiveRoutes.index}/**`],
   },
 
   studio: isolatedReview || staging
