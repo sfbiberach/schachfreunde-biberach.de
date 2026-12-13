@@ -1,3 +1,4 @@
+import type { WeekFixture } from '../../shared/types/clubPulse'
 import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
 import { isClubTraining } from '../../shared/constants/homeCalendar'
 import { getBerlinDateKey } from './league'
@@ -6,6 +7,13 @@ const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short',
 
 export function formatMatchWeek(week: { from: string, to: string }) {
   return range.formatRange(new Date(week.from), new Date(week.to))
+}
+
+export function formatFixtureTeam(name: string, game: WeekFixture) {
+  const label = name === game.own && game.path.startsWith('/mannschaften/mannschaft-jugend-')
+    ? name.replace(/^SF HN-Biberach /u, 'Biberach Jugend ')
+    : name
+  return label.replace(/ (?=\d+$)/u, '\u00A0')
 }
 
 const startTime = new Intl.DateTimeFormat('de-DE', {

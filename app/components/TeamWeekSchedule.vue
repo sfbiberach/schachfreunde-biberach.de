@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
-import { formatMatchWeek } from '../utils/clubWeek'
+import { useMediaQuery } from '@vueuse/core'
+import { formatFixtureTeam, formatMatchWeek } from '../utils/clubWeek'
 
 const props = defineProps<{ schedule?: LeagueSchedule, status: string }>()
+const desktop = useMediaQuery('(min-width: 64rem)', { ssrWidth: 0 })
 const weeks = computed(() => props.schedule?.weeks ?? [])
 // The server selects the opening match week in Berlin, including breaks in play.
 const start = computed(() => Math.max(0, weeks.value.findIndex(week => week.from === props.schedule?.start)))
@@ -11,10 +13,15 @@ watch(() => props.schedule, () => {
   index.value = start.value
 }, { immediate: true })
 const week = computed(() => weeks.value[index.value])
+const cards = computed(() => week.value?.fixtures?.map(game => ({
+  game,
+  points: splitLeagueScore(game.result),
+  own: ownScoreSide(game, game.own),
+})))
 </script>
 
 <template>
-  <section class="space-y-3 first:mb-6" aria-labelledby="schedule-title">
+  <section class="space-y-3 first:mb-6 lg:max-w-3xl" aria-labelledby="schedule-title">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="schedule-title" class="type-functional text-2xl font-semibold text-highlighted">
         Spielplan
@@ -45,7 +52,30 @@ const week = computed(() => weeks.value[index.value])
           <p v-if="week.partial" class="text-sm text-muted">
             Daten für einzelne Teams fehlen.
           </p>
-          <UCard v-if="week.fixtures?.length" variant="subtle" class="ring-inset" :class="{ '@4xl:max-w-lg': week.fixtures.length === 1 }" :ui="{ body: 'p-0 sm:p-0' }">
+          <ul v-if="desktop && cards?.length" class="grid gap-x-4 gap-y-2 @2xl:grid-cols-2">
+            <UCard
+              v-for="{ game, points, own } in cards"
+              :key="[game.path, game.date, game.time, game.home, game.away].join('|')"
+              as="li"
+              variant="subtle"
+              class="ring-inset"
+              :ui="{ body: 'h-full p-0 sm:p-0' }"
+            >
+              <ULink
+                :to="game.path"
+                :prefetch="false"
+                class="block h-full p-4 text-sm text-toned hover:bg-elevated focus-visible:-outline-offset-2"
+              >
+                <time :datetime="game.date" class="mb-2 block text-xs text-muted">{{ formatLeagueDate(game.date) }}{{ game.time ? ` · ${game.time} Uhr` : '' }}</time>
+                <span v-for="side in (['home', 'away'] as const)" :key="side" class="flex justify-between gap-3 leading-6">
+                  <span class="min-w-0 wrap-anywhere" :class="{ 'font-semibold text-highlighted': game[side] === game.own }">{{ formatFixtureTeam(game[side], game) }}</span>
+                  <span v-if="points" class="tabular-nums" :class="{ 'font-semibold text-highlighted': own === side }">{{ points[side] }}</span>
+                </span>
+                <span v-if="game.result && !points" class="text-muted">{{ game.result }}</span>
+              </ULink>
+            </UCard>
+          </ul>
+          <UCard v-else-if="week.fixtures?.length" variant="subtle" class="ring-inset" :ui="{ body: 'p-0 sm:p-0' }">
             <LeagueFixtures :games="week.fixtures" overview />
           </UCard>
           <UEmpty v-else variant="subtle" :title="week.partial ? 'Keine Begegnungen bekannt' : 'Keine Spiele in dieser Woche'" />
