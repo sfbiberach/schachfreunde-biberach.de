@@ -87,20 +87,25 @@ function formatFixture(match: ClubPulseTeamMatch) {
       :ui="cardUi"
       class="group mt-4 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary"
     >
-      <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <h2 class="type-featured text-2xl font-bold wrap-anywhere text-highlighted">
-            {{ tournament.title }}
-          </h2>
-          <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-primary">
-            <span>{{ formatTournamentRange(tournament) }}</span>
-            <UBadge color="primary" variant="subtle">
-              {{ tournamentCountdown }}
-            </UBadge>
-          </div>
-        </div>
-        <UIcon name="i-ph-arrow-right" class="size-5 shrink-0 text-primary transition-transform group-hover:translate-x-1" aria-hidden="true" />
+      <div class="flex items-center justify-between gap-2">
+        <span class="min-w-0 text-xs font-semibold uppercase tracking-wide text-primary sm:tracking-widest">Nächstes Highlight</span>
+        <UBadge color="primary" variant="subtle" class="shrink-0">
+          {{ tournamentCountdown }}
+        </UBadge>
       </div>
+      <h2 class="type-featured mt-4 max-w-md text-2xl font-bold text-highlighted sm:mt-5 sm:text-3xl">
+        {{ tournament.title }}
+      </h2>
+      <p class="mt-2 text-sm font-medium text-primary">
+        {{ formatTournamentRange(tournament) }}
+      </p>
+      <p v-if="tournament.description" class="mt-3 line-clamp-2 max-w-lg text-sm leading-6 text-muted">
+        {{ tournament.description }}
+      </p>
+      <span class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-highlighted">
+        Mehr erfahren
+        <UIcon name="i-ph-arrow-right" class="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+      </span>
     </UPageCard>
 
     <UPageCard
@@ -136,7 +141,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
       :now="now"
       :pending="refreshing"
       :unavailable="unavailable"
-      class="mt-4"
+      class="mt-5"
     />
   </section>
 </template>
