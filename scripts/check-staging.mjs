@@ -131,6 +131,10 @@ try {
   const html = load(await home.text())
   assert.match(html('meta[name="robots"]').attr('content') || '', /noindex/i)
   assert.equal(new URL(html('link[rel="canonical"]').attr('href')).origin, origin)
+  assert.equal(html('#mobile-tournament-highlight').length, html('.pulse-tournament').length)
+  assert.equal(html('#mobile-match-results, #desktop-match-results').length, 0)
+  const directory = load(await (await request('/mannschaften')).text())
+  assert.equal(directory('#schedule-title').text().trim(), 'Spielplan')
   assert.match((await request('/api/club-pulse')).headers.get('x-robots-tag') || '', /noindex/i)
   assert.equal((await request('/__nuxt_studio/auth/session')).status, 404)
   assert.equal((await request('/__nuxt_studio/auth/github')).status, 404)
@@ -157,6 +161,8 @@ try {
   console.log('PASS empty local D1 bootstrapped snapshot; six league fixtures, isolated KV reuse, noindex, Studio disabled, same-origin calendar')
 
   for (const [legacy, canonical] of [
+    ['/vergleich/startseite', '/'],
+    ['/vergleich/mannschaften/?tab=standings', '/mannschaften?tab=standings'],
     ['/blog/archiv?year=2013', '/chronik?year=2013'],
     ['/blog/archiv/quellen/ausgabe-2013-04-22', '/chronik/quellen/ausgabe-2013-04-22'],
     ['/blog/archiv/berichte/ergebnisse-7-biber-jugend-cup', '/chronik/berichte/ergebnisse-7-biber-jugend-cup'],
@@ -235,7 +241,11 @@ try {
         assert.equal(await page.locator('iframe[src^="https://calendar.google.com/calendar/embed"]').count(), 0)
         assert.equal(calendarReads, 1)
         assert.equal(await page.getByRole('button', { name: 'Nuxt Studio öffnen' }).count(), 0)
-        await page.getByRole('link', { name: 'Aktuelles', exact: true }).first().click()
+        if (html('#mobile-tournament-highlight').length) {
+          assert.equal(await page.locator('#mobile-tournament-highlight').isVisible(), width < 1024)
+          assert.equal(await page.locator('.pulse-tournament').isVisible(), width >= 1024)
+        }
+        await page.getByRole('link', { name: 'Zum Blog', exact: true }).first().click()
         await page.waitForURL(`${origin}/blog`)
         await page.getByRole('heading', { name: 'Blog', exact: true }).waitFor()
         const archive = page.getByRole('link', { name: 'Chronik', exact: true })
@@ -244,8 +254,8 @@ try {
           await archive.click()
           await page.waitForURL(`${origin}/chronik`)
           await page.getByRole('heading', { name: 'Chronik', exact: true }).waitFor()
-          await page.getByRole('combobox', { name: 'Thema' }).waitFor()
-          await page.getByRole('combobox', { name: 'Jahr' }).waitFor()
+          await page.getByRole('group', { name: 'Themen' }).waitFor()
+          await page.getByRole('combobox', { name: 'Zum Jahr springen' }).waitFor()
           const search = page.getByRole('searchbox', { name: 'Chronik durchsuchen' })
           await search.fill('7. Biber-Jugend-Cup 2017')
           await page.getByRole('link', { name: '7. Biber-Jugend-Cup 2017: Ergebnisse' }).click()
@@ -253,7 +263,7 @@ try {
           await page.getByRole('heading', { name: 'Altersklasse U8' }).waitFor()
           await page.getByText(/\d+ Min\. Lesezeit/).waitFor()
           if (width >= 1280) {
-            await page.getByRole('link', { name: 'Altersklasse U8', exact: true }).waitFor()
+            await page.locator('[data-slot="link"]').and(page.getByRole('link', { name: 'Altersklasse U8', exact: true })).waitFor()
             await page.getByRole('button', { name: /Noch \d+ Min./ }).waitFor()
           }
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)

@@ -3,7 +3,7 @@ import type { ClubPulseWeek } from '~~/shared/types/clubPulse'
 import type { HomeCalendarEvent } from '~~/shared/types/homeCalendar'
 import { useMediaQuery } from '@vueuse/core'
 import { UCollapsible, UPopover } from '#components'
-import { comparisonRange, nextClubTraining } from '../utils/comparison'
+import { formatMatchWeek, nextClubTraining } from '../utils/clubWeek'
 
 const props = defineProps<{
   week?: ClubPulseWeek
@@ -81,7 +81,7 @@ const popover = {
           {{ week?.previous ? 'Letzte Spielwoche' : week?.preview ? 'Vorschau' : 'Spielwoche' }}
         </h2>
         <p v-if="week" class="mt-3 font-semibold text-highlighted">
-          {{ comparisonRange(week) }}
+          {{ formatMatchWeek(week) }}
         </p>
         <component :is="desktop ? UPopover : UCollapsible" v-if="games.length" v-bind="desktop ? popover : {}">
           <template #default="{ open }">
@@ -95,7 +95,7 @@ const popover = {
             </button>
           </template>
           <template #content>
-            <ComparisonFixtures class="relative" :games="games" />
+            <LeagueFixtures class="relative" :games="games" />
           </template>
         </component>
         <p v-else class="text-sm text-muted" :class="week ? 'mt-1' : 'mt-3'">

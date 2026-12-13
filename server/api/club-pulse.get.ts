@@ -1,7 +1,7 @@
 import type { LeagueSource } from '~~/shared/types/league'
 import type { ClubPulseTeamInput } from '../utils/clubPulse'
 import { queryCollection } from '@nuxt/content/server'
-import sources, { comparisonEnabled, useBuildTeamRoster } from '#team-league-sources'
+import sources, { useBuildTeamRoster, weeklyFixturesEnabled } from '#team-league-sources'
 import { berlinLeagueTime } from '../../shared/constants/league'
 import { buildClubPulseResponse, canCacheClubPulse } from '../utils/clubPulse'
 import { currentLeagueSource } from '../utils/league/discoverSeasons'
@@ -46,6 +46,6 @@ export default defineEventHandler(async (event) => {
     configuredTeams: configuredPages.length,
     today: berlinLeagueTime(now).date,
     generatedAt: new Date(now).toISOString(),
-    includeFixtures: comparisonEnabled && getQuery(event).fixtures === '1',
+    includeFixtures: weeklyFixturesEnabled && getQuery(event).fixtures === '1',
   })
 })

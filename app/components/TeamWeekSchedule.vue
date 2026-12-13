@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
-import { comparisonRange } from '../utils/comparison'
+import { formatMatchWeek } from '../utils/clubWeek'
 
 const props = defineProps<{ schedule?: LeagueSchedule, status: string }>()
 const weeks = computed(() => props.schedule?.weeks ?? [])
@@ -19,14 +19,14 @@ const week = computed(() => weeks.value[index.value])
     <template v-if="week">
       <div class="flex items-center justify-between gap-2">
         <p aria-live="polite" class="text-sm font-medium">
-          {{ comparisonRange(week) }}
+          {{ formatMatchWeek(week) }}
         </p>
         <div class="flex gap-1">
           <UButton color="neutral" variant="ghost" icon="i-lucide-chevron-left" aria-label="Vorherige Woche" :disabled="!index" @click="index--" />
           <UButton color="neutral" variant="ghost" icon="i-lucide-chevron-right" aria-label="Nächste Woche" :disabled="index >= weeks.length - 1" @click="index++" />
         </div>
       </div>
-      <ComparisonFixtures v-if="week.fixtures?.length" :games="week.fixtures" />
+      <LeagueFixtures v-if="week.fixtures?.length" :games="week.fixtures" />
       <UEmpty v-else variant="subtle" :title="week.partial ? 'Keine Begegnungen bekannt' : 'Keine Spiele in dieser Woche'" />
       <p v-if="week.partial" class="text-sm text-muted">
         Daten für einzelne Teams fehlen.

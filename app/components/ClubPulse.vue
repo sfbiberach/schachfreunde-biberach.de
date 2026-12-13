@@ -220,7 +220,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
   animation: pulse-ring 2.4s ease-out infinite;
 }
 
-/* The mobile comparison shows the tournament link above the welcome title. */
+/* The mobile layout shows the tournament link above the welcome title. */
 @media (width < 64rem) {
   .standalone-mobile {
     overflow: visible;

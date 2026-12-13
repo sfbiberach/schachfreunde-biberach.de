@@ -1,12 +1,12 @@
 import type { ClubPulseTeamInput } from '../../utils/clubPulse'
-import sources, { comparisonEnabled } from '#team-league-sources'
+import sources, { weeklyFixturesEnabled } from '#team-league-sources'
 import { berlinLeagueTime } from '../../../shared/constants/league'
 import { clubSchedule } from '../../utils/clubPulse'
 import { readLeaguePositions } from '../../utils/league/fetchNuLiga'
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  if (!comparisonEnabled || getQuery(event).fixtures !== '1') {
+  if (!weeklyFixturesEnabled || getQuery(event).fixtures !== '1') {
     return readLeaguePositions(sources)
   }
   const now = Date.now()

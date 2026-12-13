@@ -1,6 +1,6 @@
 import type { LeagueMatch } from '../shared/types/league'
 import { describe, expect, it } from 'vitest'
-import { nextClubTraining } from '../app/utils/comparison'
+import { nextClubTraining } from '../app/utils/clubWeek'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { parseHomeCalendar } from '../server/utils/homeCalendar'
 
@@ -25,7 +25,7 @@ function plan(name: string, slug: string, matches: LeagueMatch[]) {
   }
 }
 
-describe('staging comparisons', () => {
+describe('club week and training', () => {
   it('keeps the same week, includes multiple games, counts a derby once and keeps youth separate', () => {
     const teams = [
       plan(home, '1', [game, { ...game, id: '2', date: '2026-12-08', away: 'Test' }]),

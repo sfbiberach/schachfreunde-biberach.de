@@ -26,14 +26,14 @@ if (import.meta.prerender && teams.value) {
 }
 
 // Hydrate the prerendered cards first, even when a warm Worker responds immediately.
-const comparison = useAppConfig().staging && useRoute().name === 'vergleich-mannschaften'
+const weeklyFixturesEnabled = useAppConfig().staging
 type Positions = Record<string, LeaguePosition>
 const { data: directory, execute: loadPositions, status } = await useFetch('/api/league/positions', {
   server: false,
   immediate: false,
   retry: 0,
-  query: comparison ? { fixtures: '1' } : undefined,
-  transform: response => comparison
+  query: weeklyFixturesEnabled ? { fixtures: '1' } : undefined,
+  transform: response => weeklyFixturesEnabled
     ? response as { positions: Positions, schedule: LeagueSchedule }
     : { positions: response as Positions, schedule: undefined },
 })
@@ -67,7 +67,7 @@ const header = computed(() => resolvePageHeader(page.value))
 
     <UContainer v-if="page">
       <UPageBody>
-        <ComparisonSchedule v-if="comparison" :schedule="directory?.schedule" :status="status" />
+        <TeamWeekSchedule v-if="weeklyFixturesEnabled" :schedule="directory?.schedule" :status="status" />
         <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
           <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
             {{ group.label }}

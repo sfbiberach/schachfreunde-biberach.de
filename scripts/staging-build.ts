@@ -80,10 +80,17 @@ export async function assertStagingWorker(staging: NonNullable<ReturnType<typeof
   const entry = `import worker from './index.mjs'
 export default {
   async fetch(request, env, context) {
-    const { origin, pathname } = new URL(request.url)
+    const url = new URL(request.url)
+    const { origin, pathname } = url
+    const path = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
     let response
     if (origin !== ${JSON.stringify(staging.origin)}) {
       response = new Response(null, { status: 404 })
+    }
+    else if ((request.method === 'GET' || request.method === 'HEAD')
+      && (path === '/vergleich/startseite' || path === '/vergleich/mannschaften')) {
+      url.pathname = path === '/vergleich/startseite' ? '/' : '/mannschaften'
+      response = Response.redirect(url, 308)
     }
     else if ((request.method === 'GET' || request.method === 'HEAD')
       && (pathname === '/blog/archiv' || pathname.startsWith('/blog/archiv/'))) {

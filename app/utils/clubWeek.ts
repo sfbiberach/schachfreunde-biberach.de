@@ -2,7 +2,7 @@ import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
 
 const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-export function comparisonRange(week: { from: string, to: string }) {
+export function formatMatchWeek(week: { from: string, to: string }) {
   return range.formatRange(new Date(week.from), new Date(week.to))
 }
 
