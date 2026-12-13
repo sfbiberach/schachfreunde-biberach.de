@@ -63,8 +63,28 @@ describe('club week and training', () => {
     ]), 'END:VCALENDAR'].join('\r\n')
     const events = parseHomeCalendar(calendar, now)
     expect(events).toHaveLength(3)
-    expect(nextClubTraining(events, now)).toMatchObject({ title: 'Jugendtraining', start: '2026-12-18T17:00:00.000Z' })
+    expect(nextClubTraining(events, now)).toMatchObject({ title: 'Jugendtraining', start: '2026-12-18T17:00:00.000Z', times: ['18:00'] })
     expect(nextClubTraining(events, Date.parse('2026-12-18T17:15:00Z'))).toBeUndefined()
     expect(nextClubTraining([], now)).toBeUndefined()
+  })
+
+  it('groups upcoming training times on the first Berlin day and preserves the remaining single title', () => {
+    const training = (title: string, start: string) => ({ title, start, end: start, allDay: false })
+    const events = [
+      training('Herrentraining', '2026-12-18T19:15:00Z'),
+      training('Erwachsenentraining', '2026-12-18T23:00:00Z'),
+      training('Jugendtraining', '2026-12-18T17:00:00Z'),
+      training('Training', '2026-12-18T17:00:00Z'),
+    ]
+    expect(nextClubTraining(events, now)?.times).toEqual(['18:00', '20:15'])
+    expect(nextClubTraining(events, Date.parse('2026-12-18T17:00:00Z'))).toMatchObject({
+      title: 'Herrentraining',
+      times: ['20:15'],
+    })
+    expect(nextClubTraining(events, Date.parse('2026-12-18T19:15:00Z'))).toMatchObject({
+      title: 'Erwachsenentraining',
+      times: ['00:00'],
+    })
+    expect(nextClubTraining(events, Date.parse('2026-12-18T23:00:00Z'))).toBeUndefined()
   })
 })

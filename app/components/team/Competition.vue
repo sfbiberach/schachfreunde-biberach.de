@@ -208,7 +208,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
               :get-row-id="match => match.id"
               :meta="{ class: { tr: row => row.original.id === nextMatchId ? 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-border-accented)]' : '' } }"
               :ui="{
-                base: 'w-full table-fixed',
+                base: 'w-full min-w-72 table-fixed',
                 th: 'px-2 py-3 text-xs sm:px-4 sm:text-sm',
                 td: 'px-2 py-3 align-top whitespace-normal sm:px-4 md:align-middle',
               }"
@@ -230,9 +230,22 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
                   <span v-if="row.original.date === today" class="block text-xs font-medium text-toned sm:me-2 sm:inline">Heute</span>
                   <span v-else class="sr-only">Nächstes Spiel: </span>
                 </template>
-                <span class="block wrap-break-word sm:inline" :class="row.original.home === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.home }}</span>
-                <span class="mx-1 hidden text-muted sm:inline">–</span>
-                <span class="block wrap-break-word sm:inline" :class="row.original.away === team.team.name ? 'font-semibold text-highlighted' : ''">{{ row.original.away }}</span>
+                <ULink
+                  as="span"
+                  :to="row.original.reportUrl"
+                  :raw="!row.original.reportUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-block max-w-full text-pretty wrap-anywhere"
+                  :class="row.original.reportUrl && 'scroll-mt-24 underline-offset-3 hover:underline focus-visible:underline focus-visible:outline-primary'"
+                >
+                  <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.home === team.team.name }">{{ row.original.home }}</span>
+                  <span class="mx-1 hidden text-muted sm:inline">–</span>
+                  <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.away === team.team.name }">
+                    {{ row.original.away }}<template v-if="row.original.reportUrl">&nbsp;<UIcon name="i-lucide-external-link" class="inline-block size-3.5 align-middle text-primary" aria-hidden="true" /></template>
+                  </span>
+                  <span v-if="row.original.reportUrl" class="sr-only"> · Spielbericht bei nuLiga öffnen (neuer Tab)</span>
+                </ULink>
               </template>
 
               <template #round-cell="{ row }">
@@ -241,21 +254,16 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
 
               <template #result-cell="{ row }">
                 <div class="grid justify-items-start gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center">
-                  <component
-                    :is="row.original.reportUrl ? 'a' : 'span'"
-                    v-if="row.original.result"
-                    :href="row.original.reportUrl"
-                    :target="row.original.reportUrl ? '_blank' : undefined"
-                    :rel="row.original.reportUrl ? 'noopener noreferrer' : undefined"
-                    :aria-label="row.original.reportUrl ? `Spielbericht bei nuLiga öffnen: ${row.original.home} – ${row.original.away}, ${matchScores.get(row.original.id)?.label}` : undefined"
-                    class="inline-grid grid-cols-[2.75ch_auto_2.75ch] items-baseline rounded-xs text-sm leading-5 font-normal whitespace-nowrap text-highlighted tabular-nums"
-                    :class="row.original.reportUrl ? '-mt-2 -mb-1 scroll-mt-24 py-1.5 md:-my-1.5 [&>span]:underline-offset-3 hover:[&>span]:underline focus-visible:[&>span]:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary' : ''"
-                  >
-                    <template v-if="matchScores.get(row.original.id)?.home && matchScores.get(row.original.id)?.away">
+                  <span class="inline-grid grid-cols-[2.75ch_1ch_2.75ch] items-baseline text-center text-sm leading-5 font-normal whitespace-nowrap text-highlighted tabular-nums">
+                    <span v-if="!row.original.result" class="col-start-2 text-muted">
+                      <span aria-hidden="true" class="block">–</span>
+                      <span class="sr-only">Ausstehend</span>
+                    </span>
+                    <template v-else-if="matchScores.get(row.original.id)?.home && matchScores.get(row.original.id)?.away">
                       <span class="justify-self-end">{{ matchScores.get(row.original.id)?.home }}</span><span>:</span><span class="justify-self-start">{{ matchScores.get(row.original.id)?.away }}</span>
                     </template>
                     <span v-else class="col-span-3">{{ matchScores.get(row.original.id)?.label }}</span>
-                  </component>
+                  </span>
                   <UBadge
                     v-if="matchOutcomes.get(row.original.id)"
                     :color="outcomeColors[matchOutcomes.get(row.original.id) ?? 'Remis']"
@@ -265,10 +273,6 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
                   >
                     {{ matchOutcomes.get(row.original.id) }}
                   </UBadge>
-                  <span v-else-if="!row.original.result" class="text-sm text-muted md:col-span-2">
-                    <span aria-hidden="true">–</span>
-                    <span class="sr-only">Ausstehend</span>
-                  </span>
                 </div>
               </template>
             </UTable>

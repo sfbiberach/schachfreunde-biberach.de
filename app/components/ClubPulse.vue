@@ -72,10 +72,15 @@ function formatFixture(match: ClubPulseTeamMatch) {
     <div class="pulse-sheen absolute inset-x-0 top-0 -z-10 h-px" aria-hidden="true" />
     <div class="pulse-corner-light" aria-hidden="true" />
 
-    <header class="flex items-center gap-2">
-      <span class="pulse-dot relative flex size-2.5 rounded-full bg-primary" aria-hidden="true" />
-      <p id="club-pulse-title" class="text-sm font-semibold tracking-wide text-highlighted">
-        Club-Pulse
+    <header>
+      <div class="flex items-center gap-2">
+        <span class="pulse-dot relative flex size-2.5 rounded-full bg-primary" aria-hidden="true" />
+        <p id="club-pulse-title" class="text-sm font-semibold tracking-wide text-highlighted">
+          Club-Pulse
+        </p>
+      </div>
+      <p class="mt-1 text-sm text-muted">
+        Aktuell aus dem Vereinsleben
       </p>
     </header>
 

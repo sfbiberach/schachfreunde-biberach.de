@@ -45,7 +45,9 @@ const week = computed(() => weeks.value[index.value])
           <p v-if="week.partial" class="text-sm text-muted">
             Daten für einzelne Teams fehlen.
           </p>
-          <LeagueFixtures v-if="week.fixtures?.length" :games="week.fixtures" />
+          <UCard v-if="week.fixtures?.length" variant="subtle" class="ring-inset" :ui="{ body: 'p-0 sm:p-0' }">
+            <LeagueFixtures :games="week.fixtures" overview />
+          </UCard>
           <UEmpty v-else variant="subtle" :title="week.partial ? 'Keine Begegnungen bekannt' : 'Keine Spiele in dieser Woche'" />
         </template>
         <p v-else role="status" class="text-muted">

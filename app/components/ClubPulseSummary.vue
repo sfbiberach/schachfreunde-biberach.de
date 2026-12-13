@@ -28,11 +28,6 @@ const day = new Intl.DateTimeFormat('de-DE', {
   month: 'long',
   timeZone: 'Europe/Berlin',
 })
-const start = new Intl.DateTimeFormat('de-DE', {
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Berlin',
-})
 const popover = {
   content: { align: 'end' as const, collisionPadding: { top: 80, bottom: 12, left: 12, right: 12 } },
   ui: { content: 'w-96 max-h-[min(24rem,var(--reka-popover-content-available-height))] overflow-y-auto overscroll-contain px-4 py-1' },
@@ -58,7 +53,7 @@ const popover = {
             <time :datetime="training.start">{{ day.format(new Date(training.start)) }}</time>
           </p>
           <p class="mt-1 text-sm text-muted">
-            {{ training.title }} · {{ start.format(new Date(training.start)) }} Uhr
+            {{ training.times.length === 1 ? `${training.title} · ` : '' }}{{ training.times.join(' / ') }} Uhr
           </p>
         </template>
         <template v-else>

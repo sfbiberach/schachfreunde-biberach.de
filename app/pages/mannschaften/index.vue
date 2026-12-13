@@ -67,7 +67,7 @@ const header = computed(() => resolvePageHeader(page.value))
     <UPageHero
       v-if="header"
       v-bind="(header as any)"
-      :ui="{ ...header.ui, ...overviewHero }"
+      :ui="{ ...header.ui, ...overviewHero, ...weeklyFixturesEnabled && { container: 'pb-8 sm:pb-8 lg:pb-8' } }"
     />
 
     <UContainer v-if="page">
