@@ -267,7 +267,7 @@ function formatContentDate(date?: string | Date) {
         :unavailable="pulseStatus === 'error'"
       >
         <template v-if="comparison" #results>
-          <ComparisonPulse v-bind="comparisonProps" class="mt-5" />
+          <ComparisonPulse v-bind="comparisonProps" class="mt-4" />
         </template>
       </ClubPulse>
       <Chessboard class="-z-10" />
