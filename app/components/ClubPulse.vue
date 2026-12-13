@@ -83,6 +83,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
       v-if="tournament"
       :to="tournament.path"
       :aria-label="tournament.title"
+      :class="{ 'max-lg:hidden': $slots.results }"
       variant="ghost"
       :ui="cardUi"
       class="pulse-highlight group mt-4 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary"
@@ -220,7 +221,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
   animation: pulse-ring 2.4s ease-out infinite;
 }
 
-/* The comparison reuses the single event link and the same loaded data. */
+/* The mobile comparison shows the tournament link above the welcome title. */
 @media (width < 64rem) {
   .standalone-mobile {
     overflow: visible;

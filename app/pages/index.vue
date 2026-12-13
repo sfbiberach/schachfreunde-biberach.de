@@ -224,7 +224,7 @@ function formatContentDate(date?: string | Date) {
       }"
       class="relative overflow-hidden"
     >
-      <template v-if="!comparison" #headline>
+      <template v-if="!comparison || tournamentHighlight" #headline>
         <UButton
           v-if="tournamentHighlight"
           id="mobile-tournament-highlight"
@@ -267,7 +267,7 @@ function formatContentDate(date?: string | Date) {
         :unavailable="pulseStatus === 'error'"
       >
         <template v-if="comparison" #results>
-          <ComparisonPulse v-bind="comparisonProps" class="mt-4" />
+          <ComparisonPulse v-bind="comparisonProps" :class="tournamentHighlight ? 'lg:mt-4' : 'mt-4'" />
         </template>
       </ClubPulse>
       <Chessboard class="-z-10" />
