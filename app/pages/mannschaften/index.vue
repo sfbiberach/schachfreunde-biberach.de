@@ -74,10 +74,20 @@ const header = computed(() => resolvePageHeader(page.value))
       <USeparator v-if="weeklyFixturesEnabled" />
       <UPageBody>
         <TeamWeekSchedule v-if="weeklyFixturesEnabled" :schedule="directory?.schedule" :status="status" />
-        <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
+        <template v-if="weeklyFixturesEnabled && teamGroups.length">
+          <USeparator class="mb-6" />
           <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
-            {{ group.label }}
+            Unsere Mannschaften
           </h2>
+        </template>
+        <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
+          <component
+            :is="weeklyFixturesEnabled ? 'h3' : 'h2'"
+            class="type-functional mb-4 font-semibold"
+            :class="weeklyFixturesEnabled ? 'text-lg text-toned' : 'text-2xl text-highlighted'"
+          >
+            {{ group.label }}
+          </component>
           <UPageGrid as="ul">
             <li v-for="team in group.entries" :key="team.path" class="min-w-0">
               <UPageCard

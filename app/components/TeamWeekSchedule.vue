@@ -39,15 +39,15 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
         <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-chevron-right" aria-label="Nächste Woche" :disabled="index >= weeks.length - 1" @click="index++" />
       </div>
     </div>
-    <!-- Keep the cards below stable even when the week label wraps at large text sizes. -->
-    <div class="@container flex h-40 flex-col gap-3 lg:h-36">
-      <p aria-live="polite" class="min-h-5 shrink-0 text-sm font-medium">
+    <!-- Reserve the usual opening week while loading. Longer weeks grow with the page. -->
+    <div class="@container flex min-h-40 flex-col gap-3 lg:min-h-36">
+      <p aria-live="polite" class="min-h-5 text-sm font-medium">
         <template v-if="week">
           {{ formatMatchWeek(week) }}
           <span v-if="week.fixtures?.length" class="text-muted">· {{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
         </template>
       </p>
-      <div :key="week?.from" class="flex-1 overflow-y-auto">
+      <div>
         <template v-if="week">
           <p v-if="week.partial" class="text-sm text-muted">
             Daten für einzelne Teams fehlen.
@@ -57,7 +57,7 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
               v-for="{ game, points, own } in cards"
               :key="[game.path, game.date, game.time, game.home, game.away].join('|')"
               as="li"
-              variant="subtle"
+              variant="outline"
               class="ring-inset"
               :ui="{ body: 'h-full p-0 sm:p-0' }"
             >
