@@ -4,36 +4,52 @@ import { formatMatchWeek } from '../utils/clubWeek'
 
 const props = defineProps<{ schedule?: LeagueSchedule, status: string }>()
 const weeks = computed(() => props.schedule?.weeks ?? [])
+// The server selects the opening match week in Berlin, including breaks in play.
+const start = computed(() => Math.max(0, weeks.value.findIndex(week => week.from === props.schedule?.start)))
 const index = ref(0)
-watch(() => props.schedule, (schedule) => {
-  index.value = Math.max(0, weeks.value.findIndex(week => week.from === schedule?.start))
+watch(() => props.schedule, () => {
+  index.value = start.value
 }, { immediate: true })
 const week = computed(() => weeks.value[index.value])
 </script>
 
 <template>
   <section class="space-y-3" aria-labelledby="schedule-title">
-    <h2 id="schedule-title" class="type-functional text-2xl font-semibold text-highlighted">
-      Spielplan
-    </h2>
-    <template v-if="week">
-      <div class="flex items-center justify-between gap-2">
-        <p aria-live="polite" class="text-sm font-medium">
-          {{ formatMatchWeek(week) }}
-        </p>
-        <div class="flex gap-1">
-          <UButton color="neutral" variant="ghost" icon="i-lucide-chevron-left" aria-label="Vorherige Woche" :disabled="!index" @click="index--" />
-          <UButton color="neutral" variant="ghost" icon="i-lucide-chevron-right" aria-label="Nächste Woche" :disabled="index >= weeks.length - 1" @click="index++" />
-        </div>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="schedule-title" class="type-functional text-2xl font-semibold text-highlighted">
+        Spielplan
+      </h2>
+      <div class="flex flex-wrap items-center gap-1">
+        <UButton
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          label="Aktuelle Woche"
+          :aria-disabled="index === start"
+          @click="index = start"
+        />
+        <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-chevron-left" aria-label="Vorherige Woche" :disabled="!index" @click="index--" />
+        <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-chevron-right" aria-label="Nächste Woche" :disabled="index >= weeks.length - 1" @click="index++" />
       </div>
-      <LeagueFixtures v-if="week.fixtures?.length" :games="week.fixtures" />
-      <UEmpty v-else variant="subtle" :title="week.partial ? 'Keine Begegnungen bekannt' : 'Keine Spiele in dieser Woche'" />
-      <p v-if="week.partial" class="text-sm text-muted">
-        Daten für einzelne Teams fehlen.
-      </p>
-    </template>
-    <p v-else role="status" class="text-muted">
-      {{ status === 'error' ? 'Spielplan derzeit nicht verfügbar.' : 'Spielplan wird geladen …' }}
+    </div>
+    <p aria-live="polite" class="min-h-5 text-sm font-medium">
+      <template v-if="week">
+        {{ formatMatchWeek(week) }}
+        <span v-if="week.fixtures?.length" class="text-muted">· {{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
+      </template>
     </p>
+    <!-- Reserve three typical rows from first paint. A different week starts at its first match. -->
+    <div :key="week?.from" class="h-48 overflow-y-auto">
+      <template v-if="week">
+        <p v-if="week.partial" class="text-sm text-muted">
+          Daten für einzelne Teams fehlen.
+        </p>
+        <LeagueFixtures v-if="week.fixtures?.length" :games="week.fixtures" />
+        <UEmpty v-else variant="subtle" :title="week.partial ? 'Keine Begegnungen bekannt' : 'Keine Spiele in dieser Woche'" />
+      </template>
+      <p v-else role="status" class="text-muted">
+        {{ status === 'error' ? 'Spielplan derzeit nicht verfügbar.' : 'Spielplan wird geladen …' }}
+      </p>
+    </div>
   </section>
 </template>
