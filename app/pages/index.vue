@@ -20,7 +20,7 @@ const heroProps = computed(() => page.value?.hero as PageSectionProps | undefine
 const sectionTitleClass = 'type-display text-3xl sm:text-4xl lg:text-5xl'
 const recentArticleLimit = 7
 const { data: currentContent } = await useAsyncData('landing-current-content', async () => {
-  const [tournaments, articles] = await Promise.all([
+  const [tournaments, articles, teams] = await Promise.all([
     queryCollection('tournament')
       .where('published', '=', true)
       .select('title', 'description', 'path', 'date', 'dateEnd')
@@ -31,11 +31,18 @@ const { data: currentContent } = await useAsyncData('landing-current-content', a
       .select('title', 'description', 'path', 'date', 'readingMinutes')
       .limit(recentArticleLimit + (page.value?.highlights?.length ?? 0) + 1)
       .all(),
+    // Keep all published teams in directory order even if the live API fails.
+    queryCollection('team')
+      .where('published', '=', true)
+      .order('teamOrder', 'ASC')
+      .select('title', 'path')
+      .all(),
   ])
 
   return {
     tournaments,
     articles,
+    teams,
   }
 })
 
@@ -59,16 +66,7 @@ watch(pulseResponse, (response) => {
     return
   }
 
-  const previousResults = pulse.value?.recentMatches ?? []
-  const previousResult = previousResults[0]
-  const latestResult = response.recentMatches[0]
-  const isPartial = response.availableTeams < response.configuredTeams
-  const keepPrevious = isPartial && previousResult && (!latestResult || latestResult.match.date < previousResult.match.date)
-  pulse.value = {
-    ...response,
-    recentMatches: keepPrevious ? previousResults : response.recentMatches,
-    resultWindow: keepPrevious ? pulse.value?.resultWindow : response.resultWindow,
-  }
+  pulse.value = response
 }, { immediate: true })
 
 const nextTournament = computed(() => currentContent.value?.tournaments
@@ -248,6 +246,8 @@ function formatContentDate(date?: string | Date) {
         class="hidden lg:block"
         :today="today"
         :pulse="pulse"
+        :now="landingNow"
+        :teams="currentContent?.teams ?? []"
         :tournament="tournamentHighlight"
         :refreshing="pulseRefreshing"
         :unavailable="pulseStatus === 'error'"
@@ -257,10 +257,11 @@ function formatContentDate(date?: string | Date) {
         <UContainer id="vereinsleben" class="pb-14 sm:pb-16 lg:pb-18">
           <ClubPulseResults
             layout="mobile"
-            :window="pulse?.resultWindow"
+            :teams="currentContent?.teams ?? []"
+            :week="pulse?.week"
+            :now="landingNow"
             :pending="pulseRefreshing"
             :unavailable="pulseStatus === 'error'"
-            :partial="!!pulse && pulse.availableTeams < pulse.configuredTeams"
             class="mb-8 lg:hidden"
           />
           <div v-if="activeHighlights.length" class="mb-8">

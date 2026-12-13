@@ -1,5 +1,6 @@
-import type { ClubPulseResponse, ClubPulseResultWindow, ClubPulseTeamMatch } from '~~/shared/types/clubPulse'
-import type { LeagueTeamSnapshot } from '~~/shared/types/league'
+import type { ClubPulseResponse, ClubPulseResultWindow, ClubPulseTeamMatch, ClubPulseWeek } from '~~/shared/types/clubPulse'
+import type { LeagueMatch, LeagueTeamSnapshot } from '~~/shared/types/league'
+import { currentLeagueSeason, isLeagueSnapshotStale } from '../../shared/constants/league'
 
 export interface ClubPulseTeamInput {
   path: string
@@ -47,6 +48,76 @@ function latestResultWindow(matches: ClubPulseTeamMatch[]): ClubPulseResultWindo
   return { from, to, matches: [...byMeeting.values()] }
 }
 
+// The incoming date is a Berlin calendar label. Shift calendar days in UTC
+// so weeks starting or ending at a daylight-saving change stay seven days long.
+function weekBounds(date: string) {
+  const day = new Date(`${date}T12:00:00Z`)
+  day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7)
+  const from = day.toISOString().slice(0, 10)
+  day.setUTCDate(day.getUTCDate() + 6)
+  return { from, to: day.toISOString().slice(0, 10) }
+}
+
+function matchWeek(teams: ClubPulseTeamInput[], total: number, today: string, now: number): ClubPulseWeek {
+  const season = currentLeagueSeason(now)
+  const start = `${season.slice(0, 4)}-07-01`
+  const end = `${Number(season.slice(0, 4)) + 1}-07-01`
+  const plans = new Map<string, { name: string, matches: LeagueMatch[] }>()
+  for (const { path, snapshot } of teams) {
+    if (snapshot.season !== season || isLeagueSnapshotStale(snapshot, now)) {
+      continue
+    }
+    const name = snapshot.team.name
+    const matches = snapshot.matches.filter(match => match.date >= start && match.date < end
+      && (match.home === name || match.away === name))
+    if (matches.length) {
+      plans.set(path, { name, matches: [...new Map(matches.map(match => [match.id, match])).values()] })
+    }
+  }
+
+  function collect(date: string, previous: boolean): ClubPulseWeek {
+    const { from, to } = weekBounds(date)
+    const entries: ClubPulseWeek['teams'] = {}
+    for (const [path, { name, matches }] of plans) {
+      const games = matches.filter(match => match.date >= from && match.date <= to)
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
+      // A gap is only evidence of a bye if this season's plan spans it.
+      if (!games.length && !(matches.some(m => m.date < from) && matches.some(m => m.date > to))) {
+        continue
+      }
+      const game = games.findLast(confirmed) ?? games[0]
+      entries[path] = game
+        ? {
+            name,
+            count: games.length,
+            match: {
+              date: game.date,
+              time: game.time,
+              home: game.home,
+              away: game.away,
+              result: confirmed(game) ? game.result : undefined,
+            },
+          }
+        : null
+    }
+    return { from, to, previous, teams: entries }
+  }
+
+  function confirmed(match: LeagueMatch) {
+    return match.status === 'finished' && !!match.result?.trim() && match.date <= today
+  }
+
+  const current = collect(today, false)
+  const entries = Object.values(current.teams)
+  if (entries.length === total && entries.every(entry => entry === null)) {
+    const earlier = [...plans.values()].flatMap(plan => plan.matches).filter(match => match.date < current.from && confirmed(match)).map(match => match.date).sort().at(-1)
+    if (earlier) {
+      return collect(earlier, true)
+    }
+  }
+  return current
+}
+
 export function buildClubPulseResponse({
   teams,
   today,
@@ -76,6 +147,7 @@ export function buildClubPulseResponse({
     .sort((a, b) => b.match.date.localeCompare(a.match.date) || a.team.title.localeCompare(b.team.title, 'de'))
 
   return {
+    week: matchWeek(teams, configuredTeams, today, Date.parse(generatedAt)),
     generatedAt,
     configuredTeams,
     availableTeams: teams.length,

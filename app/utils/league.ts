@@ -47,6 +47,18 @@ const berlinTime = new Intl.DateTimeFormat('de-DE', {
   minute: '2-digit',
 })
 
+const fixtureDate = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' })
+
+export function leagueFixtureLabel(match: Pick<LeagueMatch, 'date' | 'time'>, now: Date) {
+  const today = getBerlinDateKey(now)
+  const time = match.time === '00:00' ? undefined : match.time
+  if (match.date < today || (match.date === today && time && time <= berlinTime.format(now))) {
+    return 'Ergebnis ausstehend'
+  }
+  const date = fixtureDate.format(new Date(match.date))
+  return time ? `${date} · ${time}` : date
+}
+
 export function nextLeagueMatchId(orderedMatches: readonly LeagueMatch[], now: Date) {
   const today = getBerlinDateKey(now)
   const time = berlinTime.format(now)

@@ -1,6 +1,7 @@
 import type { LeagueMatch, LeagueTeamSnapshot } from '~~/shared/types/league'
 import { createApp, defineEventHandler, setResponseHeader, setResponseStatus, toWebHandler } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { leagueFixtureLabel } from '../../app/utils/league'
 import { buildClubPulseResponse } from './clubPulse'
 
 function createSnapshot(name: string, matches: LeagueMatch[]): LeagueTeamSnapshot {
@@ -47,6 +48,83 @@ describe('buildClubPulseResponse', () => {
     expect(response.upcomingMatches.map(entry => entry.match.id)).toEqual(['next-1', 'next-2'])
     expect(response.recentMatches.map(entry => entry.match.id)).toEqual(['latest', 'old'])
     expect(response.recentMatches[0]?.team.path).toBe('/mannschaften/jugend-1')
+  })
+
+  it('keeps finished, pending, upcoming and idle teams in one Berlin week, keyed by team path', () => {
+    const generatedAt = '2026-12-12T23:15:00Z' // Sunday in Berlin
+    const name = 'SF HN-Biberach 2'
+    function game(id: string, date: string, result?: string, time = '10:00'): LeagueMatch {
+      return { id, date, time, home: name, away: id, status: result ? 'finished' : 'scheduled', result }
+    }
+    function team(path: string, matches: LeagueMatch[]) {
+      return { path, title: path, snapshot: { ...createSnapshot(name, matches), fetchedAt: generatedAt } }
+    }
+    const latest = game('latest', '2026-12-12', '0 : 4', '15:00')
+    const adult = team('/adult-2', [
+      latest,
+      latest,
+      game('earlier', '2026-12-12', '2:2'),
+      game('later', '2026-12-13'),
+      { ...latest, id: 'wrong', time: '19:00', home: 'Another team' },
+    ])
+    const youth = team('/youth-2', [game('latest', '2026-12-13')])
+    const waiting = team('/waiting', [game('pending', '2026-12-07')])
+    const idle = team('/idle', [game('before', '2026-12-06', '4:4'), game('after', '2026-12-14')])
+    const old = team('/old', [latest])
+    old.snapshot.season = '2025/26'
+    const response = buildClubPulseResponse({
+      teams: [youth, adult, idle, waiting, old],
+      configuredTeams: 6,
+      today: '2026-12-13',
+      generatedAt,
+      limit: 1,
+    })
+    expect(response.week).toMatchObject({ from: '2026-12-07', to: '2026-12-13', previous: false })
+    const { teams } = response.week
+    expect(teams['/adult-2']).toMatchObject({ count: 3, match: { away: 'latest', result: '0 : 4' } })
+    expect(teams['/youth-2']?.match.result).toBeUndefined()
+    expect(leagueFixtureLabel(teams['/youth-2']!.match, new Date(generatedAt))).toContain('10:00')
+    expect(leagueFixtureLabel(teams['/waiting']!.match, new Date(generatedAt))).toBe('Ergebnis ausstehend')
+    expect(teams['/idle']).toBeNull()
+    expect(teams['/old']).toBeUndefined()
+    expect(teams['/missing']).toBeUndefined()
+  })
+
+  it('uses one previous week only when all schedules bracket a clear break', () => {
+    const generatedAt = '2026-03-29T22:10:00Z' // Monday after the Berlin DST change
+    function game(date: string, result?: string): LeagueMatch {
+      return { id: date, date, home: 'A', away: 'B', status: result ? 'finished' : 'scheduled', result }
+    }
+    const teams = Array.from({ length: 6 }, (_, index) => ({
+      path: `/team-${index}`,
+      title: 'Test',
+      snapshot: {
+        ...createSnapshot('A', [game(index ? '2026-03-22' : '2026-03-29', '1:3'), game('2026-04-06')]),
+        fetchedAt: generatedAt,
+        season: '2025/26',
+      },
+    }))
+    const options = { teams, configuredTeams: 6, today: '2026-03-30', generatedAt }
+    const { week } = buildClubPulseResponse(options)
+    expect(week).toMatchObject({ from: '2026-03-23', to: '2026-03-29', previous: true })
+    expect(week.teams['/team-0']?.match.result).toBe('1:3')
+    expect(week.teams['/team-1']).toBeNull()
+    expect(buildClubPulseResponse({ ...options, teams: teams.slice(1) }).week.previous).toBe(false)
+    teams[0]!.snapshot.matches.push(game('2026-04-05'))
+    expect(buildClubPulseResponse(options).week).toMatchObject({ from: '2026-03-30', to: '2026-04-05', previous: false })
+    teams[0]!.snapshot.matches = [game('2026-03-29', '1:3')]
+    expect(buildClubPulseResponse(options).week.teams['/team-0']).toBeUndefined()
+    teams[0]!.snapshot.matches = []
+    expect(buildClubPulseResponse(options).week.previous).toBe(false)
+    teams[0]!.snapshot = { ...teams[1]!.snapshot, fetchedAt: '2026-03-28T12:00:00Z' }
+    expect(buildClubPulseResponse(options).week.previous).toBe(false)
+  })
+
+  it('marks an unconfirmed kickoff pending at the Berlin minute, keeping date-only fixtures undetermined', () => {
+    const match = { date: '2026-10-25', time: '10:00' }
+    expect(leagueFixtureLabel(match, new Date('2026-10-25T08:59Z'))).toContain('10:00')
+    expect(leagueFixtureLabel(match, new Date('2026-10-25T09:00Z'))).toBe('Ergebnis ausstehend')
+    expect(leagueFixtureLabel({ ...match, time: '00:00' }, new Date('2026-10-25T09:00Z'))).not.toBe('Ergebnis ausstehend')
   })
 
   it('includes the full latest weekend without spilling into the prior Sunday', () => {

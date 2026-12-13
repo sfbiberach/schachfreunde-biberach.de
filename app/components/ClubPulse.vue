@@ -11,8 +11,10 @@ interface TournamentHighlight {
 
 const props = defineProps<{
   pulse?: ClubPulseResponse | null
+  teams: { title: string, path: string }[]
   tournament?: TournamentHighlight | null
   today: string
+  now: number
   refreshing?: boolean
   unavailable?: boolean
 }>()
@@ -139,10 +141,11 @@ function formatFixture(match: ClubPulseTeamMatch) {
 
     <ClubPulseResults
       layout="desktop"
-      :window="pulse?.resultWindow"
+      :teams="teams"
+      :week="pulse?.week"
+      :now="now"
       :pending="refreshing"
       :unavailable="unavailable"
-      :partial="!!pulse && pulse.availableTeams < pulse.configuredTeams"
       class="mt-4"
     />
   </section>
