@@ -62,14 +62,14 @@ const tabItems = computed<TabsItem[]>(() => [
   {
     label: 'Aufstellung',
     icon: 'i-ph-users-three-duotone',
-    value: 'aufstellung',
+    value: 'lineup',
     slot: 'lineup',
     badge: props.team.lineupRestricted ? undefined : countBadge(props.team.players.length),
   },
   {
     label: 'Tabelle',
     icon: 'i-ph-ranking-duotone',
-    value: 'tabelle',
+    value: 'standings',
     slot: 'standings',
   },
 ])
@@ -309,7 +309,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       </template>
 
       <template #standings>
-        <section v-if="activeTab === 'tabelle'" aria-labelledby="standings-heading">
+        <section v-if="activeTab === 'standings'" aria-labelledby="standings-heading">
           <h2 id="standings-heading" class="mb-6 text-2xl font-bold text-highlighted">
             Staffeltabelle
           </h2>

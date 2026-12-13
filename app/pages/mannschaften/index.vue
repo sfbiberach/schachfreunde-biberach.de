@@ -1,8 +1,15 @@
 <script setup lang="ts">
 definePageMeta({
   heroWash: 'overview',
+  // A plain header link or browser Back can return here without a query.
+  middleware(to, from) {
+    if (from.path.startsWith('/mannschaften/')) {
+      to.meta.teamTab = from.query.tab
+    }
+  },
 })
 
+const { teamLink } = useTeamLink()
 const { data: page } = await usePageContent({
   collection: 'page',
   path: '/mannschaften',
@@ -54,7 +61,7 @@ const header = computed(() => resolvePageHeader(page.value))
           <UPageGrid as="ul">
             <li v-for="team in group.entries" :key="team.path" class="min-w-0">
               <UPageCard
-                :to="team.path"
+                :to="teamLink(team.path)"
                 :aria-describedby="team.position ? `position-${team.stem}` : undefined"
                 :title="team.title"
                 :description="team.description"

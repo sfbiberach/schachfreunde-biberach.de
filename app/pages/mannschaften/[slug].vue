@@ -20,12 +20,35 @@ if (!page.value) {
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'team' })
 const route = useRoute()
-// Keep the tab across season loads. Old bookmarks select it once.
-const initialTab = route.query.bereich
-const activeTab = ref<string | number>(initialTab === 'aufstellung' || initialTab === 'tabelle' ? initialTab : 'matches')
+const router = useRouter()
+const { tab, teamLink } = useTeamLink()
+const activeTab = computed<string | number>({
+  get: () => tab.value ?? 'matches',
+  set: value => selectTab(value === 'lineup' || value === 'standings' ? value : undefined),
+})
+
+function selectTab(value: typeof tab.value) {
+  const query = { ...route.query, bereich: undefined, tab: value }
+  void navigateTo({ query, hash: route.hash }, { replace: true })
+}
+
 onMounted(() => {
-  if (initialTab !== undefined) {
-    void navigateTo({ query: { ...route.query, bereich: undefined }, hash: route.hash }, { replace: true })
+  // Nuxt revisits an unchanged hash even on a query-only update.
+  const scroll = router.options.scrollBehavior
+  const keepAnchor: typeof scroll = (to, from, saved) =>
+    !saved && to.path === from.path && to.hash && to.hash === from.hash
+    && (to.query.tab !== from.query.tab || to.query.saison !== from.query.saison)
+      ? false
+      : scroll?.(to, from, saved)
+  router.options.scrollBehavior = keepAnchor
+  onBeforeUnmount(() => {
+    if (router.options.scrollBehavior === keepAnchor) {
+      router.options.scrollBehavior = scroll
+    }
+  })
+
+  if (route.query.bereich !== undefined || route.query.tab !== tab.value) {
+    selectTab(tab.value)
   }
 })
 
@@ -186,7 +209,7 @@ function chooseSeason(season: string) {
   if (season === selectedSeason.value) {
     return
   }
-  void navigateTo({ query: { ...route.query, saison: season === currentSeason.value ? undefined : season.replace('/', '-') } })
+  void navigateTo({ hash: route.hash, query: { ...route.query, saison: season === currentSeason.value ? undefined : season.replace('/', '-') } })
 }
 
 async function loadHistoricalSeason(season: string | undefined) {
@@ -256,11 +279,32 @@ onMounted(() => {
   void loadSeasonDirectory()
 })
 
+const site = useSiteConfig()
+const copyUrl = computed(() => {
+  const url = new URL(teamLink(route.path), site.url)
+  if (archiveSeason.value) {
+    url.searchParams.set('saison', archiveSeason.value.replace('/', '-'))
+  }
+  url.hash = route.hash
+  return url.href
+})
+const { config } = useVariant('team')
+const breadcrumbs = computed(() => config.value.breadcrumbs?.map(item => ({
+  ...item,
+  to: item.to === '/mannschaften' ? teamLink(item.to) : item.to,
+})))
 const copyBody = useTemplateRef<HTMLElement>('copyBody')
 </script>
 
 <template>
-  <ArticleDetailLayout v-if="page && detailPage" :page="detailPage" collection="team" :copy-body="copyBody">
+  <ArticleDetailLayout
+    v-if="page && detailPage"
+    :page="detailPage"
+    collection="team"
+    :copy-body="copyBody"
+    :copy-url="copyUrl"
+    :breadcrumbs="breadcrumbs"
+  >
     <div ref="copyBody" data-team-detail>
       <ContentRenderer :value="page" />
     </div>

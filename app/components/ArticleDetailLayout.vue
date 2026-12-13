@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<{
   backLabel?: string
   editorialActions?: boolean
   linkOrigin?: string
+  copyUrl?: string
 }>(), { editorialActions: true })
 const { config, has } = useVariant(toRef(props, 'collection'))
 const hasHeader = has('header')
@@ -83,7 +84,7 @@ const clipboard = computed(() => ({
   body: props.copyBody,
   title: props.page.title,
   description: props.page.description,
-  url: canonicalUrl.value,
+  url: props.copyUrl ?? canonicalUrl.value,
   markdown: markdown.value,
   article: isBlog.value,
 }))
@@ -170,7 +171,7 @@ const backLink = computed(() => {
       <slot name="related" />
 
       <ArticleRelatedNavigation v-if="collection === 'team' && hasSurround" title="Weitere Mannschaften">
-        <HSurround :collection="collection" v-bind="config.surround" :query="config.query" class="mt-0!" />
+        <TeamSurround v-if="config.surround?.show" :path="page.path" />
       </ArticleRelatedNavigation>
 
       <HSurround
