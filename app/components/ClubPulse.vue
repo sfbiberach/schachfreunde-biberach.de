@@ -65,22 +65,17 @@ function formatFixture(match: ClubPulseTeamMatch) {
 
 <template>
   <section
-    class="type-functional club-pulse @container/club-pulse relative isolate min-h-116 overflow-hidden rounded-2xl border border-default p-4 sm:p-7"
+    class="type-functional club-pulse relative isolate overflow-hidden rounded-2xl border border-default p-4 sm:p-7"
     aria-labelledby="club-pulse-title"
     :aria-busy="refreshing"
   >
     <div class="pulse-sheen absolute inset-x-0 top-0 -z-10 h-px" aria-hidden="true" />
     <div class="pulse-corner-light" aria-hidden="true" />
 
-    <header>
-      <div class="flex items-center gap-2">
-        <span class="pulse-dot relative flex size-2.5 rounded-full bg-primary" aria-hidden="true" />
-        <p id="club-pulse-title" class="text-sm font-semibold tracking-wide text-highlighted">
-          Club-Pulse
-        </p>
-      </div>
-      <p class="mt-1 text-sm text-muted">
-        Aktuell aus dem Vereinsleben
+    <header class="flex items-center gap-2">
+      <span class="pulse-dot relative flex size-2.5 rounded-full bg-primary" aria-hidden="true" />
+      <p id="club-pulse-title" class="text-sm font-semibold tracking-wide text-highlighted">
+        Club-Pulse
       </p>
     </header>
 
@@ -90,27 +85,22 @@ function formatFixture(match: ClubPulseTeamMatch) {
       :aria-label="tournament.title"
       variant="ghost"
       :ui="cardUi"
-      class="group mt-6 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary sm:mt-8"
+      class="group mt-4 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary"
     >
-      <div class="flex items-center justify-between gap-2">
-        <span class="min-w-0 text-xs font-semibold uppercase tracking-wide text-primary sm:tracking-widest">Nächstes Highlight</span>
-        <UBadge color="primary" variant="subtle" class="shrink-0">
-          {{ tournamentCountdown }}
-        </UBadge>
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="type-featured text-2xl font-bold wrap-anywhere text-highlighted">
+            {{ tournament.title }}
+          </h2>
+          <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-primary">
+            <span>{{ formatTournamentRange(tournament) }}</span>
+            <UBadge color="primary" variant="subtle">
+              {{ tournamentCountdown }}
+            </UBadge>
+          </div>
+        </div>
+        <UIcon name="i-ph-arrow-right" class="size-5 shrink-0 text-primary transition-transform group-hover:translate-x-1" aria-hidden="true" />
       </div>
-      <h2 class="type-featured mt-4 max-w-md text-2xl font-bold text-highlighted sm:mt-5 sm:text-3xl">
-        {{ tournament.title }}
-      </h2>
-      <p class="mt-2 text-sm font-medium text-primary">
-        {{ formatTournamentRange(tournament) }}
-      </p>
-      <p v-if="tournament.description" class="mt-3 line-clamp-2 max-w-lg text-sm leading-6 text-muted">
-        {{ tournament.description }}
-      </p>
-      <span class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-highlighted">
-        Mehr erfahren
-        <UIcon name="i-ph-arrow-right" class="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-      </span>
     </UPageCard>
 
     <UPageCard
@@ -119,7 +109,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
       :aria-label="upcomingMatch.team.title"
       variant="ghost"
       :ui="cardUi"
-      class="group mt-6 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary sm:mt-8"
+      class="group mt-4 block min-w-0 rounded-xl border border-primary/20 bg-primary/8 transition hover:border-primary/40 hover:bg-primary/12 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary"
     >
       <div class="flex items-center justify-between gap-2">
         <span class="min-w-0 text-xs font-semibold uppercase tracking-wide text-primary sm:tracking-widest">Nächster Mannschaftskampf</span>

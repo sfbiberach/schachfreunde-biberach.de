@@ -58,76 +58,63 @@ function matchScore(result?: string) {
     :aria-label="layout === 'desktop' ? 'Spielergebnisse' : undefined"
     :aria-labelledby="layout === 'mobile' ? 'mobile-match-results-title' : undefined"
   >
-    <h2 v-if="layout === 'mobile'" id="mobile-match-results-title" class="type-section mb-4 text-2xl font-semibold text-highlighted">
+    <h2 v-if="layout === 'mobile'" id="mobile-match-results-title" class="type-section mb-2 text-2xl font-semibold text-highlighted">
       Ligaergebnisse
     </h2>
     <p class="mb-2 min-h-lh text-sm text-muted">
       {{ weekLabel }}
     </p>
-    <ul
-      class="type-functional grid"
-      :class="layout === 'mobile'
-        ? 'grid-cols-2 gap-2 sm:gap-3'
-        : 'gap-3 @[24rem]/club-pulse:grid-cols-2'"
-    >
-      <li v-for="entry in cards" :key="entry.team.path" class="min-w-0">
-        <UPageCard
+    <ul class="type-functional grid grid-cols-2 overflow-hidden rounded-xl bg-elevated/50 text-xs sm:text-sm">
+      <li
+        v-for="entry in cards"
+        :key="entry.team.path"
+        class="grid min-w-0 border-muted even:border-s nth-[n+3]:border-t"
+      >
+        <ULink
           :to="entry.team.path"
           :aria-label="entry.label"
-          variant="subtle"
-          class="h-full ring-inset -outline-offset-3"
-          :ui="{
-            container: layout === 'mobile'
-              ? '@container/score block p-2.5 text-xs leading-4 sm:p-3 sm:text-sm sm:leading-5'
-              : '@container/score block p-3 text-sm leading-5 sm:p-4',
-          }"
+          class="box-content grid min-h-[3lh] min-w-0 grid-cols-[minmax(0,1fr)_auto] content-center items-baseline gap-x-2 rounded-none px-2 py-1.5 wrap-anywhere hover:bg-elevated focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-3"
         >
-          <!-- Reserve a third line for wrapping on narrow cards, including while loading. -->
-          <div
-            class="grid min-h-[4lh] min-w-0 grid-cols-[minmax(0,1fr)_auto] content-center items-baseline @[12em]/score:min-h-[3lh]"
-            :class="layout === 'mobile' ? 'gap-x-2' : 'gap-x-3'"
-          >
-            <template v-if="entry.match">
-              <template v-for="(name, side) in [entry.match.home, entry.match.away]" :key="side">
-                <p
-                  class="min-w-0 wrap-anywhere"
-                  :class="[
-                    entry.sides ? 'col-start-1' : 'col-start-1 col-span-2',
-                    name === entry.name ? 'font-semibold text-highlighted' : 'text-toned',
-                  ]"
-                >
-                  {{ displayTeam(name, entry.youth && name === entry.name) }}
-                </p>
-                <span
-                  v-if="entry.sides"
-                  class="col-start-2 text-end whitespace-nowrap tabular-nums"
-                  :class="name === entry.name ? 'font-bold text-highlighted' : 'text-toned'"
-                  data-match-score
-                >
-                  {{ entry.sides[side] }}
-                </span>
-              </template>
-              <span v-if="entry.fixture || entry.extra" class="col-span-2 text-muted">
-                {{ entry.fixture || entry.extra }}
+          <template v-if="entry.match">
+            <template v-for="(name, side) in [entry.match.home, entry.match.away]" :key="side">
+              <span
+                class="min-w-0 wrap-anywhere"
+                :class="[
+                  entry.sides ? 'col-start-1' : 'col-start-1 col-span-2',
+                  name === entry.name ? 'font-semibold text-highlighted' : 'text-toned',
+                ]"
+              >
+                {{ displayTeam(name, entry.youth && name === entry.name) }}
               </span>
-              <span v-if="!entry.sides && entry.score" class="col-span-2 text-toned tabular-nums">
-                {{ entry.score }}
+              <span
+                v-if="entry.sides"
+                class="col-start-2 text-end whitespace-nowrap tabular-nums"
+                :class="name === entry.name ? 'font-bold text-highlighted' : 'text-toned'"
+                data-match-score
+              >
+                {{ entry.sides[side] }}
               </span>
             </template>
-            <template v-else-if="entry.pending">
-              <USkeleton class="col-span-2 h-lh w-4/5" />
-              <USkeleton class="col-span-2 h-lh w-2/3" />
-            </template>
-            <template v-else>
-              <p class="col-span-2 wrap-anywhere font-semibold text-highlighted">
-                {{ entry.team.title }}
-              </p>
-              <p class="col-span-2 wrap-anywhere text-muted">
-                {{ entry.status }}
-              </p>
-            </template>
-          </div>
-        </UPageCard>
+            <span v-if="entry.fixture || entry.extra" class="col-span-2 text-muted">
+              {{ entry.fixture || entry.extra }}
+            </span>
+            <span v-if="!entry.sides && entry.score" class="col-span-2 text-toned tabular-nums">
+              {{ entry.score }}
+            </span>
+          </template>
+          <template v-else-if="entry.pending">
+            <USkeleton class="col-span-2 h-lh w-4/5" />
+            <USkeleton class="col-span-2 h-lh w-2/3" />
+          </template>
+          <template v-else>
+            <span class="col-span-2 font-medium text-toned">
+              {{ entry.team.title }}
+            </span>
+            <span class="col-span-2 text-muted">
+              {{ entry.status }}
+            </span>
+          </template>
+        </ULink>
       </li>
     </ul>
   </section>
