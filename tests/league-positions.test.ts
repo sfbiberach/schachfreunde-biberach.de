@@ -1,4 +1,5 @@
 import type { LeagueSource, LeagueTeamSnapshot } from '../shared/types/league'
+import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatLeaguePosition } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
@@ -31,6 +32,7 @@ const snapshot: LeagueTeamSnapshot = {
 
 describe('team positions', () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -155,5 +157,48 @@ describe('team positions', () => {
     expect(Object.keys(await readLeaguePositions({ adult, youth }, now))).toEqual(['adult'])
     expect(fetch).not.toHaveBeenCalled()
     expect(setItem).not.toHaveBeenCalled()
+  })
+
+  it('refreshes stale schedule sources once, holds off cold failures and never promotes an old rank', async () => {
+    const monday = Date.parse('2026-12-14T17:00:00Z')
+    vi.useFakeTimers({ now: monday })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const group = (await readFile('tests/fixtures/nuliga-group.html', 'utf8')).replaceAll('4211', '5863')
+    const portrait = (await readFile('tests/fixtures/nuliga-team.html', 'utf8'))
+      .replace('28.09.2025', '13.12.2026')
+      .replace('19.10.2025', '10.01.2027')
+    const store = new Map<string, unknown>()
+    const key = 'nitro/functions:nuliga-team:1tu5f7d.json'
+    store.set(key, { value: snapshot })
+    const setItem = vi.fn(async (key: string, value: unknown) => {
+      store.set(key, value)
+    })
+    vi.stubGlobal('useStorage', () => ({ getItem: async (key: string) => store.get(key) ?? null, setItem }))
+    const fetch = vi.fn(async (url: string) => url === youth.groupUrl
+      ? new Response(null, { status: 503 })
+      : new Response(url === adult.groupUrl ? group : portrait))
+    vi.stubGlobal('fetch', fetch)
+    const event = { waitUntil: vi.fn() } as unknown as NonNullable<Parameters<typeof readLeaguePositions>[3]>
+    async function load() {
+      const teams: Parameters<typeof clubSchedule>[0] = []
+      const positions = await readLeaguePositions({ adult, youth }, Date.now(), (path, snapshot, historyOnly) => {
+        teams.push({ path, title: path, snapshot, historyOnly })
+      }, event)
+      expect(positions).toEqual({})
+      return clubSchedule(teams, '2026-12-14', Date.now(), 2).weeks()
+    }
+    const [a, b] = await Promise.all([load(), load()])
+    expect(a).toEqual(b)
+    expect(a.weeks.at(-1)).toMatchObject({ from: '2027-01-04', partial: true, fixtures: [{ path: 'adult', date: '2027-01-10' }] })
+    expect(a.weeks.find(week => week.from === a.current)?.idle).toEqual(['adult'])
+    expect(JSON.stringify(a)).not.toContain('Mustermann')
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(setItem).toHaveBeenCalledWith(`schedule-retry:${key}`, monday + 1800000, { ttl: 1800 })
+    await load()
+    expect(fetch).toHaveBeenCalledTimes(3)
+    vi.advanceTimersByTime(1800000)
+    await load()
+    expect(fetch).toHaveBeenCalledTimes(4)
+    expect(fetch).toHaveBeenLastCalledWith(youth.groupUrl, expect.anything())
   })
 })

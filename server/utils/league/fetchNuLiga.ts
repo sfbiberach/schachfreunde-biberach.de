@@ -1,7 +1,7 @@
 import type { RequestEvent } from 'nuxt/server'
-import type { LeaguePosition, LeagueSource } from '../../../shared/types/league'
+import type { LeaguePosition, LeagueSource, LeagueTeamSnapshot } from '../../../shared/types/league'
 import type { LeagueCacheEntry, LeagueCacheOptions } from './teamCache'
-import { currentLeagueSeason, isLeagueSnapshotStale, leaguePosition } from '../../../shared/constants/league'
+import { currentLeagueSeason, isLeagueSnapshotStale, LEAGUE_MATCHDAY_MAX_AGE_MS, leaguePosition } from '../../../shared/constants/league'
 import { parseNuLigaGroupPage, parseNuLigaTeamPage, verifyNuLigaClub } from './parseNuLiga'
 import { leagueSourceSchema, leagueTeamSnapshotSchema } from './schemas'
 import { createLeagueTeamCache } from './teamCache'
@@ -60,11 +60,47 @@ function sourceCacheKey(source: LeagueSource) {
 
 const readTeam = createLeagueTeamCache()
 
-// Opening the directory never populates or refreshes a nuLiga snapshot.
+// Only the staging agenda opts in. Share a refresh with team details and
+// Club Pulse, even on a direct visit with a cold or stale team cache.
+const scheduleReads = new Map<string, Promise<LeagueTeamSnapshot | undefined>>()
+
+async function refreshScheduleTeam(event: RequestEvent, source: LeagueSource, key: string) {
+  let pending = scheduleReads.get(key)
+  if (!pending) {
+    pending = (async () => {
+      const cache = useStorage('cache')
+      // Bound failed cold misses across visits too. KV is eventually
+      // consistent, so this is a cooldown, not a distributed lock.
+      const retryKey = `schedule-retry:${key}`
+      if ((await cache.getItem<number>(retryKey) ?? 0) > Date.now()) {
+        return
+      }
+      await cache.setItem(retryKey, Date.now() + LEAGUE_MATCHDAY_MAX_AGE_MS, { ttl: LEAGUE_MATCHDAY_MAX_AGE_MS / 1000 })
+      return getCachedLeagueTeam(event, source, { waitForRefresh: true })
+    })().catch((error: unknown) => {
+      console.warn('[schedule refresh]', error)
+      return undefined
+    }).finally(() => scheduleReads.delete(key))
+    scheduleReads.set(key, pending)
+  }
+  if (!('waitUntil' in event) || typeof event.waitUntil !== 'function') {
+    return pending
+  }
+  // A slow provider may warm the next visit without holding up the other teams.
+  event.waitUntil(pending)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<undefined>((resolve) => {
+    timer = setTimeout(resolve, 3000, undefined)
+  })
+  return Promise.race([pending, timeout]).finally(() => clearTimeout(timer))
+}
+
+// Without a schedule event the directory remains strictly cache-only.
 export async function readLeaguePositions(
   sources: Record<string, LeagueSource>,
   now = Date.now(),
   onSnapshot?: (path: string, snapshot: LeagueTeamSnapshot, historyOnly: boolean) => void,
+  scheduleEvent?: RequestEvent,
 ) {
   const cache = useStorage('cache')
   const season = currentLeagueSeason(now)
@@ -73,10 +109,16 @@ export async function readLeaguePositions(
     if (source.season !== season) {
       return
     }
-    const entry = await readTeam.peek(sourceCacheKey(source), { read: key => cache.getItem<LeagueCacheEntry>(key) })
-    const snapshot = leagueTeamSnapshotSchema.safeParse(entry?.value).data
+    const key = sourceCacheKey(source)
+    const entry = await readTeam.peek(key, { read: key => cache.getItem<LeagueCacheEntry>(key) })
+    const saved = leagueTeamSnapshotSchema.safeParse(entry?.value).data
+    const updated = scheduleEvent && (!entry || (saved && isLeagueSnapshotStale(saved, now)))
+      ? await refreshScheduleTeam(scheduleEvent, source, key)
+      : undefined
+    const snapshot = updated ? leagueTeamSnapshotSchema.safeParse(updated).data : saved
+    const checkedAt = scheduleEvent ? Date.now() : now
     if (!snapshot || snapshot.season !== season || snapshot.team.name !== source.teamName
-      || Date.parse(snapshot.fetchedAt) > now) {
+      || Date.parse(snapshot.fetchedAt) > checkedAt) {
       return
     }
     const portrait = new URL(snapshot.sourceUrl)
@@ -85,7 +127,7 @@ export async function readLeaguePositions(
       return
     }
     // A rank can expire overnight while Sunday's recorded scores remain useful.
-    const stale = isLeagueSnapshotStale(snapshot, now)
+    const stale = isLeagueSnapshotStale(snapshot, checkedAt)
     onSnapshot?.(path, snapshot, stale)
     if (stale) {
       return

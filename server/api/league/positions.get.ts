@@ -9,11 +9,11 @@ export default defineEventHandler(async (event) => {
   if (!weeklyFixturesEnabled || getQuery(event).fixtures !== '1') {
     return readLeaguePositions(sources)
   }
-  const now = Date.now()
   const teams: ClubPulseTeamInput[] = []
-  const positions = await readLeaguePositions(sources, now, (path, snapshot, historyOnly) => {
+  const positions = await readLeaguePositions(sources, Date.now(), (path, snapshot, historyOnly) => {
     teams.push({ path, title: sources[path]!.title, snapshot, historyOnly })
-  })
+  }, event)
+  const now = Date.now()
   const schedule = clubSchedule(teams, berlinLeagueTime(now).date, now, Object.keys(sources).length)
   return { positions, schedule: schedule.weeks() }
 })
