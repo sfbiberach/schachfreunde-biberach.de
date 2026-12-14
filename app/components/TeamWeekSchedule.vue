@@ -54,8 +54,8 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
 
 <template>
   <section class="space-y-4" aria-label="Spielwoche">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex w-full flex-wrap items-center gap-2 md:w-auto">
         <USelect
           :model-value="week?.from"
           :items="weekOptions"
@@ -85,32 +85,32 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
           />
         </UFieldGroup>
       </div>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        class="w-32 justify-center md:w-auto"
+        :label="resetLabel"
+        :ui="{ label: 'whitespace-normal wrap-anywhere' }"
+        :disabled="index === start"
+        @click="replace({ week: undefined })"
+      />
       <TeamScheduleFilter
+        class="ms-auto grow basis-52 md:flex-none"
         :teams="teams"
         :model-value="selected"
         @update:model-value="value => replace({ team: scheduleTeamQuery(paths, value) })"
       />
     </div>
     <div class="flex min-h-36 flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <p aria-live="polite" class="text-sm font-medium">
-          <template v-if="week">
-            <span class="sr-only">{{ formatMatchWeek(week) }}</span>
-            <span v-if="!all && !selected.length" class="sr-only">Keine Mannschaft ausgewählt</span>
-            <span v-else-if="week.fixtures?.length">{{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
-            <span v-else class="sr-only">{{ week.partial ? 'Spielplan unvollständig' : 'Keine Spiele in dieser Woche' }}</span>
-          </template>
-        </p>
-        <UButton
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          :label="resetLabel"
-          :ui="{ label: 'whitespace-normal wrap-anywhere' }"
-          :disabled="index === start"
-          @click="replace({ week: undefined })"
-        />
-      </div>
+      <p aria-live="polite" class="min-h-5 text-sm font-medium">
+        <template v-if="week">
+          <span class="sr-only">{{ formatMatchWeek(week) }}</span>
+          <span v-if="!all && !selected.length" class="sr-only">Keine Mannschaft ausgewählt</span>
+          <span v-else-if="week.fixtures?.length">{{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
+          <span v-else class="sr-only">{{ week.partial ? 'Spielplan unvollständig' : 'Keine Spiele in dieser Woche' }}</span>
+        </template>
+      </p>
       <div>
         <template v-if="week">
           <p v-if="week.partial && week.fixtures?.length" class="mb-3 text-sm text-muted">
