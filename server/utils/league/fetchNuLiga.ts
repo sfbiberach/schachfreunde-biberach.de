@@ -64,7 +64,7 @@ const readTeam = createLeagueTeamCache()
 export async function readLeaguePositions(
   sources: Record<string, LeagueSource>,
   now = Date.now(),
-  onSnapshot?: (path: string, snapshot: LeagueTeamSnapshot, resultsOnly: boolean) => void,
+  onSnapshot?: (path: string, snapshot: LeagueTeamSnapshot, historyOnly: boolean) => void,
 ) {
   const cache = useStorage('cache')
   const season = currentLeagueSeason(now)

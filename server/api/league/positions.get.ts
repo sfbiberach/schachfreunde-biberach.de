@@ -11,8 +11,8 @@ export default defineEventHandler(async (event) => {
   }
   const now = Date.now()
   const teams: ClubPulseTeamInput[] = []
-  const positions = await readLeaguePositions(sources, now, (path, snapshot, resultsOnly) => {
-    teams.push({ path, title: sources[path]!.title, snapshot, resultsOnly })
+  const positions = await readLeaguePositions(sources, now, (path, snapshot, historyOnly) => {
+    teams.push({ path, title: sources[path]!.title, snapshot, historyOnly })
   })
   const schedule = clubSchedule(teams, berlinLeagueTime(now).date, now, Object.keys(sources).length)
   return { positions, schedule: schedule.weeks() }

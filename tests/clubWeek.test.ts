@@ -66,6 +66,43 @@ describe('club week and training', () => {
     expect(clubSchedule([team], '2026-12-14', monday - 1, 1).weeks().start).toBe('2026-12-07')
   })
 
+  it('uses the full cached plan to bound past byes without advertising expired future fixtures', () => {
+    const monday = Date.parse('2026-12-14T08:08Z')
+    const before = { ...game, id: 'before', date: '2026-12-06' }
+    const later: LeagueMatch = { ...game, id: 'later', date: '2027-01-10', status: 'scheduled', result: undefined }
+    const playing = { ...plan(home, '1', [game, later]), historyOnly: true }
+    const idle = { ...plan(away, '2', [before, later]), historyOnly: true }
+    const directory = () => clubSchedule([playing, idle], '2026-12-14', monday, 2).weeks()
+    expect(directory().weeks.slice(1)).toMatchObject([
+      { from: '2026-12-07', partial: false, fixtures: [{ result: '3:5' }] },
+      { from: '2026-12-14', partial: true, fixtures: [] },
+    ])
+    expect(clubSchedule([idle], '2026-12-14', monday, 1).weeks().weeks[1])
+      .toMatchObject({ from: '2026-12-07', partial: false, fixtures: [] })
+
+    // No portrait, no earlier round, no later round, or a snapshot from
+    // before the end date: the other team's known game cannot fill the gap.
+    expect(clubSchedule([playing], '2026-12-14', monday, 2).selected().partial).toBe(true)
+    for (const matches of [[later], [before], [before, { ...later, home: 'X', away: 'Y' }]]) {
+      idle.snapshot.matches = matches
+      expect(directory().weeks.find(week => week.from === '2026-12-07')?.partial).toBe(true)
+    }
+    idle.snapshot.matches = [before, later]
+    idle.snapshot.fetchedAt = '2026-12-12T22:59:00Z'
+    expect(directory().weeks[1]?.partial).toBe(true)
+    idle.snapshot.fetchedAt = '2026-12-12T23:00:00Z'
+    expect(directory().weeks[1]?.partial).toBe(false)
+  })
+
+  it('separates a known fixture with no reported result from a missing team plan', () => {
+    const monday = Date.parse('2026-12-14T08:08Z')
+    const pending = { ...plan(home, '1', [{ ...game, status: 'scheduled', result: undefined }]), historyOnly: true }
+    const week = clubSchedule([pending], '2026-12-14', monday, 1).selected()
+    expect(week).toMatchObject({ from: '2026-12-07', partial: false, fixtures: [{ home, away }] })
+    expect(week.fixtures?.[0]?.result).toBeUndefined()
+    expect(clubSchedule([pending], '2026-12-14', monday, 2).selected().partial).toBe(true)
+  })
+
   it('selects only the explicitly listed 18:00 Berlin youth training, ignoring cancelled, test and 960 events', () => {
     const calendar = ['BEGIN:VCALENDAR', 'VERSION:2.0', ...['Training', 'Test Jugendtraining', 'Jugendtraining', '960er-Meisterschaft Runde 5'].flatMap((title, i) => [
       'BEGIN:VEVENT',

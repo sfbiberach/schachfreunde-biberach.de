@@ -93,8 +93,8 @@ describe('team positions', () => {
     vi.stubGlobal('useStorage', () => ({ getItem }))
     vi.stubGlobal('fetch', fetch)
     const teams: Parameters<typeof clubSchedule>[0] = []
-    const positions = await readLeaguePositions({ adult, youth }, monday, (path, snapshot, resultsOnly) => {
-      teams.push({ path, snapshot, resultsOnly, title: path })
+    const positions = await readLeaguePositions({ adult, youth }, monday, (path, snapshot, historyOnly) => {
+      teams.push({ path, snapshot, historyOnly, title: path })
     })
     expect(positions).toEqual({})
     expect(teams.map(team => team.path)).toEqual(['adult'])

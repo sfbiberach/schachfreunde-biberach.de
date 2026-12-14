@@ -6,7 +6,7 @@ export interface ClubPulseTeamInput {
   path: string
   title: string
   snapshot: LeagueTeamSnapshot
-  resultsOnly?: boolean
+  historyOnly?: boolean
 }
 
 interface BuildClubPulseOptions {
@@ -89,21 +89,24 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
   const season = currentLeagueSeason(now)
   const start = `${season.slice(0, 4)}-07-01`
   const end = `${Number(season.slice(0, 4)) + 1}-07-01`
-  const plans = new Map<string, { name: string, matches: LeagueMatch[], complete: boolean }>()
-  for (const { path, snapshot, resultsOnly } of teams) {
-    if (snapshot.season !== season || (!resultsOnly && isLeagueSnapshotStale(snapshot, now))) {
+  const current = weekBounds(today)
+  const plans = new Map<string, {
+    name: string
+    matches: LeagueMatch[]
+    lastDate: string
+    recorded?: string
+    complete: boolean
+  }>()
+  for (const { path, snapshot, historyOnly } of teams) {
+    if (snapshot.season !== season || (!historyOnly && isLeagueSnapshotStale(snapshot, now))) {
       continue
     }
     const name = snapshot.team.name
     const matches = new Map<string, LeagueMatch>()
-    // Directory only: an expired portrait can prove past scores, never a bye
-    // or a future kickoff. Leave the homepage's freshness policy intact.
-    const recorded = resultsOnly ? berlinLeagueTime(Date.parse(snapshot.fetchedAt)).date : undefined
-    let complete = !resultsOnly
+    const recorded = historyOnly ? berlinLeagueTime(Date.parse(snapshot.fetchedAt)).date : undefined
+    let complete = true
+    let lastDate = ''
     for (const match of snapshot.matches) {
-      if (recorded && (!confirmed(match) || match.date > recorded)) {
-        continue
-      }
       const date = Date.parse(match.date)
       if (!Number.isFinite(date) || new Date(date).toISOString().slice(0, 10) !== match.date
         || match.date < start || match.date >= end || (match.home !== name && match.away !== name)
@@ -111,10 +114,18 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
         complete = false
         continue
       }
+      // A later round bounds the published plan even when its kickoff is
+      // too old to advertise. A past fixture does not need a score.
+      if (match.date > lastDate) {
+        lastDate = match.date
+      }
+      if (recorded && (match.date > recorded || (match.date >= current.from && !confirmed(match)))) {
+        continue
+      }
       matches.set(match.id, { ...match, time: knownTime(match.time) })
     }
     if (matches.size) {
-      plans.set(path, { name, matches: [...matches.values()], complete })
+      plans.set(path, { name, matches: [...matches.values()], lastDate, recorded, complete })
     }
   }
 
@@ -122,12 +133,18 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
     const { from, to } = weekBounds(date)
     const fixtures = new Map<string, WeekFixture>()
     const entries: ClubPulseWeek['teams'] = {}
-    for (const [path, { name, matches, complete }] of plans) {
+    for (const [path, { name, matches, lastDate, recorded, complete }] of plans) {
       const games = matches.filter(match => match.date >= from && match.date <= to)
         .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
-      // A gap is only evidence of a bye if this season's plan spans it.
-      if (!games.length && (!complete || !matches.some(m => m.date < from) || !matches.some(m => m.date > to))) {
-        continue
+      if (!games.length) {
+        // Only infer a historical bye for a closed week covered through
+        // Sunday and bracketed by two valid rounds of this team's plan.
+        if (recorded && (to > recorded || to >= today)) {
+          continue
+        }
+        if (!complete || !matches.some(m => m.date < from) || lastDate <= to) {
+          continue
+        }
       }
       if (expected) {
         for (const match of games) {
@@ -167,7 +184,6 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
     return match.status === 'finished' && !!match.result?.trim() && match.date <= today
   }
 
-  const current = weekBounds(today)
   const horizon = berlinLeagueTime(now + leadTime)
   const games = [...plans.values()].flatMap(plan => plan.matches).sort((a, b) => a.date.localeCompare(b.date))
   function selected(): ClubPulseWeek {
