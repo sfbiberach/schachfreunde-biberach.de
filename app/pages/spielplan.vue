@@ -27,7 +27,6 @@ onMounted(() => execute())
       :ui="overviewHero"
     />
     <UContainer>
-      <USeparator />
       <UPageBody>
         <TeamWeekSchedule :teams="teams ?? []" :schedule="schedule" :status="status" />
       </UPageBody>

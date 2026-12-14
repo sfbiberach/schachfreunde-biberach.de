@@ -65,12 +65,18 @@ const header = computed(() => resolvePageHeader(page.value))
       :ui="{ ...header.ui, ...overviewHero }"
     >
       <template v-if="weeklyFixturesEnabled" #links>
-        <DetailPageLink label="Zum Spielplan" to="/spielplan" icon="i-lucide-calendar-days" />
+        <UButton
+          label="Zum Spielplan"
+          to="/spielplan"
+          icon="i-lucide-calendar-days"
+          color="neutral"
+          variant="outline"
+          size="md"
+        />
       </template>
     </UPageHero>
 
     <UContainer v-if="page">
-      <USeparator v-if="weeklyFixturesEnabled" />
       <UPageBody>
         <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
           <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
