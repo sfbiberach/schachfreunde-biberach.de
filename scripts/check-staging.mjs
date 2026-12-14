@@ -146,7 +146,7 @@ try {
   const plan = load(await schedule.text())
   assert.equal(plan('h1').text().trim(), 'Spielplan')
   assert.equal(new URL(plan('link[rel=canonical]').attr('href')).pathname, '/spielplan')
-  assert.equal(plan('[aria-label="Mannschaft auswählen"]').length, 1)
+  assert.equal(plan('[aria-label="Mannschaften auswählen"]').length, 1)
   assert.match((await request('/api/club-pulse')).headers.get('x-robots-tag') || '', /noindex/i)
   assert.equal((await request('/__nuxt_studio/auth/session')).status, 404)
   assert.equal((await request('/__nuxt_studio/auth/github')).status, 404)

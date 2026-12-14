@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
-import { useMediaQuery } from '@vueuse/core'
-import { filterScheduleWeek, formatFixtureTeam, formatMatchWeek } from '../utils/clubWeek'
+import { filterScheduleWeek, formatFixtureTeam, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
 
 const props = defineProps<{
   schedule?: LeagueSchedule
@@ -10,7 +9,6 @@ const props = defineProps<{
 }>()
 const route = useRoute()
 const router = useRouter()
-const desktop = useMediaQuery('(min-width: 64rem)', { ssrWidth: 0 })
 const weeks = computed(() => props.schedule?.weeks ?? [])
 // The server selects the opening match week in Berlin, including breaks in play.
 const start = computed(() => Math.max(0, weeks.value.findIndex(week => week.from === props.schedule?.start)))
@@ -21,21 +19,18 @@ const resetLabel = computed(() => {
   }
   return schedule.start < schedule.current ? 'Letzte Spielwoche' : 'Vorschau'
 })
-const teamOptions = computed(() => [
-  { label: 'Alle Mannschaften', value: 'all' },
-  ...props.teams.map(({ title, path }) => ({ label: title, value: path.split('/').at(-1)!, path })),
-])
-const weekOptions = computed(() => weeks.value.map(week => ({ label: formatMatchWeek(week), value: week.from })))
-const selected = computed(() => teamOptions.value.find(item => item.value === route.query.team))
+const paths = computed(() => props.teams.map(team => team.path))
+const weekOptions = computed(() => weeks.value.map(week => ({ label: formatLeagueDate(week.from), value: week.from })))
+const selected = computed(() => scheduleSelection(paths.value, route.query.team))
+const all = computed(() => selected.value.length === paths.value.length)
 const requested = computed(() => weeks.value.findIndex(week => week.from === route.query.week))
 const index = computed(() => requested.value < 0 ? start.value : requested.value)
 const week = computed(() => {
   const entry = weeks.value[index.value]
-  const filter = selected.value
-  return entry && filterScheduleWeek(entry, filter && 'path' in filter ? filter.path : undefined)
+  return entry && filterScheduleWeek(entry, all.value ? undefined : selected.value)
 })
 
-function replace(filters: { week?: string, team?: string }) {
+function replace(filters: { week?: string, team?: string | string[] }) {
   return router.replace({ query: { ...route.query, ...filters }, hash: route.hash })
 }
 
@@ -45,9 +40,9 @@ watchEffect(() => {
     return
   }
   const invalidWeek = route.query.week !== undefined && requested.value < 0
-  const invalidTeam = route.query.team !== undefined && (!selected.value || selected.value.value === 'all')
-  if (invalidWeek || invalidTeam) {
-    void replace({ ...invalidWeek && { week: undefined }, ...invalidTeam && { team: undefined } })
+  const team = scheduleTeamQuery(paths.value, selected.value)
+  if (invalidWeek || (paths.value.length && JSON.stringify(team) !== JSON.stringify(route.query.team))) {
+    void replace({ ...invalidWeek && { week: undefined }, team })
   }
 })
 const cards = computed(() => week.value?.fixtures?.map(game => ({
@@ -58,41 +53,42 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
 </script>
 
 <template>
-  <section class="max-w-3xl space-y-4" aria-label="Spielwoche">
+  <section class="space-y-4" aria-label="Spielwoche">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <UFieldGroup class="w-full min-w-0 sm:w-auto">
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-chevron-left"
-          aria-label="Vorherige Woche"
-          :disabled="!index"
-          @click="replace({ week: weeks[index - 1]?.from })"
-        />
+      <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <USelect
           :model-value="week?.from"
           :items="weekOptions"
           :disabled="!week"
           aria-label="Spielwoche auswählen"
           placeholder="Spielwoche"
-          class="min-w-0 flex-1 sm:w-56"
+          class="max-w-full grow sm:w-56 sm:grow-0"
+          :ui="{ value: 'whitespace-normal wrap-anywhere', itemLabel: 'whitespace-normal wrap-anywhere' }"
           @update:model-value="value => replace({ week: value })"
         />
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-chevron-right"
-          aria-label="Nächste Woche"
-          :disabled="index >= weeks.length - 1"
-          @click="replace({ week: weeks[index + 1]?.from })"
-        />
-      </UFieldGroup>
-      <USelect
-        :items="teamOptions"
-        :model-value="selected?.value ?? 'all'"
-        aria-label="Mannschaft auswählen"
-        class="w-full sm:w-56"
-        @update:model-value="value => replace({ team: value === 'all' ? undefined : value })"
+        <UFieldGroup>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-chevron-left"
+            aria-label="Vorherige Woche"
+            :disabled="!index"
+            @click="replace({ week: weeks[index - 1]?.from })"
+          />
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-chevron-right"
+            aria-label="Nächste Woche"
+            :disabled="index >= weeks.length - 1"
+            @click="replace({ week: weeks[index + 1]?.from })"
+          />
+        </UFieldGroup>
+      </div>
+      <TeamScheduleFilter
+        :teams="teams"
+        :model-value="selected"
+        @update:model-value="value => replace({ team: scheduleTeamQuery(paths, value) })"
       />
     </div>
     <div class="flex min-h-36 flex-col gap-3">
@@ -100,7 +96,8 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
         <p aria-live="polite" class="text-sm font-medium">
           <template v-if="week">
             <span class="sr-only">{{ formatMatchWeek(week) }}</span>
-            <span v-if="week.fixtures?.length">{{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
+            <span v-if="!all && !selected.length" class="sr-only">Keine Mannschaft ausgewählt</span>
+            <span v-else-if="week.fixtures?.length">{{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
             <span v-else class="sr-only">{{ week.partial ? 'Spielplan unvollständig' : 'Keine Spiele in dieser Woche' }}</span>
           </template>
         </p>
@@ -109,6 +106,7 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
           variant="ghost"
           size="sm"
           :label="resetLabel"
+          :ui="{ label: 'whitespace-normal wrap-anywhere' }"
           :disabled="index === start"
           @click="replace({ week: undefined })"
         />
@@ -118,7 +116,7 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
           <p v-if="week.partial && week.fixtures?.length" class="mb-3 text-sm text-muted">
             Der Spielplan ist unvollständig.
           </p>
-          <ul v-if="desktop && cards?.length" class="grid grid-cols-2 gap-x-4 gap-y-2">
+          <UPageGrid v-if="cards?.length" as="ul">
             <UCard
               v-for="{ game, points, own } in cards"
               :key="[game.path, game.date, game.time, game.home, game.away].join('|')"
@@ -140,10 +138,13 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
                 <span v-if="game.result && !points" class="text-muted">{{ game.result }}</span>
               </ULink>
             </UCard>
-          </ul>
-          <UCard v-else-if="week.fixtures?.length" variant="subtle" class="ring-inset" :ui="{ body: 'p-0 sm:p-0' }">
-            <LeagueFixtures :games="week.fixtures" overview />
-          </UCard>
+          </UPageGrid>
+          <UEmpty
+            v-else-if="!all && !selected.length"
+            variant="subtle"
+            title="Keine Mannschaft ausgewählt"
+            description="Wähle eine oder mehrere Mannschaften aus."
+          />
           <UEmpty
             v-else-if="week.partial"
             variant="subtle"

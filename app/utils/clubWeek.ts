@@ -9,20 +9,46 @@ export function formatMatchWeek(week: { from: string, to: string }) {
   return range.formatRange(new Date(week.from), new Date(week.to))
 }
 
-export function filterScheduleWeek(week: ScheduleWeek, path?: string): ScheduleWeek {
-  if (!path) {
+// The directory order keeps URLs stable regardless of the order of clicks.
+export function scheduleSelection(paths: string[], query: string | null | (string | null)[] | undefined) {
+  const values = Array.isArray(query) ? query : [query]
+  const selected = paths.filter(path => values.includes(path.split('/').at(-1)!))
+  return selected.length || values.includes('none') ? selected : paths
+}
+
+export function scheduleTeamQuery(paths: string[], selected: string[]) {
+  const slugs = paths.filter(path => selected.includes(path)).map(path => path.split('/').at(-1)!)
+  if (slugs.length === paths.length) {
+    return undefined
+  }
+  return slugs.length > 1 ? slugs : slugs[0] ?? 'none'
+}
+
+export function filterScheduleWeek(week: ScheduleWeek, selection?: string | string[]): ScheduleWeek {
+  if (selection === undefined) {
     return week
   }
-  const fixtures = week.fixtures?.filter(game => game.path === path || game.otherPath === path)
-    .map(game => game.path === path
-      ? game
-      : {
-          ...game,
-          path,
-          otherPath: game.path,
-          own: game.own === game.home ? game.away : game.home,
-        })
-  return { ...week, fixtures, partial: week.partial && !fixtures?.length && !week.idle?.includes(path) }
+  const paths = Array.isArray(selection) ? selection : [selection]
+  const known = new Set(week.idle)
+  const fixtures: WeekFixture[] = []
+  for (const game of week.fixtures ?? []) {
+    known.add(game.path)
+    if (game.otherPath) {
+      known.add(game.otherPath)
+    }
+    if (paths.includes(game.path)) {
+      fixtures.push(game)
+    }
+    else if (game.otherPath && paths.includes(game.otherPath)) {
+      fixtures.push({
+        ...game,
+        path: game.otherPath,
+        otherPath: game.path,
+        own: game.own === game.home ? game.away : game.home,
+      })
+    }
+  }
+  return { ...week, fixtures, partial: week.partial && paths.some(path => !known.has(path)) }
 }
 
 export function formatFixtureTeam(name: string, game: WeekFixture) {

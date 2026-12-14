@@ -1,6 +1,7 @@
 import type { LeagueMatch } from '../shared/types/league'
 import { describe, expect, it } from 'vitest'
-import { filterScheduleWeek, nextClubTraining } from '../app/utils/clubWeek'
+import { filterScheduleWeek, nextClubTraining, scheduleSelection, scheduleTeamQuery } from '../app/utils/clubWeek'
+import { formatLeagueDate } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { parseHomeCalendar } from '../server/utils/homeCalendar'
 
@@ -59,9 +60,39 @@ describe('club week and training', () => {
         fixtures: [{ path, home, away, own: title, result: '3:5' }],
       })
     }
+    const [one, two, youth, idle] = teams.map(team => team.path) as [string, string, string, string]
+    const missing = '/mannschaften/mannschaft-4'
+    expect(filterScheduleWeek(week, [one, two])).toMatchObject({ partial: false, fixtures: [{ path: one }] })
+    expect(filterScheduleWeek(week, [two, youth])).toMatchObject({ partial: false, fixtures: [{ path: two }, { path: youth }] })
+    expect(filterScheduleWeek(week, [idle, one])).toMatchObject({ partial: false, fixtures: [{ path: one }] })
+    expect(filterScheduleWeek(week, [one, missing])).toMatchObject({ partial: true, fixtures: [{ path: one }] })
+    expect(filterScheduleWeek(week, [idle, missing])).toMatchObject({ partial: true, fixtures: [] })
+    expect(filterScheduleWeek(week, [])).toMatchObject({ partial: false, fixtures: [] })
     expect(filterScheduleWeek(week, teams[2]!.path).fixtures).toMatchObject([{ away: 'Jugend' }])
     expect(filterScheduleWeek(week, teams[3]!.path)).toMatchObject({ partial: false, fixtures: [] })
     expect(filterScheduleWeek(week, '/mannschaften/mannschaft-4')).toMatchObject({ partial: true, fixtures: [] })
+  })
+
+  it('keeps the selected teams in directory order, including older single links and an explicit empty filter', () => {
+    const paths = ['1', '2', '3', '4', 'jugend-1', 'jugend-2'].map(id => `/mannschaften/mannschaft-${id}`)
+    expect(scheduleSelection(paths, undefined)).toEqual(paths)
+    expect(scheduleSelection(paths, 'mannschaft-1')).toEqual(paths.slice(0, 1))
+    expect(scheduleSelection(paths, 'unknown')).toEqual(paths)
+    const pair = [paths[0]!, paths[5]!]
+    expect(scheduleSelection(paths, ['mannschaft-jugend-2', 'unknown', 'mannschaft-1', 'mannschaft-1'])).toEqual(pair)
+    expect(scheduleTeamQuery(paths, [...pair].reverse())).toEqual(['mannschaft-1', 'mannschaft-jugend-2'])
+    expect(scheduleTeamQuery(paths, paths)).toBeUndefined()
+    expect(scheduleTeamQuery(paths, [])).toBe('none')
+    for (const chosen of [paths, pair, paths.slice(0, 4), paths.slice(4), paths.slice(3, 4), []]) {
+      expect(scheduleSelection(paths, scheduleTeamQuery(paths, chosen))).toEqual(chosen)
+    }
+  })
+
+  it('labels the Monday of a Berlin match week across New Year', () => {
+    const week = clubSchedule([], '2027-01-01', Date.parse('2026-12-31T23:15Z'), 6).weeks()
+    expect(week.current).toBe('2026-12-28')
+    expect(formatLeagueDate(week.current)).toBe('Mo., 28. Dez. 2026')
+    expect(formatLeagueDate('2027-01-04')).toBe('Mo., 04. Jan. 2027')
   })
 
   it('bounds the calendar to cached weeks, distinguishes a covered gap from missing data and omits unconfirmed scores', () => {
