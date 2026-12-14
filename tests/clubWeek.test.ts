@@ -1,6 +1,6 @@
 import type { LeagueMatch } from '../shared/types/league'
 import { describe, expect, it } from 'vitest'
-import { filterScheduleWeek, formatScheduleMonday, nextClubTraining, scheduleAgenda, scheduleGaps, scheduleSelection, scheduleTeamQuery } from '../app/utils/clubWeek'
+import { filterScheduleWeek, formatScheduleMonday, nextClubTraining, scheduleAgenda, scheduleSelection, scheduleSlots, scheduleTeamQuery } from '../app/utils/clubWeek'
 import { formatLeagueDate } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { parseHomeCalendar } from '../server/utils/homeCalendar'
@@ -97,29 +97,61 @@ describe('club week and training', () => {
     expect(scheduleAgenda(weeks, [fourth], '2026-12-21').at(-1)?.from).toBe('2026-12-21')
   })
 
-  it('starts with the server week and groups repeated coverage gaps by selected team', () => {
-    const first = '/mannschaften/mannschaft-1'
-    const youth = '/mannschaften/mannschaft-jugend-1'
-    const fourth = '/mannschaften/mannschaft-4'
-    const fixture = { ...game, path: first, own: home }
-    const weeks = [
-      { from: '2026-09-21', to: '2026-09-27' },
-      { from: '2026-09-28', to: '2026-10-04' },
-      { from: '2026-10-05', to: '2026-10-11' },
-      { from: '2026-10-12', to: '2026-10-18' },
-    ].map(week => ({ ...week, fixtures: [{ ...fixture, date: week.to }], partial: true, idle: [fourth] }))
-    const start = weeks[2]!.from
-    const agenda = scheduleAgenda(weeks, undefined, start, start)
-    expect(agenda.map(week => week.from)).toEqual([start, '2026-10-12', '2026-09-21', '2026-09-28'])
-    expect(scheduleGaps(agenda, [first, fourth, youth])).toEqual({ missing: [youth], onlyWeek: undefined })
-    expect(scheduleGaps(scheduleAgenda(weeks, [first]), [first]).missing).toEqual([])
-    expect(scheduleGaps(scheduleAgenda(weeks, [first, fourth]), [first, fourth]).missing).toEqual([])
-    expect(scheduleAgenda(weeks, [youth], start, start)).toMatchObject([{ partial: true, fixtures: [] }])
-    expect(scheduleAgenda(weeks, [fourth], start, start)).toMatchObject([{ partial: false, fixtures: [] }])
+  it('keeps Berlin KW 51 between the previous results and the next round during a break', () => {
+    const monday = '2026-12-14'
+    const time = Date.parse('2026-12-13T23:01:00Z')
+    const team = plan(home, '1', [game, { ...game, id: 'next', date: '2027-01-10', status: 'scheduled', result: undefined }])
+    team.snapshot.fetchedAt = new Date(time).toISOString()
+    const { weeks, current, start } = clubSchedule([team], monday, time, 2).weeks()
+    expect(start).toBe('2026-12-07')
+    expect(current).toBe(monday)
+    const agenda = scheduleAgenda(weeks, undefined, current, current)
+    expect(agenda.map(week => week.from)).toEqual([start, monday, '2027-01-04'])
+    expect(agenda[1]).toMatchObject({ partial: true, fixtures: [] })
+    expect(scheduleAgenda(weeks, [team.path], '2026-12-28', current)).toMatchObject([
+      { from: start, fixtures: [{ result: '3:5' }] },
+      { from: monday, partial: false, fixtures: [] },
+      { from: '2026-12-28', fixtures: [] },
+      { from: '2027-01-04', fixtures: [{ date: '2027-01-10' }] },
+    ])
+  })
 
-    const isolated = weeks.map(week => week.from === start ? week : { ...week, idle: [fourth, youth] })
-    expect(scheduleGaps(scheduleAgenda(isolated, [first, youth]), [first, youth])).toEqual({ missing: [youth], onlyWeek: start })
-    expect(scheduleGaps(weeks.map(week => ({ ...week, partial: false })), [first, youth]).missing).toEqual([])
+  it('keeps the actual week once with upcoming games and after filtering them out', () => {
+    const first = '/mannschaften/mannschaft-1'
+    const fourth = '/mannschaften/mannschaft-4'
+    const current = '2026-12-14'
+    const fixture = { ...game, date: '2026-12-20', path: first, own: home, result: undefined }
+    const weeks = [{ from: current, to: '2026-12-20', fixtures: [fixture], partial: true, idle: [fourth] }]
+    expect(scheduleAgenda(weeks, [first, fourth], current, current)).toMatchObject([{ fixtures: [fixture], partial: false }])
+    expect(scheduleAgenda(weeks, [fourth], current, current)).toMatchObject([{ fixtures: [], partial: false }])
+    expect(scheduleAgenda(weeks, ['/mannschaften/mannschaft-2'], current, current)).toMatchObject([{ fixtures: [], partial: true }])
+  })
+
+  it('keeps six directory slots, double rounds, one derby and verified byes separate from unknowns', () => {
+    const teams = ['1', '2', '3', '4', 'jugend-1', 'jugend-2'].map(slug => ({ path: `/mannschaften/mannschaft-${slug}`, title: slug }))
+    const first = { ...game, path: teams[0]!.path, own: home }
+    const derby = { ...first, path: teams[4]!.path, otherPath: teams[5]!.path }
+    const week = {
+      from: '2026-12-07',
+      to: today,
+      partial: true,
+      idle: [teams[2]!.path],
+      fixtures: [derby, { ...first, date: '2026-12-12' }, first],
+    }
+    const slots = scheduleSlots(week, teams)
+    expect(slots.map(slot => slot.team.title)).toEqual(['1', '2', '3', '4', 'jugend-1', 'jugend-2'])
+    expect(slots.map(slot => slot.games.length)).toEqual([2, 0, 0, 0, 1, 0])
+    expect(slots.map(slot => slot.bye)).toEqual([false, false, true, false, false, false])
+    expect(slots[5]?.opponent).toEqual(teams[4])
+    const reversed = { ...derby, path: derby.otherPath, otherPath: derby.path, own: away }
+    const both = teams.slice(4).map(team => team.path)
+    expect(filterScheduleWeek({ ...week, fixtures: [reversed] }, both).fixtures).toEqual([derby])
+    const second = teams[5]!
+    expect(scheduleSlots(filterScheduleWeek(week, second.path), [second])).toMatchObject([
+      { games: [{ path: second.path, own: away }], bye: false },
+    ])
+    expect(scheduleSlots({ ...week, partial: false }, teams)[1]?.bye).toBe(true)
+    expect(scheduleSlots({ from: week.from, to: today }, teams).some(slot => slot.bye)).toBe(false)
   })
 
   it('keeps the selected teams in directory order, including older single links and an explicit empty filter', () => {

@@ -25,11 +25,14 @@ onMounted(() => execute())
       title="Spielplan"
       :description="description"
       :ui="overviewHero"
+      class="bg-linear-to-b from-transparent from-50% to-default"
     />
-    <UContainer>
-      <UPageBody>
-        <TeamWeekSchedule :teams="teams ?? []" :schedule="schedule" :status="status" />
-      </UPageBody>
-    </UContainer>
+    <div class="relative flow-root bg-default">
+      <UContainer>
+        <UPageBody>
+          <TeamWeekSchedule :teams="teams ?? []" :schedule="schedule" :status="status" />
+        </UPageBody>
+      </UContainer>
+    </div>
   </NuxtLayout>
 </template>

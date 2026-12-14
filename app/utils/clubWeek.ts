@@ -48,10 +48,13 @@ export function filterScheduleWeek(week: ScheduleWeek, selection?: string | stri
     if (game.otherPath) {
       known.add(game.otherPath)
     }
-    if (paths.includes(game.path)) {
+    // The first selected team in directory order owns the derby card,
+    // regardless of which portrait was returned by the cache first.
+    const owner = paths.find(path => path === game.path || path === game.otherPath)
+    if (owner === game.path) {
       fixtures.push(game)
     }
-    else if (game.otherPath && paths.includes(game.otherPath)) {
+    else if (game.otherPath && owner === game.otherPath) {
       fixtures.push({
         ...game,
         path: game.otherPath,
@@ -63,20 +66,23 @@ export function filterScheduleWeek(week: ScheduleWeek, selection?: string | stri
   return { ...week, fixtures, partial: week.partial && paths.some(path => !known.has(path)) }
 }
 
-// Keep a requested week addressable even if the team filter removes its last game.
-export function scheduleAgenda(weeks: ScheduleWeek[], selection: string[] | undefined, target?: string, start?: string) {
-  const visible = weeks.map(week => filterScheduleWeek(week, selection))
-    .filter(week => week.fixtures?.length || week.from === target)
-  const pivot = start ? visible.findIndex(week => week.from >= start) : 0
-  return pivot > 0 ? [...visible.slice(pivot), ...visible.slice(0, pivot)] : visible
+// Keep the Berlin calendar week and a shared target in chronological order,
+// even when filtering removes every match in one of those weeks.
+export function scheduleAgenda(weeks: ScheduleWeek[], selection: string[] | undefined, target?: string, current?: string) {
+  return weeks.map(week => filterScheduleWeek(week, selection))
+    .filter(week => week.fixtures?.length || week.from === target || week.from === current)
 }
 
-// Partial means unknown coverage, not evidence that a game is missing.
-// Empty direct targets have their own message, even when no team is covered.
-export function scheduleGaps(weeks: ScheduleWeek[], paths: string[]) {
-  const affected = weeks.filter(week => week.partial && week.fixtures?.length)
-  const missing = paths.filter(path => affected.some(week => filterScheduleWeek(week, path).partial))
-  return { missing, onlyWeek: affected.length === 1 ? affected[0]?.from : undefined }
+// The server lists byes explicitly for partial weeks. A missing fixture
+// alone never establishes a bye. A derby has one score and a second team.
+export function scheduleSlots(week: ScheduleWeek, teams: { path: string, title: string }[]) {
+  return teams.map((team) => {
+    const games = week.fixtures?.filter(game => game.path === team.path) ?? []
+    const derby = week.fixtures?.find(game => game.otherPath === team.path)
+    const opponent = derby && teams.find(other => other.path === derby.path)
+    const idle = week.partial === false || week.idle?.includes(team.path)
+    return { team, games, opponent, bye: !games.length && !opponent && !!idle }
+  })
 }
 
 export function formatFixtureTeam(name: string, game: WeekFixture) {
