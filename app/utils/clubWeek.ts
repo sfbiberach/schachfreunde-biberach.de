@@ -5,6 +5,15 @@ import { getBerlinDateKey } from './league'
 
 const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
+export function formatScheduleMonday(monday: string) {
+  // ISO weeks belong to the year of their Thursday. Use UTC for calendar-day arithmetic.
+  const thursday = new Date(monday)
+  thursday.setUTCDate(thursday.getUTCDate() + 3)
+  const yearStart = Date.UTC(thursday.getUTCFullYear(), 0, 1)
+  const week = 1 + Math.floor((thursday.getTime() - yearStart) / (7 * 86_400_000))
+  return `KW ${week} · ${range.format(new Date(monday))}`
+}
+
 export function formatMatchWeek(week: { from: string, to: string }) {
   return range.formatRange(new Date(week.from), new Date(week.to))
 }

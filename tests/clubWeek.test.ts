@@ -1,6 +1,6 @@
 import type { LeagueMatch } from '../shared/types/league'
 import { describe, expect, it } from 'vitest'
-import { filterScheduleWeek, nextClubTraining, scheduleSelection, scheduleTeamQuery } from '../app/utils/clubWeek'
+import { filterScheduleWeek, formatScheduleMonday, nextClubTraining, scheduleSelection, scheduleTeamQuery } from '../app/utils/clubWeek'
 import { formatLeagueDate } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { parseHomeCalendar } from '../server/utils/homeCalendar'
@@ -86,6 +86,15 @@ describe('club week and training', () => {
     for (const chosen of [paths, pair, paths.slice(0, 4), paths.slice(4), paths.slice(3, 4), []]) {
       expect(scheduleSelection(paths, scheduleTeamQuery(paths, chosen))).toEqual(chosen)
     }
+  })
+
+  it.each([
+    ['2026-11-30', 'KW 49 · 30. Nov. 2026'],
+    ['2026-12-28', 'KW 53 · 28. Dez. 2026'],
+    ['2027-01-04', 'KW 1 · 4. Jan. 2027'],
+    ['2025-12-29', 'KW 1 · 29. Dez. 2025'],
+  ])('labels the selected Monday %s with its ISO week and calendar date', (monday, label) => {
+    expect(formatScheduleMonday(monday)).toBe(label)
   })
 
   it('labels the Monday of a Berlin match week across New Year', () => {

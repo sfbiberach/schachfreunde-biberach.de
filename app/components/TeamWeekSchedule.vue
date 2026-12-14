@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
-import { filterScheduleWeek, formatFixtureTeam, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
+import { filterScheduleWeek, formatFixtureTeam, formatMatchWeek, formatScheduleMonday, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
 
 const props = defineProps<{
   schedule?: LeagueSchedule
@@ -20,7 +20,7 @@ const resetLabel = computed(() => {
   return schedule.start < schedule.current ? 'Letzte Spielwoche' : 'Vorschau'
 })
 const paths = computed(() => props.teams.map(team => team.path))
-const weekOptions = computed(() => weeks.value.map(week => ({ label: formatLeagueDate(week.from), value: week.from })))
+const weekOptions = computed(() => weeks.value.map(week => ({ label: formatScheduleMonday(week.from), value: week.from })))
 const selected = computed(() => scheduleSelection(paths.value, route.query.team))
 const all = computed(() => selected.value.length === paths.value.length)
 const requested = computed(() => weeks.value.findIndex(week => week.from === route.query.week))
@@ -55,36 +55,36 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
 <template>
   <section class="space-y-4" aria-label="Spielwoche">
     <div class="flex flex-wrap items-center gap-2">
-      <div class="flex w-full flex-wrap items-center gap-2 md:w-auto">
+      <UFieldGroup role="group" aria-label="Wochennavigation" class="w-full min-w-0 md:w-auto">
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          icon="i-lucide-arrow-left"
+          aria-label="Vorherige Woche"
+          :disabled="!index"
+          @click="replace({ week: weeks[index - 1]?.from })"
+        />
         <USelect
           :model-value="week?.from"
           :items="weekOptions"
           :disabled="!week"
           aria-label="Spielwoche auswählen"
           placeholder="Spielwoche"
-          class="max-w-full grow sm:w-56 sm:grow-0"
+          class="min-w-0 flex-1 md:w-56 md:flex-none"
           :ui="{ value: 'whitespace-normal wrap-anywhere', itemLabel: 'whitespace-normal wrap-anywhere' }"
           @update:model-value="value => replace({ week: value })"
         />
-        <UFieldGroup>
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-chevron-left"
-            aria-label="Vorherige Woche"
-            :disabled="!index"
-            @click="replace({ week: weeks[index - 1]?.from })"
-          />
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-chevron-right"
-            aria-label="Nächste Woche"
-            :disabled="index >= weeks.length - 1"
-            @click="replace({ week: weeks[index + 1]?.from })"
-          />
-        </UFieldGroup>
-      </div>
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          icon="i-lucide-arrow-right"
+          aria-label="Nächste Woche"
+          :disabled="index >= weeks.length - 1"
+          @click="replace({ week: weeks[index + 1]?.from })"
+        />
+      </UFieldGroup>
       <UButton
         color="neutral"
         variant="ghost"
