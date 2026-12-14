@@ -2,7 +2,7 @@
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
 
 definePageMeta({ heroWash: 'overview', key: route => route.path })
-const description = 'Termine und Ergebnisse unserer Mannschaften nach Spielwoche.'
+const description = 'Termine und Ergebnisse unserer Mannschaften.'
 useSeoMeta({ title: 'Spielplan', description, robots: 'noindex, nofollow' })
 const overviewHero = useTeamOverviewHero()
 
