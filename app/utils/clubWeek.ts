@@ -5,13 +5,16 @@ import { getBerlinDateKey } from './league'
 
 const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-export function formatScheduleMonday(monday: string) {
+export function scheduleWeekNumber(monday: string) {
   // ISO weeks belong to the year of their Thursday. Use UTC for calendar-day arithmetic.
   const thursday = new Date(monday)
   thursday.setUTCDate(thursday.getUTCDate() + 3)
   const yearStart = Date.UTC(thursday.getUTCFullYear(), 0, 1)
-  const week = 1 + Math.floor((thursday.getTime() - yearStart) / (7 * 86_400_000))
-  return `KW ${week} · ${range.format(new Date(monday))}`
+  return 1 + Math.floor((thursday.getTime() - yearStart) / (7 * 86_400_000))
+}
+
+export function formatScheduleMonday(monday: string) {
+  return `KW ${scheduleWeekNumber(monday)} · ${range.format(new Date(monday))}`
 }
 
 export function formatMatchWeek(week: { from: string, to: string }) {
@@ -58,6 +61,12 @@ export function filterScheduleWeek(week: ScheduleWeek, selection?: string | stri
     }
   }
   return { ...week, fixtures, partial: week.partial && paths.some(path => !known.has(path)) }
+}
+
+// Keep a requested week addressable even if the team filter removes its last game.
+export function scheduleAgenda(weeks: ScheduleWeek[], selection: string[] | undefined, target?: string) {
+  return weeks.map(week => filterScheduleWeek(week, selection))
+    .filter(week => week.fixtures?.length || week.from === target)
 }
 
 export function formatFixtureTeam(name: string, game: WeekFixture) {

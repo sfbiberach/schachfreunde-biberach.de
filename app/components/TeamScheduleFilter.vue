@@ -1,50 +1,50 @@
 <script setup lang="ts">
+import type config from '~/app.config'
+
 const props = defineProps<{ teams: { title: string, path: string }[] }>()
 const selected = defineModel<string[]>({ required: true })
+const { app } = useAppConfig()
+const { category, size } = (app as typeof app & Pick<typeof config.app, 'blogFilters'>).blogFilters
 
-const options = computed(() => props.teams.map(team => ({ label: team.title, value: team.path })))
-const groups = computed(() => {
-  const paths = options.value.map(option => option.value)
-  const youth = (path: string) => path.startsWith('/mannschaften/mannschaft-jugend-')
-  return [
-    { label: 'Alle', paths },
-    { label: 'Erwachsene', paths: paths.filter(path => !youth(path)) },
-    { label: 'Jugend', paths: paths.filter(youth) },
-  ]
-})
-const shortcuts = computed(() => groups.value.map(group => ({
-  label: group.label,
-  value: group.label,
-  onSelect(event: Event) {
-    event.preventDefault()
-    selected.value = group.paths
-  },
-})))
-const summary = computed(() => {
-  const count = selected.value.length
-  if (!count) {
-    return 'Keine Mannschaft'
+const all = computed(() => selected.value.length === props.teams.length)
+const chips = computed(() => [
+  { path: '', title: 'Alle Mannschaften', label: 'Alle', pressed: all.value },
+  ...props.teams.map(({ path, title }) => ({
+    path,
+    title,
+    label: title.replace(/^(\d+)\. Jugendmannschaft$/u, 'Jugend $1').replace(/ Mannschaft$/u, ''),
+    pressed: !all.value && selected.value.includes(path),
+  })),
+])
+
+function toggle(path: string) {
+  if (!path) {
+    selected.value = props.teams.map(team => team.path)
   }
-  if (count === options.value.length) {
-    return 'Alle Mannschaften'
+  else if (all.value) {
+    selected.value = [path]
   }
-  if (count === 1) {
-    return options.value.find(option => selected.value.includes(option.value))?.label
+  else {
+    selected.value = selected.value.includes(path)
+      ? selected.value.filter(value => value !== path)
+      : [...selected.value, path]
   }
-  const group = groups.value.find(item => item.paths.length === count && item.paths.every(path => selected.value.includes(path)))
-  return group?.label ?? `${count} Mannschaften`
-})
+}
 </script>
 
 <template>
-  <USelect
-    v-model="selected"
-    multiple
-    :items="[shortcuts, options]"
-    aria-label="Mannschaften auswählen"
-    class="w-full sm:w-56"
-    :ui="{ value: 'whitespace-normal wrap-anywhere', placeholder: 'whitespace-normal wrap-anywhere', itemLabel: 'whitespace-normal wrap-anywhere' }"
-  >
-    {{ summary }}
-  </USelect>
+  <div role="group" aria-label="Mannschaften auswählen" class="flex flex-wrap gap-1">
+    <UButton
+      v-for="chip in chips"
+      :key="chip.path"
+      :color="category.color"
+      :size="size"
+      :ui="category.ui"
+      v-bind="chip.pressed ? category.active : category.inactive"
+      :aria-pressed="chip.pressed"
+      :aria-label="chip.title"
+      :label="chip.label"
+      @click="toggle(chip.path)"
+    />
+  </div>
 </template>

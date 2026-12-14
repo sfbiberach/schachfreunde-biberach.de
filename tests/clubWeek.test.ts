@@ -1,6 +1,6 @@
 import type { LeagueMatch } from '../shared/types/league'
 import { describe, expect, it } from 'vitest'
-import { filterScheduleWeek, formatScheduleMonday, nextClubTraining, scheduleSelection, scheduleTeamQuery } from '../app/utils/clubWeek'
+import { filterScheduleWeek, formatScheduleMonday, nextClubTraining, scheduleAgenda, scheduleSelection, scheduleTeamQuery } from '../app/utils/clubWeek'
 import { formatLeagueDate } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { parseHomeCalendar } from '../server/utils/homeCalendar'
@@ -71,6 +71,30 @@ describe('club week and training', () => {
     expect(filterScheduleWeek(week, teams[2]!.path).fixtures).toMatchObject([{ away: 'Jugend' }])
     expect(filterScheduleWeek(week, teams[3]!.path)).toMatchObject({ partial: false, fixtures: [] })
     expect(filterScheduleWeek(week, '/mannschaften/mannschaft-4')).toMatchObject({ partial: true, fixtures: [] })
+  })
+
+  it('filters before choosing agenda sections and keeps direct targets without inventing a bye', () => {
+    const first = '/mannschaften/mannschaft-jugend-1'
+    const second = '/mannschaften/mannschaft-jugend-2'
+    const fourth = '/mannschaften/mannschaft-4'
+    const derby = { ...game, path: first, otherPath: second, own: home }
+    const weeks = [
+      { from: '2026-11-30', to: '2026-12-06', fixtures: [{ ...game, path: fourth, own: home }] },
+      { from: '2026-12-07', to: '2026-12-13', fixtures: [derby] },
+      { from: '2026-12-14', to: '2026-12-20', fixtures: [], partial: true, idle: [first] },
+      { from: '2026-12-21', to: '2026-12-27', fixtures: [] },
+    ]
+    expect(scheduleAgenda(weeks, undefined).map(week => week.from)).toEqual(['2026-11-30', '2026-12-07'])
+    expect(scheduleAgenda(weeks, [first, second], '2026-11-30')).toMatchObject([
+      { from: '2026-11-30', fixtures: [] },
+      { from: '2026-12-07', fixtures: [derby] },
+    ])
+    expect(scheduleAgenda(weeks, [second], '2026-12-14')).toMatchObject([
+      { fixtures: [{ path: second, own: away }] },
+      { partial: true, fixtures: [] },
+    ])
+    expect(scheduleAgenda(weeks, [first], '2026-12-14').at(-1)?.partial).toBe(false)
+    expect(scheduleAgenda(weeks, [fourth], '2026-12-21').at(-1)?.from).toBe('2026-12-21')
   })
 
   it('keeps the selected teams in directory order, including older single links and an explicit empty filter', () => {
