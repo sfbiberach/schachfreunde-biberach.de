@@ -64,9 +64,19 @@ export function filterScheduleWeek(week: ScheduleWeek, selection?: string | stri
 }
 
 // Keep a requested week addressable even if the team filter removes its last game.
-export function scheduleAgenda(weeks: ScheduleWeek[], selection: string[] | undefined, target?: string) {
-  return weeks.map(week => filterScheduleWeek(week, selection))
+export function scheduleAgenda(weeks: ScheduleWeek[], selection: string[] | undefined, target?: string, start?: string) {
+  const visible = weeks.map(week => filterScheduleWeek(week, selection))
     .filter(week => week.fixtures?.length || week.from === target)
+  const pivot = start ? visible.findIndex(week => week.from >= start) : 0
+  return pivot > 0 ? [...visible.slice(pivot), ...visible.slice(0, pivot)] : visible
+}
+
+// Partial means unknown coverage, not evidence that a game is missing.
+// Empty direct targets have their own message, even when no team is covered.
+export function scheduleGaps(weeks: ScheduleWeek[], paths: string[]) {
+  const affected = weeks.filter(week => week.partial && week.fixtures?.length)
+  const missing = paths.filter(path => affected.some(week => filterScheduleWeek(week, path).partial))
+  return { missing, onlyWeek: affected.length === 1 ? affected[0]?.from : undefined }
 }
 
 export function formatFixtureTeam(name: string, game: WeekFixture) {

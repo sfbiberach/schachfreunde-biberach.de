@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
 import { useElementSize, useWindowSize } from '@vueuse/core'
-import { formatFixtureTeam, formatMatchWeek, formatScheduleMonday, scheduleAgenda, scheduleSelection, scheduleTeamQuery, scheduleWeekNumber } from '../utils/clubWeek'
+import { formatFixtureTeam, formatMatchWeek, formatScheduleMonday, scheduleAgenda, scheduleGaps, scheduleSelection, scheduleTeamQuery, scheduleWeekNumber } from '../utils/clubWeek'
 
 const props = defineProps<{
   schedule?: LeagueSchedule
@@ -17,7 +17,7 @@ const requested = computed(() => weeks.value.find(week => week.from === route.qu
 const target = computed(() => requested.value?.from ?? props.schedule?.start)
 const agenda = computed(() => {
   const filter = selected.value.length === paths.value.length ? undefined : selected.value
-  return scheduleAgenda(weeks.value, filter, target.value).map(week => ({
+  return scheduleAgenda(weeks.value, filter, target.value, props.schedule?.start).map(week => ({
     ...week,
     cards: week.fixtures?.map(game => ({
       game,
@@ -25,6 +25,12 @@ const agenda = computed(() => {
       own: ownScoreSide(game, game.own),
     })),
   }))
+})
+const earlier = computed(() => agenda.value.find(week => week.from < (props.schedule?.start ?? ''))?.from)
+const gaps = computed(() => {
+  const { missing, onlyWeek } = scheduleGaps(agenda.value, selected.value)
+  const names = props.teams.filter(team => missing.includes(team.path)).map(team => team.title)
+  return { onlyWeek, teams: new Intl.ListFormat('de-DE').format(names) }
 })
 const weekOptions = computed(() => agenda.value.map(week => ({ label: formatScheduleMonday(week.from), value: week.from })))
 const toolbar = useTemplateRef('toolbar')
@@ -81,8 +87,8 @@ function restorePosition() {
     if (position?.path === route.fullPath) {
       window.scrollTo({ top: position.top, behavior: 'instant' })
     }
-    else {
-      revealWeek(target.value)
+    else if (requested.value) {
+      revealWeek(requested.value.from)
     }
   })
 }
@@ -96,11 +102,26 @@ onMounted(() => {
   }
 })
 
-watch(() => route.query.team, () => {
-  if (target.value && router.currentRoute.value.path === '/spielplan') {
-    revealWeek(target.value)
+// Keep a surviving visible week in place when filtering removes cards above it.
+async function filterTeams(value: string[]) {
+  const bar = toolbar.value
+  const rect = bar?.getBoundingClientRect()
+  const anchor = bar && rect && sticky.value && rect.top <= Number.parseFloat(getComputedStyle(bar).top) + 1
+    ? Array.from(document.querySelectorAll('h2[id^="week-"]')).find((heading) => {
+        const top = heading.getBoundingClientRect().top
+        return top >= rect.bottom && top < window.innerHeight
+      })
+    : undefined
+  const before = anchor?.getBoundingClientRect().top
+  await replace({ team: scheduleTeamQuery(paths.value, value) })
+  await nextTick()
+  if (before !== undefined && anchor?.isConnected) {
+    const delta = anchor.getBoundingClientRect().top - before
+    if (delta) {
+      window.scrollBy({ top: delta, behavior: 'instant' })
+    }
   }
-}, { flush: 'post' })
+}
 </script>
 
 <template>
@@ -113,7 +134,7 @@ watch(() => route.query.team, () => {
       <TeamScheduleFilter
         :teams="teams"
         :model-value="selected"
-        @update:model-value="value => replace({ team: scheduleTeamQuery(paths, value) })"
+        @update:model-value="filterTeams"
       />
       <USelect
         model-value=""
@@ -135,7 +156,11 @@ watch(() => route.query.team, () => {
       Keine Mannschaft ausgewählt.
     </p>
     <div v-else class="space-y-8 pt-4">
+      <p v-if="gaps.teams && !gaps.onlyWeek" class="text-sm text-muted">
+        Für {{ gaps.teams }} liegen nicht zu allen Spielwochen Angaben vor.
+      </p>
       <section v-for="week in agenda" :key="week.from" :aria-labelledby="`week-${week.from}`" class="space-y-3">
+        <USeparator v-if="week.from === earlier" label="Frühere Spielwochen" class="mb-6" />
         <h2
           :id="`week-${week.from}`"
           tabindex="-1"
@@ -144,11 +169,11 @@ watch(() => route.query.team, () => {
           <span class="me-1 text-sm font-medium text-muted">KW {{ scheduleWeekNumber(week.from) }}</span>
           {{ formatMatchWeek(week) }}
         </h2>
-        <p v-if="week.partial" class="text-sm text-muted">
-          {{ week.cards?.length ? 'Der Spielplan ist unvollständig.' : 'Für diese Woche liegen keine verlässlichen Daten vor.' }}
+        <p v-if="!week.cards?.length" class="text-sm text-muted">
+          {{ week.partial ? 'Für diese Woche liegen keine verlässlichen Daten vor.' : 'Keine Spiele in dieser Woche.' }}
         </p>
-        <p v-else-if="!week.cards?.length" class="text-sm text-muted">
-          Keine Spiele in dieser Woche.
+        <p v-else-if="gaps.teams && gaps.onlyWeek === week.from" class="text-sm text-muted">
+          Für {{ gaps.teams }} fehlen Angaben zu dieser Woche.
         </p>
         <UPageGrid v-if="week.cards?.length" as="ul">
           <UCard
