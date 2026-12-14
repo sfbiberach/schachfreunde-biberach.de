@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { LeaguePosition } from '~~/shared/types/league'
+import { overviewAction } from '~/utils/overviewAction'
 
 definePageMeta({
   heroWash: 'overview',
@@ -62,19 +63,9 @@ const header = computed(() => resolvePageHeader(page.value))
     <UPageHero
       v-if="header"
       v-bind="(header as any)"
+      :links="weeklyFixturesEnabled ? [{ ...overviewAction, label: 'Zum Spielplan', to: '/spielplan', icon: 'i-lucide-calendar-days' }] : header.links"
       :ui="{ ...header.ui, ...overviewHero }"
-    >
-      <template v-if="weeklyFixturesEnabled" #links>
-        <UButton
-          label="Zum Spielplan"
-          to="/spielplan"
-          icon="i-lucide-calendar-days"
-          color="neutral"
-          variant="outline"
-          size="md"
-        />
-      </template>
-    </UPageHero>
+    />
 
     <UContainer v-if="page">
       <UPageBody>

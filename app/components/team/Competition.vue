@@ -209,6 +209,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
               :meta="{ class: { tr: row => row.original.id === nextMatchId ? 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-border-accented)]' : '' } }"
               :ui="{
                 base: 'w-full min-w-72 table-fixed',
+                tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
                 th: 'px-2 py-3 text-xs sm:px-4 sm:text-sm',
                 td: 'px-2 py-3 align-top whitespace-normal sm:px-4 md:align-middle',
               }"
@@ -237,13 +238,11 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   class="inline-block max-w-full text-pretty wrap-anywhere"
-                  :class="row.original.reportUrl && 'scroll-mt-24 underline-offset-3 hover:underline focus-visible:underline focus-visible:outline-primary'"
+                  :class="row.original.reportUrl && 'scroll-mt-24 underline-offset-3 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-primary'"
                 >
                   <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.home === team.team.name }">{{ row.original.home }}</span>
                   <span class="mx-1 hidden text-muted sm:inline">–</span>
-                  <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.away === team.team.name }">
-                    {{ row.original.away }}<template v-if="row.original.reportUrl">&nbsp;<UIcon name="i-lucide-external-link" class="inline-block size-3.5 align-middle text-primary" aria-hidden="true" /></template>
-                  </span>
+                  <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.away === team.team.name }">{{ row.original.away }}</span>
                   <span v-if="row.original.reportUrl" class="sr-only"> · Spielbericht bei nuLiga öffnen (neuer Tab)</span>
                 </ULink>
               </template>

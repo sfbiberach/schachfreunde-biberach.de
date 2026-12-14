@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { overviewAction } from '~/utils/overviewAction'
+
 definePageMeta({
   heroWash: 'overview',
 })
@@ -20,12 +22,9 @@ const header = computed(() => resolvePageHeader(pageData.value))
       v-if="header"
       :title="header.title"
       :description="header.description"
+      :links="archiveEnabled ? [{ ...overviewAction, label: 'Chronik', to: '/chronik', icon: 'i-lucide-history' }] : undefined"
       :ui="overviewHero"
-    >
-      <template v-if="archiveEnabled" #links>
-        <DetailPageLink label="Chronik" to="/chronik" icon="i-lucide-history" />
-      </template>
-    </UPageHero>
+    />
 
     <UContainer v-if="pageData">
       <UPageBody>

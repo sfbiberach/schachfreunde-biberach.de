@@ -4,6 +4,7 @@ import type { ArchiveItem } from '~/utils/historicalArchive'
 import { parseArticleOrder } from '~/utils/articleOrder'
 import { chronicleMilestones } from '~/utils/chronicleMilestones'
 import { archiveBatchSize, archiveCardOriginLabel, archiveLegacyTopicLabel, archiveListWindow, archiveTopicGroups, archiveTopics, filterArchive, formatArchiveDate, queryArchiveCollection } from '~/utils/historicalArchive'
+import { overviewAction } from '~/utils/overviewAction'
 
 definePageMeta({ heroWash: 'overview' })
 useSeoMeta({ title: 'Chronik', robots: 'noindex, nofollow' })
@@ -185,12 +186,9 @@ async function loadMore(event: MouseEvent) {
     <UPageHero
       title="Chronik"
       description="Originalberichte aus dem Vereinsblog, den Biberacher Nachrichten und weiteren Quellen."
+      :links="[{ ...overviewAction, label: 'Blog', to: '/blog', icon: 'i-ph-newspaper' }]"
       :ui="overviewHero"
-    >
-      <template #links>
-        <DetailPageLink label="Blog" to="/blog" icon="i-ph-newspaper" />
-      </template>
-    </UPageHero>
+    />
     <UContainer>
       <UPageBody>
         <ChronicleTimeline :items="timeline" class="mb-12 sm:mb-16" />
