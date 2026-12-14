@@ -1,4 +1,4 @@
-import type { WeekFixture } from '../../shared/types/clubPulse'
+import type { ScheduleWeek, WeekFixture } from '../../shared/types/clubPulse'
 import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
 import { isClubTraining } from '../../shared/constants/homeCalendar'
 import { getBerlinDateKey } from './league'
@@ -7,6 +7,22 @@ const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short',
 
 export function formatMatchWeek(week: { from: string, to: string }) {
   return range.formatRange(new Date(week.from), new Date(week.to))
+}
+
+export function filterScheduleWeek(week: ScheduleWeek, path?: string): ScheduleWeek {
+  if (!path) {
+    return week
+  }
+  const fixtures = week.fixtures?.filter(game => game.path === path || game.otherPath === path)
+    .map(game => game.path === path
+      ? game
+      : {
+          ...game,
+          path,
+          otherPath: game.path,
+          own: game.own === game.home ? game.away : game.home,
+        })
+  return { ...week, fixtures, partial: week.partial && !fixtures?.length && !week.idle?.includes(path) }
 }
 
 export function formatFixtureTeam(name: string, game: WeekFixture) {

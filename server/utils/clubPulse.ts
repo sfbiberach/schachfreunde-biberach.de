@@ -152,8 +152,15 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
           const youth = path.startsWith('/mannschaften/mannschaft-jugend-')
           const key = JSON.stringify([youth, match.date, match.home, match.away, match.time])
           const result = confirmed(match) ? match.result : undefined
-          if (!fixtures.has(key) || result) {
+          const existing = fixtures.get(key)
+          if (!existing) {
             fixtures.set(key, { path, own: name, home: match.home, away: match.away, date: match.date, time: match.time, result })
+          }
+          else {
+            if (existing.path !== path) {
+              existing.otherPath = path
+            }
+            existing.result ??= result
           }
         }
       }
@@ -221,7 +228,13 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
     return {
       start: chosen.from,
       current: current.from,
-      weeks: result.map(({ from, to, fixtures, partial }) => ({ from, to, fixtures, partial })),
+      weeks: result.map(({ from, to, fixtures, partial, teams }) => ({
+        from,
+        to,
+        fixtures,
+        partial,
+        idle: partial ? Object.keys(teams).filter(path => teams[path] === null) : undefined,
+      })),
     }
   }
 

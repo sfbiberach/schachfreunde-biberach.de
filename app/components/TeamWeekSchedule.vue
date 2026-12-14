@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
 import { useMediaQuery } from '@vueuse/core'
-import { formatFixtureTeam, formatMatchWeek } from '../utils/clubWeek'
+import { filterScheduleWeek, formatFixtureTeam, formatMatchWeek } from '../utils/clubWeek'
 
-const props = defineProps<{ schedule?: LeagueSchedule, status: string }>()
+const props = defineProps<{
+  schedule?: LeagueSchedule
+  teams: { title: string, path: string }[]
+  status: string
+}>()
+const route = useRoute()
+const router = useRouter()
 const desktop = useMediaQuery('(min-width: 64rem)', { ssrWidth: 0 })
 const weeks = computed(() => props.schedule?.weeks ?? [])
 // The server selects the opening match week in Berlin, including breaks in play.
@@ -15,11 +21,35 @@ const resetLabel = computed(() => {
   }
   return schedule.start < schedule.current ? 'Letzte Spielwoche' : 'Vorschau'
 })
-const index = ref(0)
-watch(() => props.schedule, () => {
-  index.value = start.value
-}, { immediate: true })
-const week = computed(() => weeks.value[index.value])
+const teamOptions = computed(() => [
+  { label: 'Alle Mannschaften', value: 'all' },
+  ...props.teams.map(({ title, path }) => ({ label: title, value: path.split('/').at(-1)!, path })),
+])
+const weekOptions = computed(() => weeks.value.map(week => ({ label: formatMatchWeek(week), value: week.from })))
+const selected = computed(() => teamOptions.value.find(item => item.value === route.query.team))
+const requested = computed(() => weeks.value.findIndex(week => week.from === route.query.week))
+const index = computed(() => requested.value < 0 ? start.value : requested.value)
+const week = computed(() => {
+  const entry = weeks.value[index.value]
+  const filter = selected.value
+  return entry && filterScheduleWeek(entry, filter && 'path' in filter ? filter.path : undefined)
+})
+
+function replace(filters: { week?: string, team?: string }) {
+  return router.replace({ query: { ...route.query, ...filters }, hash: route.hash })
+}
+
+// Wait for the server's Berlin week range before normalizing a deep link.
+watchEffect(() => {
+  if (!props.schedule || route.path !== '/spielplan') {
+    return
+  }
+  const invalidWeek = route.query.week !== undefined && requested.value < 0
+  const invalidTeam = route.query.team !== undefined && (!selected.value || selected.value.value === 'all')
+  if (invalidWeek || invalidTeam) {
+    void replace({ ...invalidWeek && { week: undefined }, ...invalidTeam && { team: undefined } })
+  }
+})
 const cards = computed(() => week.value?.fixtures?.map(game => ({
   game,
   points: splitLeagueScore(game.result),
@@ -28,38 +58,67 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
 </script>
 
 <template>
-  <section class="space-y-3 first:mb-6 lg:max-w-3xl" aria-labelledby="schedule-title">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 id="schedule-title" class="type-functional text-2xl font-semibold text-highlighted">
-        Spielplan
-      </h2>
-      <div class="flex flex-wrap items-center gap-1">
+  <section class="max-w-3xl space-y-4" aria-label="Spielwoche">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <UFieldGroup class="w-full min-w-0 sm:w-auto">
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-chevron-left"
+          aria-label="Vorherige Woche"
+          :disabled="!index"
+          @click="replace({ week: weeks[index - 1]?.from })"
+        />
+        <USelect
+          :model-value="week?.from"
+          :items="weekOptions"
+          :disabled="!week"
+          aria-label="Spielwoche auswählen"
+          placeholder="Spielwoche"
+          class="min-w-0 flex-1 sm:w-56"
+          @update:model-value="value => replace({ week: value })"
+        />
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-chevron-right"
+          aria-label="Nächste Woche"
+          :disabled="index >= weeks.length - 1"
+          @click="replace({ week: weeks[index + 1]?.from })"
+        />
+      </UFieldGroup>
+      <USelect
+        :items="teamOptions"
+        :model-value="selected?.value ?? 'all'"
+        aria-label="Mannschaft auswählen"
+        class="w-full sm:w-56"
+        @update:model-value="value => replace({ team: value === 'all' ? undefined : value })"
+      />
+    </div>
+    <div class="flex min-h-36 flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p aria-live="polite" class="text-sm font-medium">
+          <template v-if="week">
+            <span class="sr-only">{{ formatMatchWeek(week) }}</span>
+            <span v-if="week.fixtures?.length">{{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
+            <span v-else class="sr-only">{{ week.partial ? 'Spielplan unvollständig' : 'Keine Spiele in dieser Woche' }}</span>
+          </template>
+        </p>
         <UButton
           color="neutral"
           variant="ghost"
           size="sm"
           :label="resetLabel"
-          :aria-disabled="index === start"
-          @click="index = start"
+          :disabled="index === start"
+          @click="replace({ week: undefined })"
         />
-        <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-chevron-left" aria-label="Vorherige Woche" :disabled="!index" @click="index--" />
-        <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-chevron-right" aria-label="Nächste Woche" :disabled="index >= weeks.length - 1" @click="index++" />
       </div>
-    </div>
-    <!-- Reserve the usual opening week while loading. Longer weeks grow with the page. -->
-    <div class="@container flex min-h-40 flex-col gap-3 lg:min-h-36">
-      <p aria-live="polite" class="min-h-5 text-sm font-medium">
-        <template v-if="week">
-          {{ formatMatchWeek(week) }}
-          <span v-if="week.fixtures?.length" class="text-muted">· {{ week.fixtures.length }} {{ week.fixtures.length === 1 ? 'Spiel' : 'Spiele' }}</span>
-        </template>
-      </p>
       <div>
         <template v-if="week">
           <p v-if="week.partial && week.fixtures?.length" class="mb-3 text-sm text-muted">
             Der Spielplan ist unvollständig.
           </p>
-          <ul v-if="desktop && cards?.length" class="grid gap-x-4 gap-y-2 @2xl:grid-cols-2">
+          <ul v-if="desktop && cards?.length" class="grid grid-cols-2 gap-x-4 gap-y-2">
             <UCard
               v-for="{ game, points, own } in cards"
               :key="[game.path, game.date, game.time, game.home, game.away].join('|')"

@@ -1,6 +1,6 @@
 import type { LeagueMatch } from '../shared/types/league'
 import { describe, expect, it } from 'vitest'
-import { nextClubTraining } from '../app/utils/clubWeek'
+import { filterScheduleWeek, nextClubTraining } from '../app/utils/clubWeek'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { parseHomeCalendar } from '../server/utils/homeCalendar'
 
@@ -41,6 +41,27 @@ describe('club week and training', () => {
     expect(partial).toBe(true)
     expect(schedule.weeks().weeks[0]?.fixtures).toEqual(fixtures)
     expect(JSON.stringify(schedule.weeks())).not.toMatch(/players|sourceUrl|teamtable/u)
+  })
+
+  it('filters a derby by either participant and distinguishes youth, a bye and a missing plan', () => {
+    const teams = [
+      plan(home, '1', [game]),
+      plan(away, '2', [{ ...game, id: 'other-portrait' }]),
+      plan(home, 'jugend-1', [{ ...game, away: 'Jugend' }]),
+      plan(away, 'jugend-2', [{ ...game, date: '2026-12-06' }, { ...game, id: 'next', date: '2026-12-20' }]),
+    ]
+    const week = clubSchedule(teams, today, now, 6).weeks().weeks[1]!
+    expect(filterScheduleWeek(week)).toBe(week)
+    expect(week.fixtures).toHaveLength(2)
+    for (const { path, title } of teams.slice(0, 2)) {
+      expect(filterScheduleWeek(week, path)).toMatchObject({
+        partial: false,
+        fixtures: [{ path, home, away, own: title, result: '3:5' }],
+      })
+    }
+    expect(filterScheduleWeek(week, teams[2]!.path).fixtures).toMatchObject([{ away: 'Jugend' }])
+    expect(filterScheduleWeek(week, teams[3]!.path)).toMatchObject({ partial: false, fixtures: [] })
+    expect(filterScheduleWeek(week, '/mannschaften/mannschaft-4')).toMatchObject({ partial: true, fixtures: [] })
   })
 
   it('bounds the calendar to cached weeks, distinguishes a covered gap from missing data and omits unconfirmed scores', () => {

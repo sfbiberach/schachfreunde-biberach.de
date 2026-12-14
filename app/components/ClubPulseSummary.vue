@@ -76,7 +76,14 @@ const popover = {
           {{ week?.previous ? 'Letzte Spielwoche' : week?.preview ? 'Vorschau' : 'Spielwoche' }}
         </h2>
         <p v-if="week" class="mt-3 font-semibold text-highlighted">
-          {{ formatMatchWeek(week) }}
+          <ULink
+            :to="{ path: '/spielplan', query: { week: week.from } }"
+            :aria-label="`Zum Spielplan für ${formatMatchWeek(week)}`"
+            class="relative z-10 text-highlighted decoration-muted underline-offset-4 hover:underline focus-visible:underline"
+          >
+            {{ formatMatchWeek(week) }}
+            <UIcon name="i-lucide-arrow-right" class="size-4 align-middle text-muted" aria-hidden="true" />
+          </ULink>
         </p>
         <component :is="desktop ? UPopover : UCollapsible" v-if="games.length" v-bind="desktop ? popover : {}">
           <template #default="{ open }">

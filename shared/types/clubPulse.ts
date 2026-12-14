@@ -21,6 +21,7 @@ export interface ClubPulseResultWindow {
 
 export interface WeekFixture {
   path: string
+  otherPath?: string
   own: string
   home: string
   away: string
@@ -47,7 +48,12 @@ export interface ClubPulseWeek {
 export interface LeagueSchedule {
   start: string
   current: string
-  weeks: Pick<ClubPulseWeek, 'from' | 'to' | 'fixtures' | 'partial'>[]
+  weeks: ScheduleWeek[]
+}
+
+export interface ScheduleWeek extends Pick<ClubPulseWeek, 'from' | 'to' | 'fixtures' | 'partial'> {
+  // On a partial week, only these teams are known to have a bye.
+  idle?: string[]
 }
 
 export interface ClubPulseResponse {

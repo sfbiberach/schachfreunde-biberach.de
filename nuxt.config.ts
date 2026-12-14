@@ -136,6 +136,7 @@ export default defineNuxtConfig({
     '/blog/rss.xml': { prerender: true },
     '/kontakt': { prerender: true },
     '/mannschaften': { prerender: true },
+    ...(staging && { '/spielplan': { prerender: true } }),
   },
 
   experimental: {
@@ -193,6 +194,10 @@ export default defineNuxtConfig({
       }
     },
     'pages:extend': (pages) => {
+      const schedule = pages.findIndex(page => page.path === '/spielplan')
+      if (!staging && schedule !== -1) {
+        pages.splice(schedule, 1)
+      }
       if (!archiveEnabled) {
         for (let index = pages.length - 1; index >= 0; index--) {
           if (pages[index]?.path.startsWith(archiveRoutes.index)) {
@@ -334,7 +339,7 @@ export default defineNuxtConfig({
 
   sitemap: {
     zeroRuntime: true,
-    exclude: [archiveRoutes.index, `${archiveRoutes.index}/**`],
+    exclude: [archiveRoutes.index, `${archiveRoutes.index}/**`, ...(staging ? ['/spielplan'] : [])],
   },
 
   studio: isolatedReview || staging
