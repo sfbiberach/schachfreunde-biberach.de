@@ -64,7 +64,7 @@ const readTeam = createLeagueTeamCache()
 export async function readLeaguePositions(
   sources: Record<string, LeagueSource>,
   now = Date.now(),
-  onSnapshot?: (path: string, snapshot: LeagueTeamSnapshot) => void,
+  onSnapshot?: (path: string, snapshot: LeagueTeamSnapshot, resultsOnly: boolean) => void,
 ) {
   const cache = useStorage('cache')
   const season = currentLeagueSeason(now)
@@ -76,7 +76,7 @@ export async function readLeaguePositions(
     const entry = await readTeam.peek(sourceCacheKey(source), { read: key => cache.getItem<LeagueCacheEntry>(key) })
     const snapshot = leagueTeamSnapshotSchema.safeParse(entry?.value).data
     if (!snapshot || snapshot.season !== season || snapshot.team.name !== source.teamName
-      || Date.parse(snapshot.fetchedAt) > now || isLeagueSnapshotStale(snapshot, now)) {
+      || Date.parse(snapshot.fetchedAt) > now) {
       return
     }
     const portrait = new URL(snapshot.sourceUrl)
@@ -84,7 +84,12 @@ export async function readLeaguePositions(
     if (portrait.origin !== group.origin || (portrait.searchParams.has('group') && portrait.searchParams.get('group') !== group.searchParams.get('group'))) {
       return
     }
-    onSnapshot?.(path, snapshot)
+    // A rank can expire overnight while Sunday's recorded scores remain useful.
+    const stale = isLeagueSnapshotStale(snapshot, now)
+    onSnapshot?.(path, snapshot, stale)
+    if (stale) {
+      return
+    }
     const position = leaguePosition(snapshot)
     if (position) {
       positions[path] = position

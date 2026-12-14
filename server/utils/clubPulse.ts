@@ -6,6 +6,7 @@ export interface ClubPulseTeamInput {
   path: string
   title: string
   snapshot: LeagueTeamSnapshot
+  resultsOnly?: boolean
 }
 
 interface BuildClubPulseOptions {
@@ -89,14 +90,20 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
   const start = `${season.slice(0, 4)}-07-01`
   const end = `${Number(season.slice(0, 4)) + 1}-07-01`
   const plans = new Map<string, { name: string, matches: LeagueMatch[], complete: boolean }>()
-  for (const { path, snapshot } of teams) {
-    if (snapshot.season !== season || isLeagueSnapshotStale(snapshot, now)) {
+  for (const { path, snapshot, resultsOnly } of teams) {
+    if (snapshot.season !== season || (!resultsOnly && isLeagueSnapshotStale(snapshot, now))) {
       continue
     }
     const name = snapshot.team.name
     const matches = new Map<string, LeagueMatch>()
-    let complete = true
+    // Directory only: an expired portrait can prove past scores, never a bye
+    // or a future kickoff. Leave the homepage's freshness policy intact.
+    const recorded = resultsOnly ? berlinLeagueTime(Date.parse(snapshot.fetchedAt)).date : undefined
+    let complete = !resultsOnly
     for (const match of snapshot.matches) {
+      if (recorded && (!confirmed(match) || match.date > recorded)) {
+        continue
+      }
       const date = Date.parse(match.date)
       if (!Number.isFinite(date) || new Date(date).toISOString().slice(0, 10) !== match.date
         || match.date < start || match.date >= end || (match.home !== name && match.away !== name)
@@ -183,19 +190,21 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
   // empty weeks, without exposing players, full portraits or cache keys.
   function weeks() {
     const chosen = selected()
+    // The calendar week remains reachable even if only past results survive.
     const first = games[0]?.date ?? today
     const last = games.at(-1)?.date ?? today
     const result = [chosen]
-    while (result[0]!.from > first) {
+    while (result[0]!.from > first || result[0]!.from > today) {
       const date = new Date(Date.parse(result[0]!.from) - 7 * 86_400_000)
       result.unshift(collect(date.toISOString().slice(0, 10), false))
     }
-    while (result.at(-1)!.to < last) {
+    while (result.at(-1)!.to < last || result.at(-1)!.to < today) {
       const date = new Date(Date.parse(result.at(-1)!.from) + 7 * 86_400_000)
       result.push(collect(date.toISOString().slice(0, 10), false))
     }
     return {
       start: chosen.from,
+      current: current.from,
       weeks: result.map(({ from, to, fixtures, partial }) => ({ from, to, fixtures, partial })),
     }
   }

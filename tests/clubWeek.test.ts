@@ -52,6 +52,20 @@ describe('club week and training', () => {
     expect(clubSchedule([], today, now, 6).selected()).toMatchObject({ fixtures: [], partial: true })
   })
 
+  it('keeps the calendar week selectable separately from the Berlin opening week', () => {
+    const monday = Date.parse('2026-12-14T07:07:00Z')
+    const next = { ...game, id: 'next', date: '2026-12-27', status: 'scheduled' as const, result: undefined, time: '10:00' }
+    const team = plan(home, '1', [game, next])
+    team.snapshot.fetchedAt = new Date(monday).toISOString()
+    const directory = (count: number) => clubSchedule([team], '2026-12-14', monday, count).weeks()
+    expect(directory(1)).toMatchObject({ start: '2026-12-07', current: '2026-12-14' })
+    expect(directory(1).weeks[1]).toMatchObject({ fixtures: [], partial: false })
+    expect(directory(2).weeks[1]).toMatchObject({ fixtures: [], partial: true })
+    team.snapshot.matches.push({ ...next, id: 'wed', date: '2026-12-16', time: '08:07' })
+    expect(directory(1).start).toBe('2026-12-14')
+    expect(clubSchedule([team], '2026-12-14', monday - 1, 1).weeks().start).toBe('2026-12-07')
+  })
+
   it('selects only the explicitly listed 18:00 Berlin youth training, ignoring cancelled, test and 960 events', () => {
     const calendar = ['BEGIN:VCALENDAR', 'VERSION:2.0', ...['Training', 'Test Jugendtraining', 'Jugendtraining', '960er-Meisterschaft Runde 5'].flatMap((title, i) => [
       'BEGIN:VEVENT',

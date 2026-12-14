@@ -46,6 +46,7 @@ export interface ClubPulseWeek {
 
 export interface LeagueSchedule {
   start: string
+  current: string
   weeks: Pick<ClubPulseWeek, 'from' | 'to' | 'fixtures' | 'partial'>[]
 }
 

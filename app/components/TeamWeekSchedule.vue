@@ -8,6 +8,13 @@ const desktop = useMediaQuery('(min-width: 64rem)', { ssrWidth: 0 })
 const weeks = computed(() => props.schedule?.weeks ?? [])
 // The server selects the opening match week in Berlin, including breaks in play.
 const start = computed(() => Math.max(0, weeks.value.findIndex(week => week.from === props.schedule?.start)))
+const resetLabel = computed(() => {
+  const schedule = props.schedule
+  if (!schedule?.current || schedule.start === schedule.current) {
+    return 'Aktuelle Woche'
+  }
+  return schedule.start < schedule.current ? 'Letzte Spielwoche' : 'Vorschau'
+})
 const index = ref(0)
 watch(() => props.schedule, () => {
   index.value = start.value
@@ -31,7 +38,7 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
           color="neutral"
           variant="ghost"
           size="sm"
-          label="Aktuelle Woche"
+          :label="resetLabel"
           :aria-disabled="index === start"
           @click="index = start"
         />
@@ -49,8 +56,8 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
       </p>
       <div>
         <template v-if="week">
-          <p v-if="week.partial" class="text-sm text-muted">
-            Daten für einzelne Teams fehlen.
+          <p v-if="week.partial && week.fixtures?.length" class="mb-3 text-sm text-muted">
+            Der Spielplan ist unvollständig.
           </p>
           <ul v-if="desktop && cards?.length" class="grid gap-x-4 gap-y-2 @2xl:grid-cols-2">
             <UCard
@@ -78,7 +85,13 @@ const cards = computed(() => week.value?.fixtures?.map(game => ({
           <UCard v-else-if="week.fixtures?.length" variant="subtle" class="ring-inset" :ui="{ body: 'p-0 sm:p-0' }">
             <LeagueFixtures :games="week.fixtures" overview />
           </UCard>
-          <UEmpty v-else variant="subtle" :title="week.partial ? 'Keine Begegnungen bekannt' : 'Keine Spiele in dieser Woche'" />
+          <UEmpty
+            v-else-if="week.partial"
+            variant="subtle"
+            title="Spielplan unvollständig"
+            description="Für diese Woche liegen keine verlässlichen Daten vor."
+          />
+          <UEmpty v-else variant="subtle" title="Keine Spiele in dieser Woche" />
         </template>
         <p v-else role="status" class="text-muted">
           {{ status === 'error' ? 'Spielplan derzeit nicht verfügbar.' : 'Spielplan wird geladen …' }}

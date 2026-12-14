@@ -1,6 +1,7 @@
 import type { LeagueSource, LeagueTeamSnapshot } from '../shared/types/league'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatLeaguePosition } from '../app/utils/league'
+import { clubSchedule } from '../server/utils/clubPulse'
 import { readLeaguePositions } from '../server/utils/league/fetchNuLiga'
 import { createLeagueTeamCache } from '../server/utils/league/teamCache'
 import { currentLeagueSeason, LEAGUE_CACHE_MAX_AGE_MS, leaguePosition } from '../shared/constants/league'
@@ -70,6 +71,44 @@ describe('team positions', () => {
       youth: { rank: 1, total: 2, season: youth.season, fetchedAt },
     })
     expect(getItem.mock.calls.flat()).toEqual(['nitro/functions:nuliga-team:1tu5f7d.json', 'nitro/functions:nuliga-team:1e6uo9f.json'])
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('keeps verified Sunday scores in the directory on Monday without reviving stale ranks, fixtures or byes', async () => {
+    const monday = Date.parse('2026-12-14T07:07:00Z')
+    const result = { id: 'sun', date: '2026-12-13', home: 'Gast', away: adult.teamName, status: 'finished' as const, result: '6,0:2,0' }
+    const saved = {
+      ...snapshot,
+      fetchedAt: '2026-12-13T16:00:00Z',
+      matches: [
+        result,
+        { ...result, id: 'open', status: 'scheduled', result: undefined },
+        { ...result, id: 'moved', result: 'verlegt' },
+        { ...result, id: 'unverified', date: '2026-12-14' },
+        { ...result, id: 'upcoming', date: '2026-12-15', status: 'scheduled', result: undefined },
+      ],
+    }
+    const getItem = vi.fn(async () => ({ value: saved }))
+    const fetch = vi.fn()
+    vi.stubGlobal('useStorage', () => ({ getItem }))
+    vi.stubGlobal('fetch', fetch)
+    const teams: Parameters<typeof clubSchedule>[0] = []
+    const positions = await readLeaguePositions({ adult, youth }, monday, (path, snapshot, resultsOnly) => {
+      teams.push({ path, snapshot, resultsOnly, title: path })
+    })
+    expect(positions).toEqual({})
+    expect(teams.map(team => team.path)).toEqual(['adult'])
+    expect(clubSchedule(teams, '2026-12-14', monday, 2).weeks()).toMatchObject({
+      start: '2026-12-07',
+      current: '2026-12-14',
+      weeks: [
+        { partial: true, fixtures: [{ date: result.date, result: result.result }] },
+        { partial: true, fixtures: [] },
+      ],
+    })
+    const home = { path: 'adult', title: 'Adult', snapshot: teams[0]!.snapshot }
+    expect(clubSchedule([home], '2026-12-14', monday, 1).selected().fixtures).toEqual([])
+    expect(getItem).toHaveBeenCalledTimes(2)
     expect(fetch).not.toHaveBeenCalled()
   })
 
