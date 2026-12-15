@@ -303,7 +303,7 @@ onMounted(() => {
 
 .schedule-month :deep(.month-head),
 .schedule-month :deep(thead) {
-  background: var(--ui-bg-elevated);
+  background: color-mix(in oklab, var(--ui-bg-elevated) 50%, transparent);
 }
 
 .schedule-month :deep(tbody tr:first-child td) {
