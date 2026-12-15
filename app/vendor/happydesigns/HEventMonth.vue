@@ -270,7 +270,7 @@ watch(() => options.state, (_, before) => {
 </template>
 
 <style scoped>
-.h-month { flex-wrap:wrap; align-items:start; gap:1.25rem; display:flex }
+.h-month { flex-wrap:wrap; align-items:baseline; gap:1.25rem; display:flex }
 .month-detail,.month-panel { border:1px solid var(--ui-border); background:var(--ui-bg); overflow-wrap:anywhere; border-radius:1.1rem; min-width:0 }
 .month-panel { flex:2 44rem; overflow:hidden; container-type:inline-size }
 .month-detail { flex:19rem; padding:clamp(1rem,1.7vw,1.45rem) }
@@ -290,12 +290,11 @@ td { vertical-align:top; border-top:1px solid var(--ui-border); height:6rem }
 td+td { border-left:1px solid var(--ui-border) }
 td[data-outside] { background:var(--ui-bg-muted) }
 td button { cursor:pointer; font-variant-numeric:tabular-nums; width:100%; height:100%; color:var(--ui-text-highlighted); flex-direction:column; align-items:flex-start; gap:.2rem; padding:.4rem .32rem .3rem; font-size:.86rem; display:flex }
-td button:hover:enabled { background:var(--ui-bg-elevated) }
+td:not([aria-selected=true]) button:hover:enabled { background:var(--ui-bg-elevated) }
 td button:disabled { cursor:default; color:var(--ui-text-muted) }
 td[data-outside] button:enabled { color:var(--ui-text-toned) }
-td[aria-selected=true] button { box-shadow:inset 0 0 0 2px var(--ui-primary); background:color-mix(in srgb,var(--ui-primary) 7%,var(--ui-bg)); border-radius:.6rem }
+td[aria-selected=true] button { background:color-mix(in oklab,var(--ui-primary) 18%,var(--ui-bg)); border-radius:.6rem }
 td button:focus-visible { outline:3px solid var(--ui-text-highlighted); outline-offset:-4px; border-radius:.6rem }
-td[aria-selected=true] button:focus-visible { outline-width:2px }
 .day-number { place-items:center; width:1.64rem; height:1.64rem; font-weight:520; display:grid }
 [aria-current=date] .day-number { background:var(--ui-bg-accented); color:var(--ui-text-highlighted); border-radius:calc(var(--ui-radius) * 1.5); font-weight:650 }
 .month-item,.overflow-count { text-align:left; text-overflow:ellipsis; white-space:nowrap; border-radius:.32rem; width:100%; max-width:100%; font-size:.745rem; font-weight:560; line-height:1.24rem; display:block; overflow:hidden }

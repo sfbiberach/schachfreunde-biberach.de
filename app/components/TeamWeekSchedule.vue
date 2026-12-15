@@ -228,16 +228,16 @@ onMounted(() => {
     >
       <template #item="{ item }">
         <span
-          class="block truncate px-1.5"
-          :class="item.confirmed ? 'bg-elevated text-toned' : 'bg-primary/10 text-primary-700 dark:text-primary-300'"
+          class="block truncate bg-elevated px-1.5"
+          :class="item.confirmed ? 'text-toned' : 'text-highlighted'"
         >{{ item.label }}</span>
       </template>
       <template #compact="{ visible, hidden }">
         <span
           v-for="item in visible"
           :key="item.id"
-          class="size-1 rounded-full"
-          :class="item.confirmed ? 'bg-current' : 'bg-primary'"
+          class="size-1 rounded-full bg-current"
+          :class="{ 'opacity-70': item.confirmed }"
         />
         <span v-if="hidden">+{{ hidden }}</span>
       </template>
