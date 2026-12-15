@@ -2,7 +2,7 @@
 // Temporary HEventMonth snapshot for the staging-only Spielplan.
 // Source: happydesigns/ui demo Kalender.html (scope 295b5905). The reviewed
 // compiled module was restored to typed Vue template form, including scoped styles.
-// Local styling for the Spielplan uses a ghost Today button and a neutral date ring.
+// Local styling for the Spielplan uses compact controls and a soft marker for today.
 // Remove this import and file when @happydesigns/ui exports HEventMonth.
 import { getDayOfWeek, parseDate, startOfWeek } from '@internationalized/date'
 
@@ -200,8 +200,8 @@ watch(() => options.state, (_, before) => {
           <UButton color="neutral" variant="ghost" size="sm" class="hover:bg-accented/75 focus-visible:outline-inverted" :disabled="!allowed(today)" @click="send('select', today)">
             {{ labels.today }}
           </UButton>
-          <UButton color="neutral" variant="ghost" icon="i-lucide-chevron-left" :aria-label="labels.previous" :aria-disabled="!allowedMonth(previous)" @click="allowedMonth(previous) && send('update:month', previous)" />
-          <UButton color="neutral" variant="ghost" icon="i-lucide-chevron-right" :aria-label="labels.next" :aria-disabled="!allowedMonth(next)" @click="allowedMonth(next) && send('update:month', next)" />
+          <UButton color="neutral" variant="ghost" size="sm" class="hover:bg-accented/75 focus-visible:outline-inverted" icon="i-lucide-chevron-left" :aria-label="labels.previous" :aria-disabled="!allowedMonth(previous)" @click="allowedMonth(previous) && send('update:month', previous)" />
+          <UButton color="neutral" variant="ghost" size="sm" class="hover:bg-accented/75 focus-visible:outline-inverted" icon="i-lucide-chevron-right" :aria-label="labels.next" :aria-disabled="!allowedMonth(next)" @click="allowedMonth(next) && send('update:month', next)" />
         </div>
       </header>
       <p :id="`${id}-help`" class="sr-only">
@@ -277,8 +277,12 @@ watch(() => options.state, (_, before) => {
 .month-buttons,.month-head { align-items:center; gap:.25rem; display:flex }
 .month-head { flex-wrap:wrap; justify-content:space-between; padding:1.08rem 1.3rem .9rem }
 h2 { color:var(--ui-text-highlighted); letter-spacing:-.025em; font-size:1.24rem; font-weight:650 }
-.month-buttons :deep(button) { justify-content:center; min-width:2.2rem; min-height:2.2rem }
-.month-buttons :deep(button:first-child) { border-radius:.6rem; margin-right:.35rem; padding-inline:.8rem }
+/* Expand only the touch target into the gap, not the visible controls. */
+@media (any-pointer:coarse) {
+.month-buttons { gap:.5rem }
+.month-buttons :deep(button) { position:relative }
+.month-buttons :deep(button)::after { content:""; position:absolute; inset:-.25rem }
+}
 .month-buttons :deep([aria-disabled=true]) { opacity:.4; cursor:default }
 table { table-layout:fixed; border-spacing:0; border-collapse:separate; width:100% }
 th { text-align:left; color:var(--ui-text-toned); padding:.35rem 0 .6rem 1rem; font-size:.78rem; font-weight:550 }
@@ -293,7 +297,7 @@ td[aria-selected=true] button { box-shadow:inset 0 0 0 2px var(--ui-primary); ba
 td button:focus-visible { outline:3px solid var(--ui-text-highlighted); outline-offset:-4px; border-radius:.6rem }
 td[aria-selected=true] button:focus-visible { outline-width:2px }
 .day-number { place-items:center; width:1.64rem; height:1.64rem; font-weight:520; display:grid }
-[aria-current=date] .day-number { outline:1px solid var(--ui-text-muted); outline-offset:-3px; color:var(--ui-text-highlighted); border-radius:99px; font-weight:650 }
+[aria-current=date] .day-number { background:var(--ui-bg-accented); color:var(--ui-text-highlighted); border-radius:calc(var(--ui-radius) * 1.5); font-weight:650 }
 .month-item,.overflow-count { text-align:left; text-overflow:ellipsis; white-space:nowrap; border-radius:.32rem; width:100%; max-width:100%; font-size:.745rem; font-weight:560; line-height:1.24rem; display:block; overflow:hidden }
 .month-item { background:var(--ui-bg-elevated) }
 .overflow-count { color:var(--ui-text-toned); padding-left:.32rem }
@@ -306,8 +310,6 @@ td button { align-items:center; gap:.23rem; padding:.27rem 0 }
 .month-head { padding:.8rem .85rem .65rem }
 h2 { font-size:1.05rem }
 th { text-align:center; padding:.3rem 0 .48rem }
-.month-buttons { gap:0 }
-.month-buttons :deep(button:first-child) { margin-right:.1rem; padding-inline:.55rem }
  }
 @media (forced-colors:active) { td[aria-selected=true] button { border:2px solid highlight }
 [aria-current=date] .day-number { outline:1px solid buttontext }

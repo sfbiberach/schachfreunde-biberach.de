@@ -298,8 +298,16 @@ onMounted(() => {
 
 <style scoped>
 .schedule-month :deep(.month-panel) {
-  background: color-mix(in srgb, var(--ui-bg-elevated) 50%, transparent);
   border-radius: calc(var(--ui-radius) * 2);
+}
+
+.schedule-month :deep(.month-head),
+.schedule-month :deep(thead) {
+  background: var(--ui-bg-elevated);
+}
+
+.schedule-month :deep(tbody tr:first-child td) {
+  border-top-color: var(--ui-border-accented);
 }
 
 .schedule-month :deep(.month-detail) {
