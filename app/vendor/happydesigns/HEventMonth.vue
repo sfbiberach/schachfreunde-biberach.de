@@ -293,8 +293,9 @@ td button { cursor:pointer; font-variant-numeric:tabular-nums; width:100%; heigh
 td:not([aria-selected=true]) button:hover:enabled { background:var(--ui-bg-elevated) }
 td button:disabled { cursor:default; color:var(--ui-text-muted) }
 td[data-outside] button:enabled { color:var(--ui-text-toned) }
-td[aria-selected=true] button { background:color-mix(in oklab,var(--ui-primary) 18%,var(--ui-bg)); border-radius:.6rem }
-td button:focus-visible { outline:3px solid var(--ui-text-highlighted); outline-offset:-4px; border-radius:.6rem }
+td[aria-selected=true] button,td button:focus-visible { outline:2px solid var(--ui-text-muted); outline-offset:-4px; border-radius:.6rem }
+td button:focus-visible { outline:3px solid var(--ui-text-highlighted) }
+td[aria-selected=true] button:focus-visible .day-number { text-decoration:underline; text-underline-offset:.15em }
 .day-number { place-items:center; width:1.64rem; height:1.64rem; font-weight:520; display:grid }
 [aria-current=date] .day-number { background:var(--ui-bg-accented); color:var(--ui-text-highlighted); border-radius:calc(var(--ui-radius) * 1.5); font-weight:650 }
 .month-item,.overflow-count { text-align:left; text-overflow:ellipsis; white-space:nowrap; border-radius:.32rem; width:100%; max-width:100%; font-size:.745rem; font-weight:560; line-height:1.24rem; display:block; overflow:hidden }
