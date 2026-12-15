@@ -14,6 +14,7 @@ const month = computed(() => props.date.slice(0, 7))
 const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const dayFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'full', timeZone: 'UTC' })
 const monthLabel = computed(() => monthFormat.format(Date.parse(props.date)))
+const previewLimit = 2
 const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
 function shift(key: string, days: number, months = 0) {
@@ -29,11 +30,14 @@ const days = computed(() => {
   return Array.from({ length: count }, (_, i) => {
     const key = shift(start.value, i)
     const events = props.events.filter(event => event.date === key)
+    const previews = events.slice(0, previewLimit)
+    const more = events.length - previews.length
     return {
       key,
-      events,
+      previews,
+      more,
       column: i === 0 ? offset + 1 : undefined,
-      label: [dayFormat.format(Date.parse(key)), ...events.map(event => event.label)].join(', '),
+      label: [dayFormat.format(Date.parse(key)), ...previews.map(event => event.label), more ? `+${more} weitere` : ''].filter(Boolean).join(', '),
     }
   })
 })
@@ -96,9 +100,11 @@ watch(() => props.date, async (key) => {
         @click="emit('select', day.key)"
       >
         <span class="flex size-6 items-center justify-center rounded-full" :class="{ 'bg-primary font-semibold text-inverted': day.key === today }">{{ i + 1 }}</span>
-        <span v-if="day.events.length" class="mt-1 size-1.5 rounded-full bg-primary sm:hidden" />
-        <span v-for="item in day.events" :key="item.id" class="hidden w-full truncate rounded bg-primary/10 px-1 py-0.5 text-xs font-medium text-highlighted sm:block">
-          {{ item.label }}
+        <span v-if="day.previews.length" class="flex items-center gap-0.5 sm:w-full sm:flex-col sm:gap-1" aria-hidden="true">
+          <span v-for="item in day.previews" :key="item.id" class="size-1 rounded-full bg-primary sm:size-auto sm:w-full sm:truncate sm:rounded sm:bg-primary/10 sm:px-1 sm:py-0.5 sm:text-xs sm:font-medium sm:text-highlighted">
+            <span class="hidden sm:inline">{{ item.label }}</span>
+          </span>
+          <span v-if="day.more" class="text-xs font-medium text-primary">+{{ day.more }}</span>
         </span>
       </button>
     </div>

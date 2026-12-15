@@ -3,7 +3,7 @@ import type { LeagueSchedule } from '~~/shared/types/clubPulse'
 import { useNow } from '@vueuse/core'
 import { berlinLeagueTime, currentLeagueSeason } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
-import { scheduleDateInMonth, scheduleList, validScheduleDate } from '../utils/scheduleList'
+import { scheduleDateInMonth, scheduleList, scheduleQuery, scheduleTeamAlias, validScheduleDate } from '../utils/scheduleList'
 
 const props = defineProps<{
   schedule?: LeagueSchedule
@@ -16,7 +16,8 @@ const clock = useNow({ interval: 60_000 })
 const now = computed(() => berlinLeagueTime(clock.value.getTime()))
 const season = computed(() => Number(currentLeagueSeason(clock.value.getTime()).slice(0, 4)))
 const paths = computed(() => props.teams.map(team => team.path))
-const selected = computed(() => scheduleSelection(paths.value, route.query.team))
+const alias = computed(() => scheduleTeamAlias(route.query))
+const selected = computed(() => scheduleSelection(paths.value, route.query.team ?? (alias.value ? route.query[alias.value] : undefined)))
 const weeks = computed(() => props.schedule?.weeks.map(week => filterScheduleWeek(week, selected.value || paths.value)) ?? [])
 const games = computed(() => weeks.value.flatMap(week => week.fixtures ?? []))
 const groups = computed(() => scheduleList(games.value, now.value))
@@ -35,7 +36,8 @@ const sections = computed(() => [
 // Incoming Club Pulse links refer to a whole week, including empty weeks.
 // An explicit day selection replaces that range. Filtering never changes it.
 const requested = computed(() => weeks.value.find(week => week.from === route.query.week))
-const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && !!requested.value))
+const weekView = computed(() => props.schedule ? !!requested.value : !!route.query.week)
+const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && weekView.value))
 const date = computed(() => requested.value?.from
   ?? validScheduleDate(route.query.date, now.value.date)
   ?? now.value.date)
@@ -48,7 +50,7 @@ const events = computed(() => games.value.map(game => ({
 })))
 
 function replace(filters: Record<string, string | undefined>) {
-  return router.replace({ query: { ...route.query, ...filters }, hash: route.hash })
+  return router.replace({ query: scheduleQuery(route.query, filters), hash: route.hash })
 }
 
 function changeView(view: 'list' | 'calendar') {
@@ -57,9 +59,9 @@ function changeView(view: 'list' | 'calendar') {
   }
   const chosen = validScheduleDate(route.query.date, now.value.date)
   if (view === 'calendar') {
-    return replace({ view, date: requested.value ? undefined : chosen ?? scheduleDateInMonth(games.value, now.value.date) })
+    return replace({ view, date: weekView.value ? undefined : chosen ?? scheduleDateInMonth(games.value, now.value.date) })
   }
-  return replace({ view: requested.value ? 'list' : undefined })
+  return replace({ view: weekView.value ? 'list' : undefined })
 }
 
 watchEffect(() => {
@@ -69,7 +71,7 @@ watchEffect(() => {
   const invalidWeek = route.query.week !== undefined && !requested.value
   const invalidDate = route.query.date !== undefined && !validScheduleDate(route.query.date, now.value.date)
   const team = scheduleTeamQuery(selected.value)
-  if (invalidWeek || invalidDate || (paths.value.length && team !== route.query.team)) {
+  if (invalidWeek || invalidDate || (paths.value.length && (alias.value || team !== route.query.team))) {
     void replace({ ...invalidWeek && { week: undefined }, ...invalidDate && { date: undefined }, team })
   }
 })
@@ -111,8 +113,8 @@ onMounted(() => {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <TeamScheduleFilter
         :teams="teams"
-        :model-value="selected"
-        @update:model-value="replace({ team: scheduleTeamQuery($event) })"
+        :selected="selected"
+        @select="replace({ team: scheduleTeamQuery($event) })"
       />
       <UFieldGroup size="sm" aria-label="Ansicht" role="group">
         <UButton
@@ -130,7 +132,7 @@ onMounted(() => {
     <p v-if="status === 'error'" role="status" class="text-muted">
       Spielplan derzeit nicht verfügbar.
     </p>
-    <p v-else-if="!schedule" role="status" class="text-muted">
+    <p v-else-if="!schedule" role="status" class="min-h-[50svh] text-muted">
       Spielplan wird geladen …
     </p>
     <div v-else-if="calendar" class="grid items-start gap-6 lg:grid-cols-3">

@@ -1,4 +1,29 @@
+import type { LocationQuery } from 'vue-router'
 import type { WeekFixture } from '~~/shared/types/clubPulse'
+
+const teamAliases = ['team[]', 'teams', 'teams[]', 'mannschaft', 'mannschaften', 'mannschaft[]', 'mannschaften[]']
+
+export function scheduleTeamAlias(query: LocationQuery) {
+  return teamAliases.find(key => key in query)
+}
+
+export function scheduleQuery(query: LocationQuery, filters: Record<string, string | undefined>) {
+  const next = { ...query }
+  if ('team' in filters) {
+    for (const alias of teamAliases) {
+      delete next[alias]
+    }
+  }
+  for (const [key, value] of Object.entries(filters)) {
+    if (value === undefined) {
+      delete next[key]
+    }
+    else {
+      next[key] = value
+    }
+  }
+  return next
+}
 
 export function validScheduleDate(value: unknown, today: string) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) {

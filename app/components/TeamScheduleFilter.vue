@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type config from '~/app.config'
 
-const props = defineProps<{ teams: { title: string, path: string }[] }>()
-const selected = defineModel<string>({ required: true })
+const props = defineProps<{ selected: string, teams: { title: string, path: string }[] }>()
+const emit = defineEmits<{ select: [path: string] }>()
 const { app } = useAppConfig()
 const { category, size } = (app as typeof app & Pick<typeof config.app, 'blogFilters'>).blogFilters
 
@@ -28,7 +28,7 @@ const chips = computed(() => [
       :aria-pressed="selected === chip.path"
       :aria-label="chip.title"
       :label="chip.label"
-      @click="selected = chip.path"
+      @click="emit('select', chip.path)"
     />
   </div>
 </template>

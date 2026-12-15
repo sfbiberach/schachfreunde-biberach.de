@@ -2,7 +2,7 @@ import type { WeekFixture } from '../shared/types/clubPulse'
 import { describe, expect, it } from 'vitest'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
 import { ownScoreSide } from '../app/utils/league'
-import { scheduleDateInMonth, scheduleList, validScheduleDate } from '../app/utils/scheduleList'
+import { scheduleDateInMonth, scheduleList, scheduleQuery, scheduleTeamAlias, validScheduleDate } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
 const first = '/mannschaften/mannschaft-jugend-1'
@@ -12,6 +12,22 @@ const tomorrow = { ...fixture, date: '2027-01-01' }
 const later = { ...tomorrow, time: '14:00' }
 
 describe('public fixture list and date selection', () => {
+  it('removes only team selections on reset, including repeated values and aliases', () => {
+    const context = { view: 'calendar', date: '2026-12-13', tag: ['a', 'b'], extra: null }
+    const old = {
+      ...context,
+      'team': ['mannschaft-1', 'mannschaft-2'],
+      'teams': 'mannschaft-1',
+      'team[]': 'mannschaft-4',
+      'mannschaft': 'mannschaft-3',
+    }
+    expect(scheduleTeamAlias(old)).toBe('team[]')
+    expect(scheduleQuery(old, { team: undefined })).toEqual(context)
+    expect(scheduleQuery(old, { team: 'mannschaft-2' })).toEqual({ ...context, team: 'mannschaft-2' })
+    expect(scheduleQuery({ team: 'mannschaft-1' }, { team: undefined })).toEqual({})
+    expect(scheduleQuery(old, { view: undefined })).not.toHaveProperty('view')
+  })
+
   it('retains separate games on the same day and orders results newest first', () => {
     const previous = { ...fixture, date: '2026-12-06', result: '4:4' }
     const final = { ...fixture, result: '6,0 : 2,0' }
