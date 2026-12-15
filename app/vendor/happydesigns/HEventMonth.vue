@@ -290,7 +290,9 @@ td { vertical-align:top; border-top:1px solid var(--ui-border); height:6rem }
 td+td { border-left:1px solid var(--ui-border) }
 td[data-outside] { background:var(--ui-bg-muted) }
 td button { cursor:pointer; font-variant-numeric:tabular-nums; width:100%; height:100%; color:var(--ui-text-highlighted); flex-direction:column; align-items:flex-start; gap:.2rem; padding:.4rem .32rem .3rem; font-size:.86rem; display:flex }
-td:not([aria-selected=true]) button:hover:enabled { background:var(--ui-bg-elevated) }
+@media (hover:hover) {
+td:not([aria-selected=true]) button:hover:enabled:not(:focus-visible) { outline:2px solid color-mix(in oklab,var(--ui-text-muted) 40%,transparent); outline-offset:-4px; border-radius:.6rem }
+}
 td button:disabled { cursor:default; color:var(--ui-text-muted) }
 td[data-outside] button:enabled { color:var(--ui-text-toned) }
 td[aria-selected=true] button,td button:focus-visible { outline:2px solid var(--ui-text-muted); outline-offset:-4px; border-radius:.6rem }
