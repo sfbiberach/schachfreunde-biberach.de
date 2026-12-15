@@ -306,10 +306,6 @@ onMounted(() => {
   background: color-mix(in oklab, var(--ui-bg-elevated) 50%, transparent);
 }
 
-.schedule-month :deep(tbody tr:first-child td) {
-  border-top-color: var(--ui-border-accented);
-}
-
 .schedule-month :deep(.month-detail) {
   background: transparent;
   border: 0;
