@@ -3,7 +3,7 @@ import type { LeagueSchedule } from '~~/shared/types/clubPulse'
 import { useNow } from '@vueuse/core'
 import { berlinLeagueTime, currentLeagueSeason } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
-import { scheduleDateInMonth, scheduleList, scheduleQuery, scheduleTeamAlias, validScheduleDate } from '../utils/scheduleList'
+import { fixtureLimit, scheduleDateInMonth, scheduleList, scheduleQuery, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
 import HEventMonth from '../vendor/happydesigns/HEventMonth.vue'
 
 const props = defineProps<{
@@ -30,29 +30,44 @@ const views = [
 const pageSize = 6
 const limits = reactive({ upcoming: pageSize, pending: pageSize, results: pageSize })
 const sections = computed(() => [
-  { id: 'upcoming', title: 'Nächste Begegnungen', more: 'Weitere Termine', empty: 'Keine weiteren Termine bekannt.' },
-  { id: 'pending', title: 'Ergebnis ausstehend', more: 'Weitere Begegnungen', empty: '' },
+  { id: 'upcoming', title: 'Nächste Begegnungen', more: 'Weitere Begegnungen', empty: 'Keine weiteren Termine bekannt.' },
+  { id: 'pending', title: 'Ergebnis ausstehend', more: 'Weitere ausstehende Begegnungen', empty: '' },
   { id: 'results', title: 'Letzte Ergebnisse', more: 'Weitere Ergebnisse', empty: 'Noch keine Ergebnisse gemeldet.' },
 ] as const)
+
+const visibleCounts = computed(() => ({
+  ...limits,
+  upcoming: fixtureLimit(groups.value.upcoming, limits.upcoming),
+}))
+
+function jumpToResults() {
+  const heading = document.getElementById('title-results')
+  heading?.focus({ preventScroll: true })
+  heading?.scrollIntoView({ block: 'start' })
+}
 
 // Incoming Club Pulse links refer to a whole week, including empty weeks.
 // An explicit day selection replaces that range. Filtering never changes it.
 const requested = computed(() => weeks.value.find(week => week.from === route.query.week))
 const weekView = computed(() => props.schedule ? !!requested.value : !!route.query.week)
 const linkedDay = computed(() => validScheduleDate(route.query.date, now.value.date))
-const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && (weekView.value || !!linkedDay.value)))
+const linkedMonth = computed(() => validScheduleMonth(route.query.month, now.value.date))
+const hasTarget = computed(() => weekView.value || !!linkedDay.value || !!linkedMonth.value)
+const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && hasTarget.value))
 const localDay = ref<string>()
-// Pick an initial fixture once, after the snapshot arrives. A team change
-// filters the selected day, even when no games remain on it.
-watch([calendar, () => props.schedule, linkedDay], () => {
-  if (calendar.value && props.schedule && !weekView.value) {
-    localDay.value = linkedDay.value ?? validScheduleDate(localDay.value, now.value.date) ?? scheduleDateInMonth(games.value, now.value.date)
+// Suggest a fixture once on first opening. A browsed month has no selected day.
+watch([calendar, () => props.schedule, hasTarget], () => {
+  if (calendar.value && props.schedule && !hasTarget.value) {
+    localDay.value = validScheduleDate(localDay.value, now.value.date) ?? scheduleDateInMonth(games.value, now.value.date)
   }
 }, { immediate: true })
-const date = computed(() => requested.value?.from ?? localDay.value ?? now.value.date)
-const coverage = computed(() => weeks.value.find(week => week.from <= date.value && date.value <= week.to))
+const date = computed(() => requested.value?.from ?? linkedDay.value ?? (linkedMonth.value ? undefined : localDay.value))
+const month = computed(() => date.value?.slice(0, 7) ?? linkedMonth.value ?? now.value.date.slice(0, 7))
+const coverage = computed(() => {
+  const day = date.value
+  return day ? weeks.value.find(week => week.from <= day && day <= week.to) : undefined
+})
 const agenda = computed(() => requested.value?.fixtures ?? games.value.filter(game => game.date === date.value))
-const month = computed(() => date.value.slice(0, 7))
 const calendarLabels = {
   previous: 'Vorheriger Monat',
   next: 'Nächster Monat',
@@ -77,10 +92,7 @@ const events = computed(() => games.value.map((game) => {
 }))
 
 function selectDay(day: string) {
-  localDay.value = day
-  if (weekView.value || (linkedDay.value && linkedDay.value !== day)) {
-    return replace({ view: 'calendar', week: undefined, date: undefined })
-  }
+  return replace({ view: 'calendar', week: undefined, month: undefined, date: day })
 }
 
 async function copyDayLink() {
@@ -98,8 +110,7 @@ async function copyDayLink() {
 }
 
 function selectMonth(target: string) {
-  const matches = events.value.filter(event => event.date.startsWith(`${target}-`))
-  return selectDay((target > month.value ? matches[0] : matches.at(-1))?.date ?? `${target}-01`)
+  return replace({ view: 'calendar', week: undefined, month: target, date: undefined })
 }
 
 function replace(filters: Record<string, string | undefined>) {
@@ -110,7 +121,7 @@ function changeView(view: 'list' | 'calendar') {
   if (calendar.value === (view === 'calendar')) {
     return
   }
-  return replace({ view: view === 'calendar' || weekView.value ? view : undefined, date: undefined })
+  return replace({ view: view === 'calendar' || hasTarget.value ? view : undefined })
 }
 
 watchEffect(() => {
@@ -118,16 +129,22 @@ watchEffect(() => {
     return
   }
   const invalidWeek = route.query.week !== undefined && !requested.value
-  const invalidDate = route.query.date !== undefined && !linkedDay.value
+  const invalidDate = route.query.date !== undefined && (!linkedDay.value || !!requested.value)
+  const invalidMonth = route.query.month !== undefined && (!linkedMonth.value || !!linkedDay.value || !!requested.value)
   const team = scheduleTeamQuery(selected.value)
-  if (invalidWeek || invalidDate || (paths.value.length && (alias.value || team !== route.query.team))) {
-    void replace({ ...invalidWeek && { week: undefined }, ...invalidDate && { date: undefined }, team })
+  if (invalidWeek || invalidDate || invalidMonth || (paths.value.length && (alias.value || team !== route.query.team))) {
+    void replace({
+      ...invalidWeek && { week: undefined },
+      ...invalidDate && { date: undefined },
+      ...invalidMonth && { month: undefined },
+      team,
+    })
   }
 })
 
 async function showMore(id: keyof typeof limits) {
-  const index = limits[id]
-  limits[id] += pageSize
+  const index = visibleCounts.value[id]
+  limits[id] = index + pageSize
   await nextTick()
   document.getElementById(id)?.querySelectorAll('a')[index]?.focus({ preventScroll: true })
 }
@@ -160,13 +177,22 @@ onMounted(() => {
 
 <template>
   <section aria-label="Spielplan" class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-3">
       <TeamScheduleFilter
         :teams="teams"
         :selected="selected"
         @select="replace({ team: scheduleTeamQuery($event) })"
       />
-      <UFieldGroup size="sm" aria-label="Ansicht" role="group">
+      <UButton
+        v-if="!calendar"
+        :disabled="!games.length || status === 'error'"
+        label="Letzte Ergebnisse"
+        variant="link"
+        size="xs"
+        aria-controls="results"
+        @click="jumpToResults"
+      />
+      <UFieldGroup class="ms-auto" size="sm" aria-label="Ansicht" role="group">
         <UButton
           v-for="view in views"
           :key="view.value"
@@ -187,7 +213,7 @@ onMounted(() => {
     </p>
     <HEventMonth
       v-else-if="calendar"
-      class="schedule-month overflow-hidden rounded-lg bg-elevated/50 ring ring-default"
+      class="schedule-month"
       locale="de-DE"
       :labels="calendarLabels"
       :items="events"
@@ -214,11 +240,11 @@ onMounted(() => {
         />
         <span v-if="hidden">+{{ hidden }}</span>
       </template>
-      <template #detail>
+      <template #detail="{ date: selectedDate }">
         <section class="min-w-0 space-y-4" aria-labelledby="agenda-day">
           <div class="flex items-center justify-between gap-2">
             <h2 id="agenda-day" class="type-functional text-lg font-semibold text-highlighted">
-              {{ requested ? formatMatchWeek(requested) : formatLeagueDate(date) }}
+              {{ requested ? formatMatchWeek(requested) : formatLeagueDate(selectedDate) }}
             </h2>
             <UTooltip v-if="!requested" text="Link zu diesem Tag kopieren">
               <UButton
@@ -245,15 +271,19 @@ onMounted(() => {
           class="space-y-3"
           :aria-labelledby="`title-${section.id}`"
         >
-          <h2 :id="`title-${section.id}`" class="type-functional text-lg font-semibold text-highlighted">
+          <h2
+            :id="`title-${section.id}`"
+            :tabindex="section.id === 'results' ? -1 : undefined"
+            class="type-functional scroll-mt-24 text-lg font-semibold text-highlighted focus-visible:outline-primary"
+          >
             {{ section.title }}
           </h2>
-          <TeamScheduleCards v-if="groups[section.id].length" :games="groups[section.id].slice(0, limits[section.id])" />
+          <TeamScheduleCards v-if="groups[section.id].length" :games="groups[section.id].slice(0, visibleCounts[section.id])" />
           <p v-else class="text-sm text-muted">
             {{ section.empty }}
           </p>
           <UButton
-            v-if="groups[section.id].length > limits[section.id]"
+            v-if="groups[section.id].length > visibleCounts[section.id]"
             variant="outline"
             color="neutral"
             :label="section.more"
@@ -266,21 +296,19 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Keep the shared month component untouched. The directory and blog use
-   the same subtle Nuxt UI surface as the calendar shell. */
-.schedule-month {
-  gap: 0;
+.schedule-month :deep(.month-panel) {
+  background: color-mix(in srgb, var(--ui-bg-elevated) 50%, transparent);
+  border-radius: calc(var(--ui-radius) * 2);
 }
 
-.schedule-month :deep(.month-panel),
 .schedule-month :deep(.month-detail) {
   background: transparent;
   border: 0;
-  border-radius: 0;
+  padding: 0;
 }
 
-.schedule-month :deep(.month-panel) {
-  box-shadow: 0 0 0 1px var(--ui-border);
+.schedule-month :deep(.month-detail > p) {
+  color: var(--ui-text-muted);
 }
 
 .schedule-month :deep(td[data-outside]:empty),

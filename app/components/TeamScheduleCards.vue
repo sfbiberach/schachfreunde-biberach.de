@@ -16,7 +16,7 @@ const cards = computed(() => props.games.map(game => ({
       v-for="{ game, own, points } in cards"
       :key="[game.path, game.date, game.time, game.home, game.away].join('|')"
       as="li"
-      :variant="stacked ? 'outline' : 'subtle'"
+      variant="subtle"
       class="min-w-0 ring-inset"
       :ui="{ body: 'h-full p-0 sm:p-0' }"
     >

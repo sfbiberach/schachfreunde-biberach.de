@@ -64,3 +64,16 @@ export function scheduleDateInMonth(games: WeekFixture[], today: string) {
   const dates = games.filter(game => game.date.slice(0, 7) === today.slice(0, 7))
   return dates.find(game => game.date >= today)?.date ?? dates.at(-1)?.date ?? today
 }
+
+export function validScheduleMonth(value: unknown, today: string) {
+  return typeof value === 'string' && validScheduleDate(`${value}-01`, today) ? value : undefined
+}
+
+// Keep matches from the same day together, even at a page boundary.
+export function fixtureLimit(games: WeekFixture[], count: number) {
+  let end = Math.min(count, games.length)
+  while (end > 0 && end < games.length && games[end]!.date === games[end - 1]!.date) {
+    end++
+  }
+  return end
+}

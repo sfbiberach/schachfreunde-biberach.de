@@ -2,7 +2,7 @@ import type { WeekFixture } from '../shared/types/clubPulse'
 import { describe, expect, it } from 'vitest'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
 import { ownScoreSide } from '../app/utils/league'
-import { scheduleDateInMonth, scheduleList, scheduleQuery, scheduleTeamAlias, validScheduleDate } from '../app/utils/scheduleList'
+import { fixtureLimit, scheduleDateInMonth, scheduleList, scheduleQuery, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
 const first = '/mannschaften/mannschaft-jugend-1'
@@ -53,6 +53,28 @@ describe('public fixture list and date selection', () => {
       const games = filterScheduleWeek(week, paths).fixtures!
       expect(games).toHaveLength(1)
       expect(ownScoreSide(games[0]!, games[0]!.own)).toBe(paths.includes(first) ? 'away' : 'home')
+    }
+  })
+
+  it('finishes the day at each upcoming page boundary without changing the schedule', () => {
+    const games = [fixture, ...Array.from({ length: 6 }, (_, i) => ({ ...tomorrow, time: `1${i}:00` })), { ...later, date: '2027-01-02' }]
+    expect(fixtureLimit(games, 6)).toBe(7)
+    expect(fixtureLimit(games, 7)).toBe(7)
+    expect(fixtureLimit(games, 13)).toBe(8)
+    expect(fixtureLimit([], 6)).toBe(0)
+  })
+
+  it('shares only an explicit month or day and preserves the other filters', () => {
+    const query = { week: '2026-12-07', view: 'calendar', team: 'mannschaft-2', extra: 'test' }
+    const month = scheduleQuery(query, { week: undefined, date: undefined, month: '2027-01' })
+    expect(month).toEqual({ view: 'calendar', team: 'mannschaft-2', extra: 'test', month: '2027-01' })
+    expect(scheduleQuery(month, { month: undefined, date: '2027-01-10' }))
+      .toEqual({ view: 'calendar', team: 'mannschaft-2', extra: 'test', date: '2027-01-10' })
+    for (const value of ['2026-07', '2026-12', '2027-01', '2027-06']) {
+      expect(validScheduleMonth(value, fixture.date)).toBe(value)
+    }
+    for (const value of ['2026-06', '2027-07', '2026-13', '2026-1', '2026-12-30', ['2027-01']]) {
+      expect(validScheduleMonth(value, fixture.date)).toBeUndefined()
     }
   })
 
