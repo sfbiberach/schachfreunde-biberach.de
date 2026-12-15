@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { ClubPulseWeek } from '~~/shared/types/clubPulse'
-import type { HomeCalendarEvent } from '~~/shared/types/homeCalendar'
+import type { HomeCalendarEvent, HomeCalendarPreview } from '~~/shared/types/homeCalendar'
 import { useMediaQuery } from '@vueuse/core'
 import { UCollapsible, UPopover } from '#components'
+import { calendarStamp, displayedCalendarAge } from '../../shared/constants/homeCalendar'
 import { formatMatchWeek, nextClubTraining } from '../utils/clubWeek'
 
 const props = defineProps<{
@@ -10,7 +11,9 @@ const props = defineProps<{
   pending: boolean
   now: number
   status?: string
-  events?: Pick<HomeCalendarEvent, 'title' | 'start' | 'allDay'>[]
+  calendar?: Pick<HomeCalendarPreview, 'fetchedAt' | 'stale'> & {
+    events: Pick<HomeCalendarEvent, 'title' | 'start' | 'allDay'>[]
+  }
 }>()
 const games = computed(() => props.week?.fixtures ?? [])
 const summary = computed(() => {
@@ -19,7 +22,8 @@ const summary = computed(() => {
   const results = finished === 1 ? '1 Ergebnis' : `${finished} Ergebnisse`
   return `${total} ${total === 1 ? 'Spiel' : 'Spiele'}${finished ? ` · ${results}` : ''}`
 })
-const training = computed(() => nextClubTraining(props.events ?? [], props.now))
+const age = computed(() => props.calendar && displayedCalendarAge(props.calendar, props.now))
+const training = computed(() => age.value === 'fresh' && props.calendar ? nextClubTraining(props.calendar.events, props.now) : undefined)
 const desktop = useMediaQuery('(min-width: 64rem)', { ssrWidth: 0 })
 const cardUi = { container: 'block sm:p-4 lg:block' }
 const day = new Intl.DateTimeFormat('de-DE', {
@@ -60,8 +64,11 @@ const popover = {
           <p class="mt-3 font-semibold text-highlighted">
             Training und Termine
           </p>
-          <p class="mt-1 text-sm text-muted">
-            {{ status === 'error' ? 'Kalender derzeit nicht verfügbar.' : status === 'success' ? 'Kein Training im Kalender eingetragen.' : 'Kalender wird geladen …' }}
+          <p v-if="age === 'stale' && calendar" class="mt-1 text-sm text-muted">
+            Training nicht bestätigt. Stand <time :datetime="calendar.fetchedAt">{{ calendarStamp(calendar.fetchedAt) }}</time>
+          </p>
+          <p v-else class="mt-1 text-sm text-muted">
+            {{ status === 'error' || age === 'expired' ? 'Kalender derzeit nicht verfügbar.' : status === 'success' ? 'Kein Training im Kalender eingetragen.' : 'Kalender wird geladen …' }}
           </p>
         </template>
       </UPageCard>

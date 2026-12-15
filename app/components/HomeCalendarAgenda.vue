@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
 import { useResizeObserver } from '@vueuse/core'
-import { HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
+import { calendarStamp, HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
 
-const props = defineProps<{ events: HomeCalendarEvent[], today: string }>()
+const props = defineProps<{ events: HomeCalendarEvent[], today: string, fetchedAt: string, stale: boolean }>()
 
 const timeZone = 'Europe/Berlin'
 const dayKey = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone })
@@ -278,6 +278,9 @@ const months = computed(() => {
     </UModal>
     <Teleport :to="expandedTarget || 'body'" :disabled="!(expanded && expandedTarget)">
       <div class="flex h-full min-h-0 flex-col">
+        <p v-if="stale" role="status" class="px-3 py-2 text-sm text-muted sm:px-4">
+          Kalender nicht aktuell. Stand <time :datetime="fetchedAt">{{ calendarStamp(fetchedAt) }}</time>
+        </p>
         <UScrollArea
           ref="scrollArea"
           as="section"
@@ -288,7 +291,7 @@ const months = computed(() => {
         >
           <div ref="content">
             <p v-if="!months.size" class="px-3 py-6 text-sm text-muted">
-              Keine anstehenden Termine.
+              {{ stale ? 'Keine aktuellen Termine bestätigt.' : 'Keine anstehenden Termine.' }}
             </p>
             <div v-for="[key, days] in months" :key="key">
               <h3 class="sticky top-0 z-10 border-b border-default bg-default px-3 py-2.5 font-sans! text-sm font-semibold text-highlighted sm:px-4">
@@ -336,7 +339,8 @@ const months = computed(() => {
             </div>
           </div>
         </UScrollArea>
-        <div class="flex shrink-0 items-center justify-between gap-2 border-t border-default px-3 py-1 sm:px-4">
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-default px-3 py-1 sm:px-4">
+          <span v-if="!stale" class="me-auto text-xs text-muted">Stand <time :datetime="fetchedAt">{{ calendarStamp(fetchedAt) }}</time></span>
           <ULink
             :to="HOME_CALENDAR_EMBED"
             class="inline-flex min-h-6 items-center rounded-sm text-xs text-muted underline-offset-4 hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

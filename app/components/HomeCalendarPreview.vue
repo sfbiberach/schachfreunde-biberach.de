@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HomeCalendarPreview } from '../../shared/types/homeCalendar'
 import { useIntersectionObserver } from '@vueuse/core'
-import { HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
+import { displayedCalendarAge, HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
 
-defineProps<{ today: string }>()
+const props = defineProps<{ today: string, now: number }>()
 const emit = defineEmits<{ deferred: [] }>()
 
 // With scripting enabled the HTML parser keeps noscript contents as raw text.
@@ -12,6 +12,7 @@ const fallbackLink = `<a href="${HOME_CALENDAR_EMBED.replaceAll('&', '&amp;')}" 
 const calendar = useTemplateRef('calendar')
 const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
 const agenda = shallowRef<HomeCalendarPreview>()
+const age = computed(() => agenda.value && displayedCalendarAge(agenda.value, props.now))
 const showSkeleton = useDelayedPending(() => status.value === 'pending' && !agenda.value)
 const controller = new AbortController()
 
@@ -65,8 +66,14 @@ onUnmounted(() => controller.abort())
     class="h-[min(60svh,32rem)] overflow-hidden rounded-xl border border-default bg-default sm:h-[min(65svh,36rem)]"
     :aria-busy="status === 'idle' || status === 'pending'"
   >
-    <HomeCalendarAgenda v-if="agenda" :events="agenda.events" :today="today" />
-    <div v-else-if="status === 'error'" class="space-y-2 p-4">
+    <HomeCalendarAgenda
+      v-if="agenda && age !== 'expired'"
+      :events="agenda.events"
+      :today="today"
+      :fetched-at="agenda.fetchedAt"
+      :stale="age === 'stale'"
+    />
+    <div v-else-if="status === 'error' || age === 'expired'" class="space-y-2 p-4">
       <p role="status" class="text-sm text-muted">
         Die Termine sind gerade nicht verfügbar.
       </p>

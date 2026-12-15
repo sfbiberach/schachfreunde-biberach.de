@@ -152,7 +152,7 @@ const summaryProps = computed(() => ({
   pending: pulseRefreshing.value,
   now: landingNow.value,
   status: calendar.value?.agenda || training.status.value === 'idle' ? calendar.value?.status : training.status.value,
-  events: calendar.value?.agenda?.events ?? training.data.value?.events,
+  calendar: calendar.value?.agenda ?? training.data.value ?? undefined,
 }))
 
 onMounted(() => {
@@ -425,7 +425,7 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <HomeCalendarPreview ref="calendar" :today="today" @deferred="weeklyFixturesEnabled && training.execute()" />
+      <HomeCalendarPreview ref="calendar" :today="today" :now="landingNow" @deferred="weeklyFixturesEnabled && training.execute()" />
     </UPageSection>
 
     <USeparator />
