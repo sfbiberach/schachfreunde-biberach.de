@@ -17,7 +17,7 @@ const now = computed(() => berlinLeagueTime(clock.value.getTime()))
 const season = computed(() => Number(currentLeagueSeason(clock.value.getTime()).slice(0, 4)))
 const paths = computed(() => props.teams.map(team => team.path))
 const selected = computed(() => scheduleSelection(paths.value, route.query.team))
-const weeks = computed(() => props.schedule?.weeks.map(week => filterScheduleWeek(week, selected.value)) ?? [])
+const weeks = computed(() => props.schedule?.weeks.map(week => filterScheduleWeek(week, selected.value || paths.value)) ?? [])
 const games = computed(() => weeks.value.flatMap(week => week.fixtures ?? []))
 const groups = computed(() => scheduleList(games.value, now.value))
 const views = [
@@ -47,7 +47,7 @@ const events = computed(() => games.value.map(game => ({
   label: props.teams.find(team => team.path === game.path)?.title.replace(/^(\d+)\. Jugendmannschaft$/u, 'Jugend $1') ?? game.own,
 })))
 
-function replace(filters: Record<string, string | string[] | undefined>) {
+function replace(filters: Record<string, string | undefined>) {
   return router.replace({ query: { ...route.query, ...filters }, hash: route.hash })
 }
 
@@ -68,8 +68,8 @@ watchEffect(() => {
   }
   const invalidWeek = route.query.week !== undefined && !requested.value
   const invalidDate = route.query.date !== undefined && !validScheduleDate(route.query.date, now.value.date)
-  const team = scheduleTeamQuery(paths.value, selected.value)
-  if (invalidWeek || invalidDate || (paths.value.length && JSON.stringify(team) !== JSON.stringify(route.query.team))) {
+  const team = scheduleTeamQuery(selected.value)
+  if (invalidWeek || invalidDate || (paths.value.length && team !== route.query.team)) {
     void replace({ ...invalidWeek && { week: undefined }, ...invalidDate && { date: undefined }, team })
   }
 })
@@ -112,7 +112,7 @@ onMounted(() => {
       <TeamScheduleFilter
         :teams="teams"
         :model-value="selected"
-        @update:model-value="replace({ team: scheduleTeamQuery(paths, $event) })"
+        @update:model-value="replace({ team: scheduleTeamQuery($event) })"
       />
       <UFieldGroup size="sm" aria-label="Ansicht" role="group">
         <UButton
@@ -132,9 +132,6 @@ onMounted(() => {
     </p>
     <p v-else-if="!schedule" role="status" class="text-muted">
       Spielplan wird geladen …
-    </p>
-    <p v-else-if="!selected.length" role="status" class="text-muted">
-      Keine Mannschaft ausgewählt.
     </p>
     <div v-else-if="calendar" class="grid items-start gap-6 lg:grid-cols-3">
       <EventMonth

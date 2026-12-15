@@ -154,18 +154,18 @@ describe('club week and training', () => {
     expect(scheduleSlots({ from: week.from, to: today }, teams).some(slot => slot.bye)).toBe(false)
   })
 
-  it('keeps the selected teams in directory order, including older single links and an explicit empty filter', () => {
+  it('keeps single team links and normalizes legacy combinations to the first valid team', () => {
     const paths = ['1', '2', '3', '4', 'jugend-1', 'jugend-2'].map(id => `/mannschaften/mannschaft-${id}`)
-    expect(scheduleSelection(paths, undefined)).toEqual(paths)
-    expect(scheduleSelection(paths, 'mannschaft-1')).toEqual(paths.slice(0, 1))
-    expect(scheduleSelection(paths, 'unknown')).toEqual(paths)
-    const pair = [paths[0]!, paths[5]!]
-    expect(scheduleSelection(paths, ['mannschaft-jugend-2', 'unknown', 'mannschaft-1', 'mannschaft-1'])).toEqual(pair)
-    expect(scheduleTeamQuery(paths, [...pair].reverse())).toEqual(['mannschaft-1', 'mannschaft-jugend-2'])
-    expect(scheduleTeamQuery(paths, paths)).toBeUndefined()
-    expect(scheduleTeamQuery(paths, [])).toBe('none')
-    for (const chosen of [paths, pair, paths.slice(0, 4), paths.slice(4), paths.slice(3, 4), []]) {
-      expect(scheduleSelection(paths, scheduleTeamQuery(paths, chosen))).toEqual(chosen)
+    for (const path of paths) {
+      expect(scheduleSelection(paths, scheduleTeamQuery(path))).toBe(path)
+    }
+    const selected = scheduleSelection(paths, [null, 'unknown', 'mannschaft-jugend-2', 'mannschaft-1', 'mannschaft-1'])
+    expect(selected).toBe(paths[5])
+    expect(scheduleTeamQuery(selected)).toBe('mannschaft-jugend-2')
+    expect(scheduleSelection(paths, ['mannschaft-1', 'mannschaft-jugend-2'])).toBe(paths[0])
+    for (const query of [undefined, null, 'none', 'unknown', ['unknown', 'none']]) {
+      expect(scheduleSelection(paths, query)).toBe('')
+      expect(scheduleTeamQuery(scheduleSelection(paths, query))).toBeUndefined()
     }
   })
 

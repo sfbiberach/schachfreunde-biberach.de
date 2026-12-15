@@ -21,19 +21,19 @@ export function formatMatchWeek(week: { from: string, to: string }) {
   return range.formatRange(new Date(week.from), new Date(week.to))
 }
 
-// The directory order keeps URLs stable regardless of the order of clicks.
+// Legacy multi-team links select the first recognized team in URL order.
 export function scheduleSelection(paths: string[], query: string | null | (string | null)[] | undefined) {
-  const values = Array.isArray(query) ? query : [query]
-  const selected = paths.filter(path => values.includes(path.split('/').at(-1)!))
-  return selected.length || values.includes('none') ? selected : paths
+  for (const slug of Array.isArray(query) ? query : [query]) {
+    const match = paths.find(path => scheduleTeamQuery(path) === slug)
+    if (match) {
+      return match
+    }
+  }
+  return ''
 }
 
-export function scheduleTeamQuery(paths: string[], selected: string[]) {
-  const slugs = paths.filter(path => selected.includes(path)).map(path => path.split('/').at(-1)!)
-  if (slugs.length === paths.length) {
-    return undefined
-  }
-  return slugs.length > 1 ? slugs : slugs[0] ?? 'none'
+export function scheduleTeamQuery(path: string) {
+  return path.split('/').at(-1) || undefined
 }
 
 export function filterScheduleWeek(week: ScheduleWeek, selection?: string | string[]): ScheduleWeek {
