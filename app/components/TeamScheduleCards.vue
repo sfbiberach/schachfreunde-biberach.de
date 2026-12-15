@@ -2,7 +2,7 @@
 import type { WeekFixture } from '~~/shared/types/clubPulse'
 import { formatFixtureTeam } from '../utils/clubWeek'
 
-const props = defineProps<{ games: WeekFixture[], stacked?: boolean }>()
+const props = defineProps<{ games: WeekFixture[], stacked?: boolean, singleDay?: boolean }>()
 const cards = computed(() => props.games.map(game => ({
   game,
   points: splitLeagueScore(game.result),
@@ -16,7 +16,7 @@ const cards = computed(() => props.games.map(game => ({
       v-for="{ game, own, points } in cards"
       :key="[game.path, game.date, game.time, game.home, game.away].join('|')"
       as="li"
-      variant="subtle"
+      :variant="stacked ? 'outline' : 'subtle'"
       class="min-w-0 ring-inset"
       :ui="{ body: 'h-full p-0 sm:p-0' }"
     >
@@ -34,7 +34,9 @@ const cards = computed(() => props.games.map(game => ({
         </span>
         <span v-if="game.result && !points" class="text-muted">{{ game.result }}</span>
         <span class="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-3 text-xs text-muted">
-          <time :datetime="game.date">{{ formatLeagueDate(game.date) }}{{ game.time ? ` · ${game.time} Uhr` : '' }}</time>
+          <time v-if="!singleDay || game.time" :datetime="game.date">
+            <template v-if="!singleDay">{{ formatLeagueDate(game.date) }}{{ game.time ? ' · ' : '' }}</template>{{ game.time ? `${game.time} Uhr` : '' }}
+          </time>
           <span class="inline-flex items-center gap-1">Zur Mannschaft <UIcon name="i-lucide-arrow-right" aria-hidden="true" /></span>
         </span>
       </ULink>

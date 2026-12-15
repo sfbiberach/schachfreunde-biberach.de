@@ -13,6 +13,7 @@ const props = defineProps<{
 }>()
 const route = useRoute()
 const router = useRouter()
+const toast = useToast()
 const clock = useNow({ interval: 60_000 })
 const now = computed(() => berlinLeagueTime(clock.value.getTime()))
 const season = computed(() => Number(currentLeagueSeason(clock.value.getTime()).slice(0, 4)))
@@ -38,10 +39,17 @@ const sections = computed(() => [
 // An explicit day selection replaces that range. Filtering never changes it.
 const requested = computed(() => weeks.value.find(week => week.from === route.query.week))
 const weekView = computed(() => props.schedule ? !!requested.value : !!route.query.week)
-const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && weekView.value))
-const date = computed(() => requested.value?.from
-  ?? validScheduleDate(route.query.date, now.value.date)
-  ?? now.value.date)
+const linkedDay = computed(() => validScheduleDate(route.query.date, now.value.date))
+const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && (weekView.value || !!linkedDay.value)))
+const localDay = ref<string>()
+// Pick an initial fixture once, after the snapshot arrives. A team change
+// filters the selected day, even when no games remain on it.
+watch([calendar, () => props.schedule, linkedDay], () => {
+  if (calendar.value && props.schedule && !weekView.value) {
+    localDay.value = linkedDay.value ?? validScheduleDate(localDay.value, now.value.date) ?? scheduleDateInMonth(games.value, now.value.date)
+  }
+}, { immediate: true })
+const date = computed(() => requested.value?.from ?? localDay.value ?? now.value.date)
 const coverage = computed(() => weeks.value.find(week => week.from <= date.value && date.value <= week.to))
 const agenda = computed(() => requested.value?.fixtures ?? games.value.filter(game => game.date === date.value))
 const month = computed(() => date.value.slice(0, 7))
@@ -69,7 +77,24 @@ const events = computed(() => games.value.map((game) => {
 }))
 
 function selectDay(day: string) {
-  return replace({ view: 'calendar', week: undefined, date: day })
+  localDay.value = day
+  if (weekView.value || (linkedDay.value && linkedDay.value !== day)) {
+    return replace({ view: 'calendar', week: undefined, date: undefined })
+  }
+}
+
+async function copyDayLink() {
+  const { href } = router.resolve({
+    path: route.path,
+    query: { view: 'calendar', team: scheduleTeamQuery(selected.value), date: date.value },
+  })
+  try {
+    await navigator.clipboard.writeText(new URL(href, window.location.origin).href)
+    toast.add({ title: 'Link zum Spieltag kopiert', color: 'success' })
+  }
+  catch {
+    toast.add({ title: 'Kopieren nicht möglich', color: 'error' })
+  }
 }
 
 function selectMonth(target: string) {
@@ -85,11 +110,7 @@ function changeView(view: 'list' | 'calendar') {
   if (calendar.value === (view === 'calendar')) {
     return
   }
-  const chosen = validScheduleDate(route.query.date, now.value.date)
-  if (view === 'calendar') {
-    return replace({ view, date: weekView.value ? undefined : chosen ?? scheduleDateInMonth(games.value, now.value.date) })
-  }
-  return replace({ view: weekView.value ? 'list' : undefined })
+  return replace({ view: view === 'calendar' || weekView.value ? view : undefined, date: undefined })
 }
 
 watchEffect(() => {
@@ -97,7 +118,7 @@ watchEffect(() => {
     return
   }
   const invalidWeek = route.query.week !== undefined && !requested.value
-  const invalidDate = route.query.date !== undefined && !validScheduleDate(route.query.date, now.value.date)
+  const invalidDate = route.query.date !== undefined && !linkedDay.value
   const team = scheduleTeamQuery(selected.value)
   if (invalidWeek || invalidDate || (paths.value.length && (alias.value || team !== route.query.team))) {
     void replace({ ...invalidWeek && { week: undefined }, ...invalidDate && { date: undefined }, team })
@@ -113,7 +134,7 @@ async function showMore(id: keyof typeof limits) {
 
 onBeforeRouteLeave((to) => {
   if (to.path.startsWith('/mannschaften/')) {
-    const schedulePosition = { path: route.fullPath, top: window.scrollY, limits: { ...limits } }
+    const schedulePosition = { path: route.fullPath, top: window.scrollY, day: localDay.value, limits: { ...limits } }
     window.history.replaceState({ ...window.history.state, schedulePosition }, '')
   }
 })
@@ -123,6 +144,7 @@ onMounted(() => {
   if (position?.path !== route.fullPath) {
     return
   }
+  localDay.value = linkedDay.value ?? validScheduleDate(position.day, now.value.date)
   Object.assign(limits, position.limits)
   watchEffect(() => {
     if (props.schedule) {
@@ -165,6 +187,7 @@ onMounted(() => {
     </p>
     <HEventMonth
       v-else-if="calendar"
+      class="schedule-month overflow-hidden rounded-lg bg-elevated/50 ring ring-default"
       locale="de-DE"
       :labels="calendarLabels"
       :items="events"
@@ -179,7 +202,7 @@ onMounted(() => {
       <template #item="{ item }">
         <span
           class="block truncate px-1.5"
-          :class="item.confirmed ? 'text-muted' : 'bg-primary/10 text-highlighted'"
+          :class="item.confirmed ? 'bg-elevated text-toned' : 'bg-primary/10 text-primary-700 dark:text-primary-300'"
         >{{ item.label }}</span>
       </template>
       <template #compact="{ visible, hidden }">
@@ -193,10 +216,18 @@ onMounted(() => {
       </template>
       <template #detail>
         <section class="min-w-0 space-y-4" aria-labelledby="agenda-day">
-          <h2 id="agenda-day" class="type-functional text-lg font-semibold text-highlighted">
-            {{ requested ? formatMatchWeek(requested) : formatLeagueDate(date) }}
-          </h2>
-          <TeamScheduleCards v-if="agenda.length" :games="agenda" stacked />
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="agenda-day" class="type-functional text-lg font-semibold text-highlighted">
+              {{ requested ? formatMatchWeek(requested) : formatLeagueDate(date) }}
+            </h2>
+            <UTooltip v-if="!requested" text="Link zu diesem Tag kopieren">
+              <UButton
+                aria-label="Link zu diesem Tag kopieren" icon="i-lucide-link"
+                color="neutral" variant="ghost" size="sm" square @click="copyDayLink"
+              />
+            </UTooltip>
+          </div>
+          <TeamScheduleCards v-if="agenda.length" :games="agenda" stacked :single-day="!requested" />
           <p v-else class="text-sm text-muted">
             {{ coverage?.partial === false ? 'Spielfrei' : 'Für diesen Zeitraum liegen keine gesicherten Begegnungen vor.' }}
           </p>
@@ -233,3 +264,35 @@ onMounted(() => {
     </template>
   </section>
 </template>
+
+<style scoped>
+/* Keep the shared month component untouched. The directory and blog use
+   the same subtle Nuxt UI surface as the calendar shell. */
+.schedule-month {
+  gap: 0;
+}
+
+.schedule-month :deep(.month-panel),
+.schedule-month :deep(.month-detail) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.schedule-month :deep(.month-panel) {
+  box-shadow: 0 0 0 1px var(--ui-border);
+}
+
+.schedule-month :deep(td[data-outside]:empty),
+.schedule-month :deep(.month-item) {
+  background: transparent;
+}
+
+.schedule-month :deep(td:not([data-outside],[aria-selected=true]) button:not([aria-current]):not(:has(.month-item))) {
+  color: var(--ui-text-muted);
+}
+
+.schedule-month :deep(td:has(.month-item) .day-number) {
+  font-weight: 650;
+}
+</style>
