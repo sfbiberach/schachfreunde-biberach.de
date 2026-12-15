@@ -4,6 +4,7 @@ import { useNow } from '@vueuse/core'
 import { berlinLeagueTime, currentLeagueSeason } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
 import { scheduleDateInMonth, scheduleList, scheduleQuery, scheduleTeamAlias, validScheduleDate } from '../utils/scheduleList'
+import HEventMonth from '../vendor/happydesigns/HEventMonth.vue'
 
 const props = defineProps<{
   schedule?: LeagueSchedule
@@ -43,11 +44,38 @@ const date = computed(() => requested.value?.from
   ?? now.value.date)
 const coverage = computed(() => weeks.value.find(week => week.from <= date.value && date.value <= week.to))
 const agenda = computed(() => requested.value?.fixtures ?? games.value.filter(game => game.date === date.value))
-const events = computed(() => games.value.map(game => ({
-  id: [game.path, game.date, game.time, game.home, game.away].join('|'),
-  date: game.date,
-  label: props.teams.find(team => team.path === game.path)?.title.replace(/^(\d+)\. Jugendmannschaft$/u, 'Jugend $1') ?? game.own,
-})))
+const month = computed(() => date.value.slice(0, 7))
+const calendarLabels = {
+  previous: 'Vorheriger Monat',
+  next: 'Nächster Monat',
+  today: 'Heute',
+  loading: 'Spielplan wird geladen …',
+  error: 'Spielplan derzeit nicht verfügbar.',
+  empty: 'Keine Begegnungen für diesen Tag.',
+  pick: 'Wähle einen Tag aus.',
+  help: 'Pfeiltasten wechseln den Tag, Pos1 und Ende springen zum Wochenrand. Bild auf und ab wechseln den Monat, mit Umschalt das Jahr.',
+  count: (count: number) => count === 1 ? '1 Begegnung' : `${count} Begegnungen`,
+  more: (count: number) => `+${count} weitere`,
+}
+const events = computed(() => games.value.map((game) => {
+  const title = props.teams.find(team => team.path === game.path)?.title ?? game.own
+  return {
+    id: [game.path, game.date, game.time, game.home, game.away].join('|'),
+    date: game.date,
+    label: title.replace(/^(\d+)\. Jugendmannschaft$/u, 'Jugend $1'),
+    description: [title, game.result || (game.time && `${game.time} Uhr`)].filter(Boolean).join(', '),
+    confirmed: Boolean(game.result?.trim()) && game.date <= now.value.date,
+  }
+}))
+
+function selectDay(day: string) {
+  return replace({ view: 'calendar', week: undefined, date: day })
+}
+
+function selectMonth(target: string) {
+  const matches = events.value.filter(event => event.date.startsWith(`${target}-`))
+  return selectDay((target > month.value ? matches[0] : matches.at(-1))?.date ?? `${target}-01`)
+}
 
 function replace(filters: Record<string, string | undefined>) {
   return router.replace({ query: scheduleQuery(route.query, filters), hash: route.hash })
@@ -135,26 +163,46 @@ onMounted(() => {
     <p v-else-if="!schedule" role="status" class="min-h-[50svh] text-muted">
       Spielplan wird geladen …
     </p>
-    <div v-else-if="calendar" class="grid items-start gap-6 lg:grid-cols-3">
-      <EventMonth
-        class="lg:col-span-2"
-        :events="events"
-        :today="now.date"
-        :date="date"
-        :min="`${season}-07-01`"
-        :max="`${season + 1}-06-30`"
-        @select="replace({ view: 'calendar', week: undefined, date: $event })"
-      />
-      <section class="min-w-0 space-y-4" aria-labelledby="agenda-day">
-        <h2 id="agenda-day" aria-live="polite" class="type-functional text-lg font-semibold text-highlighted">
-          {{ requested ? formatMatchWeek(requested) : formatLeagueDate(date) }}
-        </h2>
-        <TeamScheduleCards v-if="agenda.length" :games="agenda" stacked />
-        <p v-else class="text-sm text-muted">
-          {{ coverage?.partial === false ? 'Spielfrei' : 'Für diesen Zeitraum liegen keine gesicherten Begegnungen vor.' }}
-        </p>
-      </section>
-    </div>
+    <HEventMonth
+      v-else-if="calendar"
+      locale="de-DE"
+      :labels="calendarLabels"
+      :items="events"
+      :today="now.date"
+      :month="month"
+      :selected="date"
+      :min="`${season}-07-01`"
+      :max="`${season + 1}-06-30`"
+      @select="selectDay"
+      @update:month="selectMonth"
+    >
+      <template #item="{ item }">
+        <span
+          class="block truncate px-1.5"
+          :class="item.confirmed ? 'text-muted' : 'bg-primary/10 text-highlighted'"
+        >{{ item.label }}</span>
+      </template>
+      <template #compact="{ visible, hidden }">
+        <span
+          v-for="item in visible"
+          :key="item.id"
+          class="size-1 rounded-full"
+          :class="item.confirmed ? 'bg-current' : 'bg-primary'"
+        />
+        <span v-if="hidden">+{{ hidden }}</span>
+      </template>
+      <template #detail>
+        <section class="min-w-0 space-y-4" aria-labelledby="agenda-day">
+          <h2 id="agenda-day" class="type-functional text-lg font-semibold text-highlighted">
+            {{ requested ? formatMatchWeek(requested) : formatLeagueDate(date) }}
+          </h2>
+          <TeamScheduleCards v-if="agenda.length" :games="agenda" stacked />
+          <p v-else class="text-sm text-muted">
+            {{ coverage?.partial === false ? 'Spielfrei' : 'Für diesen Zeitraum liegen keine gesicherten Begegnungen vor.' }}
+          </p>
+        </section>
+      </template>
+    </HEventMonth>
     <p v-else-if="!games.length" role="status" class="text-muted">
       {{ weeks.length && weeks.every(week => week.partial === false) ? 'Keine Begegnungen im erfassten Zeitraum.' : 'Für diese Auswahl liegen keine gesicherten Begegnungen vor.' }}
     </p>
