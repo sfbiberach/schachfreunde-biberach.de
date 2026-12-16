@@ -118,7 +118,7 @@ const calendarLabels = {
   error: 'Spielplan derzeit nicht verfügbar.',
   empty: 'Keine Begegnungen für diesen Tag.',
   pick: 'Wähle einen Tag aus.',
-  help: 'Pfeiltasten wechseln den Tag, Pos1 und Ende springen zum Wochenrand. Bild auf und ab wechseln den Monat, mit Umschalt das Jahr.',
+  help: 'Pfeiltasten bewegen den Fokus, Pos1 und Ende springen zum Wochenrand. Bild auf und ab wechseln den Monat, mit Umschalt das Jahr. Eingabe oder Leertaste wählt den Tag aus oder hebt die Auswahl auf.',
   count: (count: number) => count === 1 ? '1 Begegnung' : `${count} Begegnungen`,
   more: (count: number) => `+${count} weitere`,
 }
@@ -390,6 +390,12 @@ onMounted(() => {
       {{ weeks.length && weeks.every(week => week.partial === false) ? 'Keine Begegnungen im erfassten Zeitraum.' : 'Für diese Auswahl liegen keine gesicherten Begegnungen vor.' }}
     </p>
     <TeamMatchTable v-else :matches="rows" :season="seasonName" :next-id="nextId" />
+    <span v-if="calendar" role="status" class="sr-only">
+      <template v-if="schedule">
+        {{ requested ? formatMatchWeek(requested) : date ? formatLeagueDate(date) : 'Monatsübersicht' }}
+        · {{ calendarLabels.count(date ? agenda.length : monthGames.length) }}
+      </template>
+    </span>
   </section>
 </template>
 

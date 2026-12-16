@@ -129,7 +129,9 @@ const groups = computed(() => groupItems(options.state === 'ready' ? options.ite
 const limit = computed(() => options.maxVisible === 'all' ? Infinity : Number.isFinite(options.maxVisible) ? Math.max(1, Math.floor(options.maxVisible)) : 2)
 const allowed = (key: string) => inRange(key, options.min, options.max)
 const selected = computed(() => options.selected?.startsWith(`${options.month}-`) && allowed(options.selected) ? options.selected : undefined)
-const tabStop = computed(() => selected.value ?? (options.today.startsWith(`${options.month}-`) && allowed(options.today) ? options.today : undefined) ?? weeks.value.flat().find(_ => !_.outside && allowed(_.key))?.key)
+// Keyboard navigation moves a single tab stop independently of the selected day.
+const cursor = ref<string>()
+const tabStop = computed(() => cursor.value ?? selected.value ?? (options.today.startsWith(`${options.month}-`) && allowed(options.today) ? options.today : undefined) ?? weeks.value.flat().find(_ => !_.outside && allowed(_.key))?.key)
 const dayFormat = computed(() => new Intl.DateTimeFormat(options.locale, {
   dateStyle: 'full',
   calendar: 'gregory',
@@ -165,7 +167,11 @@ function onKey(event: KeyboardEvent, day: string) {
   if (target) {
     event.preventDefault()
     if (allowed(target)) {
-      send('select', target)
+      cursor.value = target
+      const month = target.slice(0, 7)
+      if (month !== options.month) {
+        send('update:month', month)
+      }
     }
   }
 }
@@ -177,6 +183,11 @@ async function focusDay() {
   }
 }
 
+watch(() => options.month, (month) => {
+  if (cursor.value?.slice(0, 7) !== month) {
+    cursor.value = undefined
+  }
+})
 watch([tabStop, () => options.month, () => options.weekStartsOn, () => options.fixedWeeks], () => {
   if (grid.value?.contains(document.activeElement)) {
     void focusDay()
@@ -197,7 +208,7 @@ watch(() => options.state, (_, before) => {
           {{ monthName }}
         </h2>
         <div class="month-buttons">
-          <UButton color="neutral" variant="ghost" size="sm" class="hover:bg-accented/75 focus-visible:outline-inverted" :disabled="!allowed(today)" @click="send('select', today)">
+          <UButton color="neutral" variant="ghost" size="sm" class="hover:bg-accented/75 focus-visible:outline-inverted" :disabled="!allowed(today)" @click="cursor = today; send('select', today)">
             {{ labels.today }}
           </UButton>
           <UButton color="neutral" variant="ghost" size="sm" class="hover:bg-accented/75 focus-visible:outline-inverted" icon="i-lucide-chevron-left" :aria-label="labels.previous" :aria-disabled="!allowedMonth(previous)" @click="allowedMonth(previous) && send('update:month', previous)" />
@@ -227,6 +238,7 @@ watch(() => options.state, (_, before) => {
                 v-if="!day.blank" :data-date="day.key" :disabled="day.disabled" type="button"
                 :tabindex="tabStop === day.key ? 0 : -1"
                 :aria-label="day.label" :aria-current="today === day.key ? 'date' : undefined"
+                @focus="cursor = day.key"
                 @click="send('select', day.key, true)" @keydown="onKey($event, day.key)"
               >
                 <span class="day-number">{{ day.number }}</span>
@@ -245,7 +257,7 @@ watch(() => options.state, (_, before) => {
         </tbody>
       </table>
     </section>
-    <div ref="detail" class="month-detail" aria-live="polite" aria-atomic="true">
+    <div ref="detail" class="month-detail" :aria-live="state === 'ready' ? undefined : 'polite'">
       <template v-if="state === 'ready'">
         <slot v-if="selected" name="detail" :date="selected" :items="groups.get(selected) ?? []">
           <h2>{{ formatDate(selected, locale, { dateStyle: 'full' }) }}</h2>
