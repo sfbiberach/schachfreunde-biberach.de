@@ -1,0 +1,179 @@
+<script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+import type { LeagueMatch } from '~~/shared/types/league'
+import { useDocumentVisibility } from '@vueuse/core'
+
+type MatchRow = LeagueMatch & {
+  own?: string
+  teamPath?: string
+  homeLabel?: string
+  awayLabel?: string
+}
+
+const props = defineProps<{ matches: MatchRow[], season: string, teamName?: string, nextId?: string }>()
+const matches = computed(() => props.matches)
+const owner = (match: MatchRow) => props.teamName ?? match.own ?? ''
+
+const now = shallowRef(new Date())
+const today = computed(() => getBerlinDateKey(now.value))
+const nextMatchId = computed(() => props.teamName ? nextLeagueMatchId(matches.value, now.value) : props.nextId)
+const visibility = useDocumentVisibility()
+
+// Advance the marker at minute boundaries without polling nuLiga or ticking in a hidden tab.
+onMounted(() => watch([visibility, matches], ([state], _, onCleanup) => {
+  if (!props.teamName || state !== 'visible') {
+    return
+  }
+  let timer: ReturnType<typeof setTimeout>
+  function tick() {
+    now.value = new Date()
+    if (nextMatchId.value) {
+      timer = setTimeout(tick, 60_000 - now.value.getTime() % 60_000)
+    }
+  }
+  tick()
+  onCleanup(() => clearTimeout(timer))
+}, { immediate: true }))
+
+const compactDateFormatter = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: 'Europe/Berlin',
+})
+
+function formatCompactDate(date: string) {
+  return compactDateFormatter.format(new Date(`${date}T12:00:00Z`))
+}
+
+const matchColumns: TableColumn<MatchRow>[] = [
+  {
+    accessorKey: 'date',
+    header: 'Termin',
+    meta: { class: { th: 'w-17 sm:w-37 md:w-62' } },
+  },
+  { id: 'pairing', header: 'Begegnung' },
+  {
+    accessorKey: 'round',
+    header: 'Runde',
+    meta: { class: { th: 'hidden md:table-cell w-20', td: 'hidden md:table-cell' } },
+  },
+  {
+    accessorKey: 'result',
+    header: 'Ergebnis',
+    meta: { class: { th: 'w-22 text-left sm:w-30 md:w-44', td: 'text-left' } },
+  },
+]
+
+const matchScores = computed(() => new Map(matches.value.flatMap((match) => {
+  if (!match.result) {
+    return []
+  }
+  const parts = match.result.split(':').map(part => part.trim().replace(/[,.]0+$/u, '').replace('.', ','))
+  return [[match.id, { label: parts.join(':'), own: ownScoreSide(match, owner(match)), home: parts.length === 2 ? parts[0] : undefined, away: parts[1] }] as const]
+})))
+
+const outcomeColors = { Sieg: 'success', Remis: 'neutral', Niederlage: 'error' } as const
+
+const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
+  const score = match.result?.match(/^\s*(\d+(?:[,.]\d+)?)\s*:\s*(\d+(?:[,.]\d+)?)\s*$/u)
+  const isHome = match.home === owner(match)
+  const isAway = match.away === owner(match)
+  if (!score?.[1] || !score[2] || isHome === isAway) {
+    return [match.id, undefined]
+  }
+
+  const homePoints = Number(score[1].replace(',', '.'))
+  const awayPoints = Number(score[2].replace(',', '.'))
+  if (homePoints === awayPoints) {
+    return [match.id, 'Remis'] as const
+  }
+  return [match.id, (isHome ? homePoints > awayPoints : awayPoints > homePoints) ? 'Sieg' : 'Niederlage'] as const
+})))
+</script>
+
+<template>
+  <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0' }">
+    <UTable
+      :data="matches"
+      :columns="matchColumns"
+      :get-row-id="match => match.id"
+      :meta="{ class: { tr: row => row.original.id === nextMatchId ? 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-border-accented)]' : '' } }"
+      :ui="{
+        base: 'w-full min-w-72 table-fixed',
+        separator: teamName ? undefined : 'bg-(--ui-border)',
+        tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
+        th: 'px-2 py-3 text-xs sm:px-4 sm:text-sm',
+        td: 'px-2 py-3 align-top whitespace-normal sm:px-4 md:align-middle',
+      }"
+      :caption="`Spielplan der Saison ${season}`"
+    >
+      <template #date-cell="{ row }">
+        <div class="flex flex-col gap-0.5 md:flex-row md:items-baseline md:gap-2">
+          <time
+            :id="!teamName && row.original.id === nextMatchId ? 'next-fixture' : undefined"
+            :tabindex="!teamName && row.original.id === nextMatchId ? -1 : undefined"
+            :datetime="row.original.date" class="scroll-mt-24 whitespace-nowrap font-medium text-highlighted focus-visible:outline-primary"
+          >
+            <span class="md:hidden">{{ formatCompactDate(row.original.date) }}</span>
+            <span class="hidden md:inline">{{ formatLeagueDate(row.original.date) }}</span>
+          </time>
+          <span v-if="row.original.time && row.original.time !== '00:00'" class="text-xs whitespace-nowrap text-muted tabular-nums">{{ row.original.time }}<span class="hidden md:inline"> Uhr</span></span>
+          <span v-if="row.original.round" class="text-xs md:hidden">Rd. {{ row.original.round }}</span>
+        </div>
+      </template>
+
+      <template #pairing-cell="{ row }">
+        <template v-if="row.original.id === nextMatchId">
+          <span v-if="row.original.date === today" class="block text-xs font-medium text-toned sm:me-2 sm:inline">Heute</span>
+          <span v-else class="sr-only">Nächstes Spiel: </span>
+        </template>
+        <ULink
+          as="span"
+          :to="row.original.teamPath || row.original.reportUrl"
+          :prefetch="false"
+          :raw="!row.original.teamPath && !row.original.reportUrl"
+          :target="row.original.teamPath ? undefined : '_blank'"
+          :rel="row.original.teamPath ? undefined : 'noopener noreferrer'"
+          class="inline-block max-w-full text-pretty wrap-anywhere"
+          :class="(row.original.teamPath || row.original.reportUrl) && 'scroll-mt-24 underline-offset-3 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-primary'"
+        >
+          <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.home === owner(row.original) }">{{ row.original.homeLabel ?? row.original.home }}</span>
+          <span class="mx-1 hidden text-muted sm:inline">–</span>
+          <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.away === owner(row.original) }">{{ row.original.awayLabel ?? row.original.away }}</span>
+          <span v-if="row.original.teamPath" class="sr-only"> · Zur Mannschaft</span>
+          <span v-else-if="row.original.reportUrl" class="sr-only"> · Spielbericht bei nuLiga öffnen (neuer Tab)</span>
+        </ULink>
+      </template>
+
+      <template #round-cell="{ row }">
+        {{ row.original.round || '–' }}
+      </template>
+
+      <template #result-cell="{ row }">
+        <div class="grid justify-items-start gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center">
+          <span class="inline-grid grid-cols-[2.75ch_1ch_2.75ch] items-baseline text-center text-sm leading-5 font-normal whitespace-nowrap text-highlighted tabular-nums">
+            <span v-if="!row.original.result" class="col-start-2 text-muted">
+              <span aria-hidden="true" class="block">–</span>
+              <span class="sr-only">Ausstehend</span>
+            </span>
+            <template v-else-if="matchScores.get(row.original.id)?.home && matchScores.get(row.original.id)?.away">
+              <span class="justify-self-end" :class="{ 'font-semibold': matchScores.get(row.original.id)?.own === 'home' }">{{ matchScores.get(row.original.id)?.home }}</span>
+              <span>:</span>
+              <span class="justify-self-start" :class="{ 'font-semibold': matchScores.get(row.original.id)?.own === 'away' }">{{ matchScores.get(row.original.id)?.away }}</span>
+            </template>
+            <span v-else class="col-span-3">{{ matchScores.get(row.original.id)?.label }}</span>
+          </span>
+          <UBadge
+            v-if="matchOutcomes.get(row.original.id)"
+            :color="outcomeColors[matchOutcomes.get(row.original.id) ?? 'Remis']"
+            variant="subtle"
+            size="sm"
+            class="md:col-start-2 md:justify-self-start"
+          >
+            {{ matchOutcomes.get(row.original.id) }}
+          </UBadge>
+        </div>
+      </template>
+    </UTable>
+  </UCard>
+</template>

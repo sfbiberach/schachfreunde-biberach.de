@@ -44,6 +44,18 @@ describe('club week and training', () => {
     expect(JSON.stringify(schedule.weeks())).not.toMatch(/players|sourceUrl|teamtable/u)
   })
 
+  it('limits historical fixtures to the requested season and never includes a roster', () => {
+    const archived = plan(home, '1', [{ ...game, round: '7', date: '2025-12-14' }])
+    archived.snapshot.season = '2025/26'
+    archived.snapshot.fetchedAt = '2026-03-15T00:00:00Z'
+    const teams = [archived, plan(away, '2', [game])]
+    const history = clubSchedule(teams, '2026-06-30', now, 6, '2025/26').weeks()
+    expect(history.weeks.flatMap(week => week.fixtures)).toMatchObject([{ round: '7', date: '2025-12-14', result: '3:5' }])
+    expect(JSON.stringify(history)).not.toMatch(/players|standings|sourceUrl/u)
+    expect(clubSchedule(teams, today, now, 6).weeks().weeks.flatMap(week => week.fixtures))
+      .toMatchObject([{ date: today }])
+  })
+
   it('filters a derby by either participant and distinguishes youth, a bye and a missing plan', () => {
     const teams = [
       plan(home, '1', [game]),

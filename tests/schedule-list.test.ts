@@ -1,8 +1,8 @@
 import type { WeekFixture } from '../shared/types/clubPulse'
 import { describe, expect, it } from 'vitest'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
-import { ownScoreSide } from '../app/utils/league'
-import { fixtureLimit, scheduleDateInMonth, scheduleList, scheduleQuery, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
+import { nextLeagueMatchId, ownScoreSide } from '../app/utils/league'
+import { scheduleDateInMonth, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
 const first = '/mannschaften/mannschaft-jugend-1'
@@ -28,22 +28,47 @@ describe('public fixture list and date selection', () => {
     expect(scheduleQuery(old, { view: undefined })).not.toHaveProperty('view')
   })
 
-  it('retains separate games on the same day and orders results newest first', () => {
-    const previous = { ...fixture, date: '2026-12-06', result: '4:4' }
-    const final = { ...fixture, result: '6,0 : 2,0' }
-    const games = [previous, final, tomorrow, later]
+  it('keeps all rows and their stable IDs when a simultaneous result arrives', () => {
+    const previous = Array.from({ length: 26 }, (_, i) => ({
+      ...fixture,
+      date: `2026-11-${String(i + 1).padStart(2, '0')}`,
+      result: '3:5',
+    }))
+    const other = { ...fixture, home: 'Andere', path: second }
+    const games = [later, ...previous, tomorrow, other, fixture]
+    const rows = scheduleRows(games)
+    expect(rows).toHaveLength(30)
+    expect(rows.slice(26).map(row => row.home)).toEqual(['Andere', 'Gast', 'Gast', 'Gast'])
+    const before = new Date('2026-12-13T08:00:00Z')
+    expect(nextLeagueMatchId(rows, before)).toBe(rows[26]!.id)
+    const updated = scheduleRows(games.map(game => game === other ? { ...game, result: '4:4' } : game))
+    expect(updated.map(row => row.id)).toEqual(rows.map(row => row.id))
+    expect(updated[26]).toMatchObject({ status: 'finished', result: '4:4' })
+    expect(nextLeagueMatchId(updated, before)).toBe(rows[27]!.id)
+    expect(nextLeagueMatchId(updated, new Date('2027-01-02T12:00:00Z'))).toBeUndefined()
     const now = berlinLeagueTime(Date.parse('2026-12-31T23:00:00Z'))
     expect(now.date).toBe('2027-01-01')
-    expect(scheduleList(games, now)).toEqual({ upcoming: [tomorrow, later], pending: [], results: [final, previous] })
-    expect(scheduleList(games, { ...now, time: '10:00' })).toMatchObject({ upcoming: [later], pending: [tomorrow] })
     expect(scheduleDateInMonth(games, '2026-12-14')).toBe('2026-12-13')
     expect(scheduleDateInMonth(games, '2026-11-02')).toBe('2026-11-02')
   })
 
+  it('accepts consecutive earlier seasons only and keeps links in that season', () => {
+    const current = '2026/27'
+    for (const value of ['2024-27', '2027-28', '2026-27', undefined, ['2025-26']]) {
+      expect(scheduleSeason(value, current)).toBe(current)
+    }
+    const season = scheduleSeason('2025-26', current)
+    expect(season).toBe('2025/26')
+    expect(scheduleRows([{ ...fixture, date: '2025-12-07' }], season)[0]?.teamPath).toBe(`${first}?saison=2025-26`)
+    expect(scheduleRows([fixture])[0]?.teamPath).toBe(first)
+  })
+
   it('keeps an unknown start on the same day and never synthesizes an outcome', () => {
     const noTime = { ...fixture, time: undefined }
-    expect(scheduleList([noTime], { date: fixture.date, time: '23:59' }).upcoming).toEqual([noTime])
-    expect(scheduleList([noTime], { date: '2026-12-14', time: '00:00' }).pending).toEqual([noTime])
+    const [row] = scheduleRows([noTime])
+    expect(row?.status).toBe('scheduled')
+    expect(row?.result).toBeUndefined()
+    expect(row?.time).toBeUndefined()
   })
 
   it('selects a derby once and changes the emphasized side only with the owner', () => {
@@ -54,14 +79,6 @@ describe('public fixture list and date selection', () => {
       expect(games).toHaveLength(1)
       expect(ownScoreSide(games[0]!, games[0]!.own)).toBe(paths.includes(first) ? 'away' : 'home')
     }
-  })
-
-  it('finishes the day at each upcoming page boundary without changing the schedule', () => {
-    const games = [fixture, ...Array.from({ length: 6 }, (_, i) => ({ ...tomorrow, time: `1${i}:00` })), { ...later, date: '2027-01-02' }]
-    expect(fixtureLimit(games, 6)).toBe(7)
-    expect(fixtureLimit(games, 7)).toBe(7)
-    expect(fixtureLimit(games, 13)).toBe(8)
-    expect(fixtureLimit([], 6)).toBe(0)
   })
 
   it('shares only an explicit month or day and preserves the other filters', () => {

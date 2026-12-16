@@ -2,7 +2,7 @@
 import type { WeekFixture } from '~~/shared/types/clubPulse'
 import { formatFixtureTeam } from '../utils/clubWeek'
 
-const props = defineProps<{ games: WeekFixture[], stacked?: boolean, singleDay?: boolean }>()
+const props = defineProps<{ games: WeekFixture[], archive?: string, stacked?: boolean, singleDay?: boolean }>()
 const cards = computed(() => props.games.map(game => ({
   game,
   points: splitLeagueScore(game.result),
@@ -21,7 +21,7 @@ const cards = computed(() => props.games.map(game => ({
       :ui="{ body: 'h-full p-0 sm:p-0' }"
     >
       <ULink
-        :to="game.path"
+        :to="archive ? { path: game.path, query: { saison: archive.replace('/', '-') } } : game.path"
         :prefetch="false"
         class="flex h-full flex-col rounded-lg p-4 text-sm text-toned hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
       >

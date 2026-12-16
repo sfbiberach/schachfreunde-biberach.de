@@ -1,0 +1,60 @@
+import type { RequestEvent } from 'nuxt/server'
+import type { LeagueSource } from '../../../shared/types/league'
+import { currentLeagueSeason } from '../../../shared/constants/league'
+import { clubSchedule } from '../clubPulse'
+import { historicalLeagueSource, isLeagueSeason, listAvailableLeagueSeasons } from './discoverSeasons'
+import { getCachedLeagueTeam } from './fetchNuLiga'
+import { readSeasonAvailability } from './seasonAvailability'
+
+type Sources = Record<string, LeagueSource & { title: string }>
+
+export async function teamSeasonDirectory(event: RequestEvent, slug: string, source: LeagueSource) {
+  const [verified, available] = await Promise.all([
+    readSeasonAvailability(slug),
+    listAvailableLeagueSeasons(event, source).catch((error: unknown) => {
+      console.warn('[season catalogue]', error)
+      return { seasons: [], partial: true }
+    }),
+  ])
+  const confirmed = Object.keys(verified).filter(season => verified[season] === 'available')
+  const seasons = [...new Set([...confirmed, ...available.seasons])].filter(season => verified[season] !== 'unavailable').sort().reverse()
+  return { seasons, partial: available.partial }
+}
+
+export function clubSeasonDirectory(event: RequestEvent, sources: Sources) {
+  // The season index is cached by club, not by squad. Only the eligibility
+  // checks differ (including historical gaps known for individual teams).
+  return Promise.all(Object.entries(sources).map(async ([path, source]) => {
+    const directory = await teamSeasonDirectory(event, path.split('/').at(-1)!, source)
+    return { path, source, ...directory }
+  }))
+}
+
+export async function archivedSchedule(event: RequestEvent, sources: Sources, season: unknown) {
+  if (typeof season !== 'string' || !isLeagueSeason(season) || season >= currentLeagueSeason()) {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid archive season' })
+  }
+  const directory = await clubSeasonDirectory(event, sources)
+  const eligible = directory.filter(entry => entry.seasons.includes(season))
+  if (!eligible.length) {
+    throw createError({ statusCode: directory.some(entry => entry.partial) ? 503 : 404, statusMessage: 'Season unavailable' })
+  }
+
+  const responses = await Promise.allSettled(eligible.map(async ({ path, source }) => {
+    const archived = await historicalLeagueSource(event, source, season)
+    if (!archived || archived.season !== season || archived.teamName !== source.teamName) {
+      return
+    }
+    const snapshot = await getCachedLeagueTeam(event, archived)
+    if (snapshot.season === season && snapshot.team.name === source.teamName && snapshot.matches.length) {
+      return { path, title: source.title, snapshot }
+    }
+  }))
+  const teams = responses.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : [])
+  if (!teams.length) {
+    throw createError({ statusCode: 503, statusMessage: 'Archived schedule unavailable' })
+  }
+  const end = `${Number(season.slice(0, 4)) + 1}-06-30`
+  const schedule = clubSchedule(teams, end, Date.now(), directory.length, season).weeks()
+  return { ...schedule, incomplete: teams.length < eligible.length || directory.some(entry => entry.partial) }
+}

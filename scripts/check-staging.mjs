@@ -146,10 +146,10 @@ try {
   const plan = load(await schedule.text())
   assert.equal(plan('h1').text().trim(), 'Spielplan')
   assert.equal(new URL(plan('link[rel=canonical]').attr('href')).pathname, '/spielplan')
-  const filter = plan('[role="group"][aria-label="Mannschaft"]')
+  const filter = plan('[role="combobox"][aria-label="Mannschaft filtern"]')
   assert.equal(filter.length, 1)
-  assert.deepEqual(filter.find('button').map((_, el) => plan(el).text().trim()).get(), ['Alle', 'M1', 'M2', 'M3', 'M4', 'J1', 'J2'])
-  assert.deepEqual(filter.find('[aria-pressed="true"]').map((_, el) => plan(el).attr('aria-label')).get(), ['Alle Mannschaften'])
+  assert.equal(filter.text().trim(), 'Alle Mannschaften')
+  assert.equal(filter.attr('aria-expanded'), 'false')
   assert.match((await request('/api/club-pulse')).headers.get('x-robots-tag') || '', /noindex/i)
   assert.equal((await request('/__nuxt_studio/auth/session')).status, 404)
   assert.equal((await request('/__nuxt_studio/auth/github')).status, 404)
@@ -373,6 +373,23 @@ try {
           }
           console.log(`PASS browser ${width}px: shared detail spacing and bounded source links`)
         }
+
+        // USelect mounts its options in a portal only when opened.
+        assert.equal((await page.goto(`${origin}/spielplan`)).status(), 200)
+        await page.getByText('Spielplan wird geladen …', { exact: true }).waitFor({ state: 'hidden' })
+        await page.getByRole('combobox', { name: 'Mannschaft filtern' }).click()
+        const options = page.getByRole('option')
+        await options.first().waitFor()
+        assert.deepEqual((await options.allInnerTexts()).map(label => label.trim()), [
+          'Alle Mannschaften',
+          '1. Mannschaft',
+          '2. Mannschaft',
+          '3. Mannschaft',
+          '4. Mannschaft',
+          '1. Jugendmannschaft',
+          '2. Jugendmannschaft',
+        ])
+        await page.keyboard.press('Escape')
 
         assert.equal((await page.goto(`${origin}/kontakt`)).status(), 200)
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)

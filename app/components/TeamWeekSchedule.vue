@@ -1,68 +1,85 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
 import { useNow } from '@vueuse/core'
-import { berlinLeagueTime, currentLeagueSeason } from '~~/shared/constants/league'
+import { berlinLeagueTime } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
-import { fixtureLimit, scheduleDateInMonth, scheduleList, scheduleQuery, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
+import { scheduleDateInMonth, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
 import HEventMonth from '../vendor/happydesigns/HEventMonth.vue'
 
 const props = defineProps<{
   schedule?: LeagueSchedule
   teams: { title: string, path: string }[]
   status: string
+  current: string
+  seasonName: string
 }>()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const clock = useNow({ interval: 60_000 })
 const now = computed(() => berlinLeagueTime(clock.value.getTime()))
-const season = computed(() => Number(currentLeagueSeason(clock.value.getTime()).slice(0, 4)))
+const season = computed(() => Number(props.seasonName.slice(0, 4)))
 const paths = computed(() => props.teams.map(team => team.path))
 const alias = computed(() => scheduleTeamAlias(route.query))
 const selected = computed(() => scheduleSelection(paths.value, route.query.team ?? (alias.value ? route.query[alias.value] : undefined)))
 const weeks = computed(() => props.schedule?.weeks.map(week => filterScheduleWeek(week, selected.value || paths.value)) ?? [])
 const games = computed(() => weeks.value.flatMap(week => week.fixtures ?? []))
-const groups = computed(() => scheduleList(games.value, now.value))
+const archive = computed(() => props.seasonName !== props.current ? props.seasonName : undefined)
+const rows = computed(() => scheduleRows(games.value, archive.value))
+const nextId = computed(() => archive.value ? undefined : nextLeagueMatchId(rows.value, clock.value))
+
+function jumpToMatch() {
+  const target = document.getElementById('next-fixture')
+  target?.focus({ preventScroll: true })
+  target?.scrollIntoView({ block: 'start' })
+}
+
+const anchor = computed(() => archive.value ? `${season.value}-07-01` : now.value.date)
+const options = ref<string[]>([])
+const loading = ref(false)
+const partial = ref(false)
+const seasons = computed(() => [...new Set([props.current, ...options.value, ...(props.schedule && archive.value ? [archive.value] : [])])].sort().reverse())
+
+async function loadSeasons(open: boolean) {
+  if (!open || loading.value || (options.value.length && !partial.value)) {
+    return
+  }
+  loading.value = true
+  try {
+    const result = await $fetch('/api/league/seasons', { query: { team: 'all' }, retry: 0 })
+    options.value = result.seasons.filter(item => item < props.current)
+    partial.value = result.partial
+  }
+  catch {
+    partial.value = true
+  }
+  finally {
+    loading.value = false
+  }
+}
+
 const views = [
   { label: 'Liste', value: 'list', icon: 'i-lucide-list' },
   { label: 'Kalender', value: 'calendar', icon: 'i-lucide-calendar-days' },
 ] as const
-const pageSize = 6
-const limits = reactive({ upcoming: pageSize, pending: pageSize, results: pageSize })
-const sections = computed(() => [
-  { id: 'upcoming', title: 'Nächste Begegnungen', more: 'Weitere Begegnungen', empty: 'Keine weiteren Termine bekannt.' },
-  { id: 'pending', title: 'Ergebnis ausstehend', more: 'Weitere ausstehende Begegnungen', empty: '' },
-  { id: 'results', title: 'Letzte Ergebnisse', more: 'Weitere Ergebnisse', empty: 'Noch keine Ergebnisse gemeldet.' },
-] as const)
-
-const visibleCounts = computed(() => ({
-  ...limits,
-  upcoming: fixtureLimit(groups.value.upcoming, limits.upcoming),
-}))
-
-function jumpToResults() {
-  const heading = document.getElementById('title-results')
-  heading?.focus({ preventScroll: true })
-  heading?.scrollIntoView({ block: 'start' })
-}
 
 // Incoming Club Pulse links refer to a whole week, including empty weeks.
 // An explicit day selection replaces that range. Filtering never changes it.
 const requested = computed(() => weeks.value.find(week => week.from === route.query.week))
 const weekView = computed(() => props.schedule ? !!requested.value : !!route.query.week)
-const linkedDay = computed(() => validScheduleDate(route.query.date, now.value.date))
-const linkedMonth = computed(() => validScheduleMonth(route.query.month, now.value.date))
+const linkedDay = computed(() => validScheduleDate(route.query.date, anchor.value))
+const linkedMonth = computed(() => validScheduleMonth(route.query.month, anchor.value))
 const hasTarget = computed(() => weekView.value || !!linkedDay.value || !!linkedMonth.value)
 const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && hasTarget.value))
 const localDay = ref<string>()
 // Suggest a fixture once on first opening. A browsed month has no selected day.
 watch([calendar, () => props.schedule, hasTarget], () => {
   if (calendar.value && props.schedule && !hasTarget.value) {
-    localDay.value = validScheduleDate(localDay.value, now.value.date) ?? scheduleDateInMonth(games.value, now.value.date)
+    localDay.value = validScheduleDate(localDay.value, anchor.value) ?? (archive.value ? games.value[0]?.date : scheduleDateInMonth(games.value, now.value.date))
   }
 }, { immediate: true })
 const date = computed(() => requested.value?.from ?? linkedDay.value ?? (linkedMonth.value ? undefined : localDay.value))
-const month = computed(() => date.value?.slice(0, 7) ?? linkedMonth.value ?? now.value.date.slice(0, 7))
+const month = computed(() => date.value?.slice(0, 7) ?? linkedMonth.value ?? anchor.value.slice(0, 7))
 const coverage = computed(() => {
   const day = date.value
   return day ? weeks.value.find(week => week.from <= day && day <= week.to) : undefined
@@ -91,6 +108,19 @@ const events = computed(() => games.value.map((game) => {
   }
 }))
 
+function selectSeason(value: string) {
+  if (value !== props.seasonName) {
+    localDay.value = undefined
+    return replace({
+      saison: value === props.current ? undefined : value.replace('/', '-'),
+      view: calendar.value ? 'calendar' : undefined,
+      date: undefined,
+      week: undefined,
+      month: undefined,
+    })
+  }
+}
+
 function selectDay(day: string) {
   return replace({ view: 'calendar', week: undefined, month: undefined, date: day })
 }
@@ -98,7 +128,7 @@ function selectDay(day: string) {
 async function copyDayLink() {
   const { href } = router.resolve({
     path: route.path,
-    query: { view: 'calendar', team: scheduleTeamQuery(selected.value), date: date.value },
+    query: { view: 'calendar', saison: archive.value?.replace('/', '-'), team: scheduleTeamQuery(selected.value), date: date.value },
   })
   try {
     await navigator.clipboard.writeText(new URL(href, window.location.origin).href)
@@ -132,8 +162,10 @@ watchEffect(() => {
   const invalidDate = route.query.date !== undefined && (!linkedDay.value || !!requested.value)
   const invalidMonth = route.query.month !== undefined && (!linkedMonth.value || !!linkedDay.value || !!requested.value)
   const team = scheduleTeamQuery(selected.value)
-  if (invalidWeek || invalidDate || invalidMonth || (paths.value.length && (alias.value || team !== route.query.team))) {
+  const saison = archive.value?.replace('/', '-')
+  if (route.query.saison !== saison || invalidWeek || invalidDate || invalidMonth || (paths.value.length && (alias.value || team !== route.query.team))) {
     void replace({
+      saison,
       ...invalidWeek && { week: undefined },
       ...invalidDate && { date: undefined },
       ...invalidMonth && { month: undefined },
@@ -142,16 +174,9 @@ watchEffect(() => {
   }
 })
 
-async function showMore(id: keyof typeof limits) {
-  const index = visibleCounts.value[id]
-  limits[id] = index + pageSize
-  await nextTick()
-  document.getElementById(id)?.querySelectorAll('a')[index]?.focus({ preventScroll: true })
-}
-
 onBeforeRouteLeave((to) => {
   if (to.path.startsWith('/mannschaften/')) {
-    const schedulePosition = { path: route.fullPath, top: window.scrollY, day: localDay.value, limits: { ...limits } }
+    const schedulePosition = { path: route.fullPath, top: window.scrollY, day: localDay.value }
     window.history.replaceState({ ...window.history.state, schedulePosition }, '')
   }
 })
@@ -161,8 +186,7 @@ onMounted(() => {
   if (position?.path !== route.fullPath) {
     return
   }
-  localDay.value = linkedDay.value ?? validScheduleDate(position.day, now.value.date)
-  Object.assign(limits, position.limits)
+  localDay.value = linkedDay.value ?? validScheduleDate(position.day, anchor.value)
   watchEffect(() => {
     if (props.schedule) {
       requestAnimationFrame(() => {
@@ -177,20 +201,33 @@ onMounted(() => {
 
 <template>
   <section aria-label="Spielplan" class="space-y-6">
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-3">
+    <div class="flex flex-wrap items-center gap-x-1 gap-y-3 sm:gap-x-2">
+      <USelect
+        :items="seasons"
+        :model-value="seasonName"
+        aria-label="Saison"
+        color="neutral"
+        size="sm"
+        class="w-25"
+        :ui="{ base: 'ring-default' }"
+        :loading="loading"
+        @update:open="loadSeasons"
+        @update:model-value="selectSeason"
+      />
       <TeamScheduleFilter
         :teams="teams"
         :selected="selected"
         @select="replace({ team: scheduleTeamQuery($event) })"
       />
       <UButton
-        v-if="!calendar"
-        :disabled="!games.length || status === 'error'"
-        label="Letzte Ergebnisse"
-        variant="link"
-        size="xs"
-        aria-controls="results"
-        @click="jumpToResults"
+        v-if="!calendar && nextId && rows[0]?.id !== nextId"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        label="Zum nächsten Spiel"
+        trailing-icon="i-lucide-arrow-down"
+        aria-controls="next-fixture"
+        @click="jumpToMatch"
       />
       <UFieldGroup class="ms-auto" size="sm" aria-label="Ansicht" role="group">
         <UButton
@@ -206,6 +243,9 @@ onMounted(() => {
         />
       </UFieldGroup>
     </div>
+    <p v-if="partial || schedule?.incomplete" role="status" class="text-sm text-muted">
+      {{ partial ? 'Die Saisonliste ist unvollständig.' : 'Einzelne historische Spielpläne sind nicht verfügbar.' }}
+    </p>
     <p v-if="status === 'error'" role="status" class="text-muted">
       Spielplan derzeit nicht verfügbar.
     </p>
@@ -254,7 +294,7 @@ onMounted(() => {
               />
             </UTooltip>
           </div>
-          <TeamScheduleCards v-if="agenda.length" :games="agenda" stacked :single-day="!requested" />
+          <TeamScheduleCards v-if="agenda.length" :games="agenda" :archive="archive" stacked :single-day="!requested" />
           <p v-else class="text-sm text-muted">
             {{ coverage?.partial === false ? 'Spielfrei' : 'Für diesen Zeitraum liegen keine gesicherten Begegnungen vor.' }}
           </p>
@@ -264,35 +304,7 @@ onMounted(() => {
     <p v-else-if="!games.length" role="status" class="text-muted">
       {{ weeks.length && weeks.every(week => week.partial === false) ? 'Keine Begegnungen im erfassten Zeitraum.' : 'Für diese Auswahl liegen keine gesicherten Begegnungen vor.' }}
     </p>
-    <template v-else>
-      <template v-for="section in sections" :key="section.id">
-        <section
-          v-if="groups[section.id].length || section.id !== 'pending'"
-          :id="section.id"
-          class="space-y-3"
-          :aria-labelledby="`title-${section.id}`"
-        >
-          <h2
-            :id="`title-${section.id}`"
-            :tabindex="section.id === 'results' ? -1 : undefined"
-            class="type-functional scroll-mt-24 text-lg font-semibold text-highlighted focus-visible:outline-primary"
-          >
-            {{ section.title }}
-          </h2>
-          <TeamScheduleCards v-if="groups[section.id].length" :games="groups[section.id].slice(0, visibleCounts[section.id])" />
-          <p v-else class="text-sm text-muted">
-            {{ section.empty }}
-          </p>
-          <UButton
-            v-if="groups[section.id].length > visibleCounts[section.id]"
-            variant="outline"
-            color="neutral"
-            :label="section.more"
-            @click="showMore(section.id)"
-          />
-        </section>
-      </template>
-    </template>
+    <TeamMatchTable v-else :matches="rows" :season="seasonName" :next-id="nextId" />
   </section>
 </template>
 

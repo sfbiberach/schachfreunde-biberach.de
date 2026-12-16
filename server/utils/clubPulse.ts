@@ -85,8 +85,8 @@ export function canCacheClubPulse(teams: ClubPulseTeamInput[], now: number, seco
       && !snapshot.matches.some(match => withinLeadTime(match, horizon) !== withinLeadTime(match, later)))
 }
 
-export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: number, expected?: number) {
-  const season = currentLeagueSeason(now)
+export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: number, expected?: number, archiveSeason?: string) {
+  const season = archiveSeason ?? currentLeagueSeason(now)
   const start = `${season.slice(0, 4)}-07-01`
   const end = `${Number(season.slice(0, 4)) + 1}-07-01`
   const current = weekBounds(today)
@@ -98,7 +98,7 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
     complete: boolean
   }>()
   for (const { path, snapshot, historyOnly } of teams) {
-    if (snapshot.season !== season || (!historyOnly && isLeagueSnapshotStale(snapshot, now))) {
+    if (snapshot.season !== season || (!archiveSeason && !historyOnly && isLeagueSnapshotStale(snapshot, now))) {
       continue
     }
     const name = snapshot.team.name
@@ -154,7 +154,7 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
           const result = confirmed(match) ? match.result : undefined
           const existing = fixtures.get(key)
           if (!existing) {
-            fixtures.set(key, { path, own: name, home: match.home, away: match.away, date: match.date, time: match.time, result })
+            fixtures.set(key, { path, own: name, home: match.home, away: match.away, date: match.date, time: match.time, round: match.round, result })
           }
           else {
             if (existing.path !== path) {

@@ -27,6 +27,7 @@ export interface WeekFixture {
   away: string
   date: string
   time?: string
+  round?: string
   result?: string
 }
 
@@ -46,6 +47,7 @@ export interface ClubPulseWeek {
 }
 
 export interface LeagueSchedule {
+  incomplete?: boolean
   start: string
   current: string
   weeks: ScheduleWeek[]
