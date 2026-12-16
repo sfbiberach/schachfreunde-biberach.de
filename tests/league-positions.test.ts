@@ -179,16 +179,19 @@ describe('team positions', () => {
       : new Response(url === adult.groupUrl ? group : portrait))
     vi.stubGlobal('fetch', fetch)
     const event = { waitUntil: vi.fn() } as unknown as NonNullable<Parameters<typeof readLeaguePositions>[3]>
+    vi.stubGlobal('defineCachedFunction', (fn: unknown) => fn)
+    const { currentSchedule } = await import('../server/utils/league/scheduleSeasons')
     async function load() {
-      const teams: Parameters<typeof clubSchedule>[0] = []
-      const positions = await readLeaguePositions({ adult, youth }, Date.now(), (path, snapshot, historyOnly) => {
-        teams.push({ path, title: path, snapshot, historyOnly })
-      }, event)
+      const { positions, schedule } = await currentSchedule(event, {
+        adult: { ...adult, title: 'Adult' },
+        youth: { ...youth, title: 'Youth' },
+      })
       expect(positions).toEqual({})
-      return clubSchedule(teams, '2026-12-14', Date.now(), 2).weeks()
+      return schedule
     }
     const [a, b] = await Promise.all([load(), load()])
     expect(a).toEqual(b)
+    expect(a).toMatchObject({ incomplete: true, unavailableTeams: ['youth'] })
     expect(a.weeks.at(-1)).toMatchObject({ from: '2027-01-04', partial: true, fixtures: [{ path: 'adult', date: '2027-01-10' }] })
     expect(a.weeks.find(week => week.from === a.current)?.idle).toEqual(['adult'])
     expect(JSON.stringify(a)).not.toContain('Mustermann')
@@ -200,5 +203,17 @@ describe('team positions', () => {
     await load()
     expect(fetch).toHaveBeenCalledTimes(4)
     expect(fetch).toHaveBeenLastCalledWith(youth.groupUrl, expect.anything())
+
+    // A history-only fallback cannot supply the upcoming youth fixtures.
+    const junior = { ...snapshot, standings: undefined, sourceUrl: snapshot.sourceUrl.replace('5863', '5946') }
+    store.set('nitro/functions:nuliga-team:1e6uo9f.json', { value: junior })
+    expect(await load()).toMatchObject({ incomplete: true, unavailableTeams: ['youth'] })
+
+    // A fresh but empty youth schedule is valid, even with partial weeks.
+    store.set('nitro/functions:nuliga-team:1e6uo9f.json', { value: { ...junior, fetchedAt: new Date().toISOString() } })
+    const recovered = await load()
+    expect(recovered).toMatchObject({ incomplete: false, unavailableTeams: [] })
+    expect(recovered.weeks.some(week => week.partial)).toBe(true)
+    expect(fetch).toHaveBeenCalledTimes(4)
   })
 })

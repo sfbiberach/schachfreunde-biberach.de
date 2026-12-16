@@ -48,6 +48,7 @@ export interface ClubPulseWeek {
 
 export interface LeagueSchedule {
   incomplete?: boolean
+  unavailableTeams?: string[]
   start: string
   current: string
   weeks: ScheduleWeek[]

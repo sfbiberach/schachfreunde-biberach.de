@@ -1,9 +1,10 @@
 import type { RequestEvent } from 'nuxt/server'
 import type { LeagueSource } from '../../../shared/types/league'
-import { currentLeagueSeason } from '../../../shared/constants/league'
+import type { ClubPulseTeamInput } from '../clubPulse'
+import { berlinLeagueTime, currentLeagueSeason } from '../../../shared/constants/league'
 import { clubSchedule } from '../clubPulse'
 import { historicalLeagueSource, isLeagueSeason, listAvailableLeagueSeasons } from './discoverSeasons'
-import { getCachedLeagueTeam } from './fetchNuLiga'
+import { getCachedLeagueTeam, readLeaguePositions } from './fetchNuLiga'
 import { readSeasonAvailability } from './seasonAvailability'
 
 type Sources = Record<string, LeagueSource & { title: string }>
@@ -28,6 +29,21 @@ export function clubSeasonDirectory(event: RequestEvent, sources: Sources) {
     const directory = await teamSeasonDirectory(event, path.split('/').at(-1)!, source)
     return { path, source, ...directory }
   }))
+}
+
+export async function currentSchedule(event: RequestEvent, sources: Sources) {
+  const teams: ClubPulseTeamInput[] = []
+  const positions = await readLeaguePositions(sources, Date.now(), (path, snapshot, historyOnly) => {
+    teams.push({ path, title: sources[path]!.title, snapshot, historyOnly })
+  }, event)
+  const now = Date.now()
+  const schedule = clubSchedule(teams, berlinLeagueTime(now).date, now, Object.keys(sources).length)
+  // A fresh portrait with no fixtures is valid. Neither ranks nor weekly byes
+  // tell us whether we received all the season's sources.
+  const season = currentLeagueSeason(now)
+  const available = new Set(teams.filter(team => !team.historyOnly).map(team => team.path))
+  const unavailableTeams = Object.keys(sources).filter(path => sources[path]!.season === season && !available.has(path))
+  return { positions, schedule: { ...schedule.weeks(), incomplete: unavailableTeams.length > 0, unavailableTeams } }
 }
 
 export async function archivedSchedule(event: RequestEvent, sources: Sources, season: unknown) {

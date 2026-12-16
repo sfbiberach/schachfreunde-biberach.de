@@ -24,6 +24,7 @@ const alias = computed(() => scheduleTeamAlias(route.query))
 const selected = computed(() => scheduleSelection(paths.value, route.query.team ?? (alias.value ? route.query[alias.value] : undefined)))
 const weeks = computed(() => props.schedule?.weeks.map(week => filterScheduleWeek(week, selected.value || paths.value)) ?? [])
 const games = computed(() => weeks.value.flatMap(week => week.fixtures ?? []))
+const incompleteExport = computed(() => props.schedule?.unavailableTeams?.some(path => !selected.value || path === selected.value))
 const archive = computed(() => props.seasonName !== props.current ? props.seasonName : undefined)
 const rows = computed(() => scheduleRows(games.value, props.seasonName))
 const nextId = computed(() => archive.value ? undefined : nextLeagueMatchId(rows.value, clock.value))
@@ -311,10 +312,10 @@ onMounted(() => {
         aria-label="Spielplanaktionen"
         class="flex min-h-7 flex-wrap items-center gap-1 ms-auto md:ms-2"
       >
-        <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
+        <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" :incomplete="incompleteExport" />
       </div>
     </div>
-    <p v-if="error || partial || schedule?.incomplete" role="status" class="text-sm text-muted">
+    <p v-if="error || partial || (archive && schedule?.incomplete)" role="status" class="text-sm text-muted">
       <template v-if="error">
         Saisonliste derzeit nicht verfügbar.
       </template>

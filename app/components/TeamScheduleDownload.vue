@@ -3,9 +3,10 @@ import type { WeekFixture } from '~~/shared/types/clubPulse'
 import { calendarEventsIcs } from '../utils/calendarEventIcs'
 import { scheduleEvents } from '../utils/scheduleIcs'
 
-const props = defineProps<{ games: WeekFixture[], season: string, team?: string }>()
+const props = defineProps<{ games: WeekFixture[], season: string, team?: string, incomplete?: boolean }>()
 const events = computed(() => scheduleEvents(props.games, props.season))
 const countLabel = computed(() => events.value.length === 1 ? '1 Termin' : `${events.value.length} Termine`)
+const description = computed(() => `${countLabel.value} · .ics${props.incomplete ? ' · Daten unvollständig' : ''}`)
 const toast = useToast()
 
 async function download() {
@@ -31,7 +32,7 @@ async function download() {
 <template>
   <UDropdownMenu
     v-if="events.length"
-    :items="[{ label: 'Kalenderdatei herunterladen', description: `${countLabel} · .ics`, icon: 'i-lucide-download', onSelect: download }]"
+    :items="[{ label: 'Kalenderdatei herunterladen', description, icon: 'i-lucide-download', onSelect: download }]"
     :content="{ align: 'end' }"
   >
     <UButton
