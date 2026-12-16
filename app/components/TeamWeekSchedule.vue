@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
-import { useElementSize, useNow, useWindowSize } from '@vueuse/core'
+import { useNow } from '@vueuse/core'
 import { berlinLeagueTime } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
 import { scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
@@ -56,48 +56,55 @@ const linkedDay = computed(() => validScheduleDate(route.query.date, anchor.valu
 const linkedMonth = computed(() => validScheduleMonth(route.query.month, anchor.value))
 const hasTarget = computed(() => weekView.value || !!linkedDay.value || !!linkedMonth.value)
 const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && hasTarget.value))
-const toolbar = useTemplateRef('toolbar')
-const { height: toolbarHeight } = useElementSize(toolbar, undefined, { box: 'border-box' })
-const { height: viewportHeight } = useWindowSize()
-// With little vertical room keep only the column headings pinned.
-const pinToolbar = computed(() => !calendar.value && rows.value.length > 0
-  && viewportHeight.value >= 640 && toolbarHeight.value < viewportHeight.value / 4)
 
-function rowOffset(head: HTMLTableSectionElement) {
-  return Number.parseFloat(getComputedStyle(head).top) + head.getBoundingClientRect().height
+function alignRow(list: HTMLElement, row: HTMLTableRowElement) {
+  const head = row.closest('table')?.tHead
+  if (!head) {
+    return
+  }
+  const top = head.getBoundingClientRect().bottom
+  const remaining = list.scrollHeight - list.clientHeight - list.scrollTop
+  // Near the end, start on a whole row if the target still fits below it.
+  let first: Element = row
+  while (first.getBoundingClientRect().top - top > remaining && first.previousElementSibling) {
+    first = first.previousElementSibling
+  }
+  const delta = Math.round(first.getBoundingClientRect().top - top)
+  list.scrollBy({
+    top: row.getBoundingClientRect().bottom - delta <= list.getBoundingClientRect().bottom + 1 ? delta : remaining,
+    behavior: 'instant',
+  })
 }
 
 function jumpToMatch() {
+  const list = document.getElementById('schedule-list')
   const target = document.getElementById('next-fixture')
   const row = target?.closest('tr')
-  const head = target?.closest('table')?.tHead
-  if (!target || !row || !head) {
+  if (!list || !target || !row) {
     return
   }
+  alignRow(list, row)
   target.focus({ preventScroll: true })
-  window.scrollBy({ top: Math.ceil(row.getBoundingClientRect().top - rowOffset(head)), behavior: 'instant' })
+  // Only an explicit jump may also reveal a table below the fold.
+  if (row.getBoundingClientRect().bottom > window.innerHeight || list.getBoundingClientRect().top < 0) {
+    list.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }
 }
 
-// A plain visit may start at the most recent results. Never move focus or
-// override an explicit destination, browser restoration or ongoing interaction.
-function positionList() {
-  const table = toolbar.value?.parentElement?.querySelector('table')
+// Keep the page heading in view. Use the space visible below it when
+// deciding how many of the latest results fit alongside the next match.
+function positionList(list: HTMLElement) {
+  const table = list.querySelector('table')
   const body = table?.tBodies[0]
-  if (!body || !table?.tHead || calendar.value || archive.value || window.scrollY) {
+  if (!body || !table?.tHead || list.scrollHeight <= list.clientHeight) {
     return
   }
-  const offset = rowOffset(table.tHead)
-  const bottom = window.innerHeight - offset
-  const index = scheduleEntryIndex(rows.value, nextId.value, (start, end) => {
-    return body.rows[end]!.getBoundingClientRect().bottom - body.rows[start]!.getBoundingClientRect().top <= bottom
-  })
-  if (index === undefined) {
-    return
-  }
-  const next = document.getElementById('next-fixture')?.closest('tr')
-  const last = next ?? body.rows[body.rows.length - 1]
-  if (last && last.getBoundingClientRect().bottom > window.innerHeight) {
-    window.scrollBy({ top: Math.ceil(body.rows[index]!.getBoundingClientRect().top - offset), behavior: 'instant' })
+  const visible = window.innerHeight - list.getBoundingClientRect().top
+  const available = Math.min(list.clientHeight, visible) - table.tHead.getBoundingClientRect().height
+  const index = scheduleEntryIndex(rows.value, nextId.value, (start, end) =>
+    body.rows[end]!.getBoundingClientRect().bottom - body.rows[start]!.getBoundingClientRect().top <= available)
+  if (index !== undefined) {
+    alignRow(list, body.rows[index]!)
   }
 }
 
@@ -174,16 +181,9 @@ function replace(filters: Record<string, string | undefined>) {
   return router.replace({ query: scheduleQuery(route.query, filters), hash: route.hash })
 }
 
-async function changeView(view: 'list' | 'calendar') {
-  if (calendar.value === (view === 'calendar')) {
-    return
-  }
-  // The toolbar stops sticking in calendar mode. Keep its controls in view
-  // even if the previous list was scrolled many screens down.
-  const top = pinToolbar.value ? toolbar.value?.getBoundingClientRect().top : undefined
-  await replace({ view: view === 'calendar' || hasTarget.value ? view : undefined })
-  if (top !== undefined && toolbar.value && calendar.value) {
-    window.scrollBy({ top: toolbar.value.getBoundingClientRect().top - top, behavior: 'instant' })
+function changeView(view: 'list' | 'calendar') {
+  if (calendar.value !== (view === 'calendar')) {
+    return replace({ view: view === 'calendar' || hasTarget.value ? view : undefined })
   }
 }
 
@@ -209,7 +209,11 @@ watchEffect(() => {
 
 onBeforeRouteLeave((to) => {
   if (to.path.startsWith('/mannschaften/')) {
-    const schedulePosition = { path: route.fullPath, top: window.scrollY }
+    const schedulePosition = {
+      path: route.fullPath,
+      top: window.scrollY,
+      listTop: document.getElementById('schedule-list')?.scrollTop,
+    }
     window.history.replaceState({ ...window.history.state, schedulePosition }, '')
   }
 })
@@ -219,7 +223,7 @@ onMounted(() => {
   const path = route.fullPath
   const restore = schedulePosition?.path === path ? schedulePosition : scroll
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-  if (!restore && (path !== '/spielplan' || navigation?.type === 'back_forward' || window.scrollY)) {
+  if (!restore && (calendar.value || archive.value || route.hash || navigation?.type === 'back_forward')) {
     return
   }
 
@@ -234,11 +238,15 @@ onMounted(() => {
   watch(() => props.status, () => {
     requestAnimationFrame(() => {
       if (!controller.signal.aborted && path === route.fullPath && props.schedule) {
+        const list = document.getElementById('schedule-list')
         if (restore) {
+          if (list && restore.listTop !== undefined) {
+            list.scrollTop = restore.listTop
+          }
           window.scrollTo({ top: restore.top, behavior: 'instant' })
         }
-        else {
-          positionList()
+        else if (list && !list.scrollTop) {
+          positionList(list)
         }
       }
       cancel()
@@ -248,18 +256,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <section
-    aria-label="Spielplan"
-    class="space-y-6"
-    :style="{ '--schedule-toolbar': `${pinToolbar ? toolbarHeight : 0}px` }"
-  >
+  <section aria-label="Spielplan" class="space-y-6">
     <div
-      ref="toolbar"
       class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3"
-      :class="{
-        'mb-0 pb-3 [@media(min-height:640px)]:pt-2': !calendar,
-        'sticky top-(--ui-header-height) z-10 -mx-px bg-default px-px shadow-[inset_0_-1px_var(--ui-border)]': pinToolbar,
-      }"
+      :class="{ 'mb-0 pb-3 [@media(min-height:640px)]:pt-2': !calendar }"
     >
       <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents md:w-auto">
         <TeamScheduleFilter

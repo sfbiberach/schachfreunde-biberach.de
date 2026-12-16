@@ -101,14 +101,15 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
 <template>
   <UCard variant="subtle" :class="{ 'overflow-clip': !teamName }" :ui="{ body: 'p-0 sm:p-0' }">
     <UTable
+      v-bind="teamName ? {} : { 'id': 'schedule-list', 'role': 'region', 'aria-label': 'Begegnungen im Spielplan', 'tabindex': 0 }"
       :sticky="teamName ? false : 'header'"
       :data="matches"
       :columns="matchColumns"
       :get-row-id="match => match.id"
       :meta="{ class: { tr: row => rowClass(row.original.id) } }"
       :ui="{
-        root: teamName ? undefined : 'overflow-visible',
-        thead: teamName ? undefined : 'top-[calc(var(--ui-header-height)+var(--schedule-toolbar))] bg-default backdrop-blur-none',
+        root: teamName ? undefined : 'max-h-[60svh] scroll-pt-12 scroll-mt-(--ui-header-height) focus-visible:-outline-offset-3',
+        thead: teamName ? undefined : 'bg-default backdrop-blur-none',
         base: 'w-full min-w-72 table-fixed',
         separator: teamName ? undefined : 'bg-(--ui-border)',
         tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
@@ -149,7 +150,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
           class="inline-block max-w-full text-pretty wrap-anywhere"
           :class="[
             (row.original.teamPath || row.original.reportUrl) && 'underline-offset-3 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-primary',
-            row.original.teamPath ? 'scroll-mt-[calc(var(--ui-header-height)+var(--schedule-toolbar)+3rem)]' : 'scroll-mt-24',
+            !row.original.teamPath && 'scroll-mt-24',
           ]"
         >
           <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.home === owner(row.original) }">{{ row.original.homeLabel ?? row.original.home }}</span>
