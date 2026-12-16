@@ -2,7 +2,7 @@ import type { WeekFixture } from '../shared/types/clubPulse'
 import { describe, expect, it } from 'vitest'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
 import { nextLeagueMatchId, ownScoreSide } from '../app/utils/league'
-import { fixtureLink, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
+import { fixtureLink, mobileScheduleStart, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
 const first = '/mannschaften/mannschaft-jugend-1'
@@ -58,6 +58,23 @@ describe('public fixture list and date selection', () => {
     expect(scheduleEntryIndex(games, undefined, () => true)).toBe(1)
     expect(scheduleEntryIndex(games.slice(3), '4', () => true)).toBeUndefined()
     expect(scheduleEntryIndex(games.slice(1), '4', () => true)).toBeUndefined()
+  })
+
+  it('keeps the latest matchday together with pending and future games on mobile', () => {
+    const old = { date: '2026-10-01', result: '2:2' }
+    const last = { date: '2026-12-13', result: '3:1' }
+    const pending = { date: last.date }
+    const games = [...Array.from({ length: 28 }, (_, day) => ({ ...old, date: `2026-10-${String(day + 1).padStart(2, '0')}` })), pending, last, last, tomorrow]
+    expect(mobileScheduleStart(games)).toBe(28)
+    expect(mobileScheduleStart([old, pending, last, last, tomorrow])).toBe(0)
+    expect(mobileScheduleStart([tomorrow, later])).toBe(0)
+    expect(mobileScheduleStart([])).toBe(0)
+  })
+
+  it('leaves several results visible when the season is over, including tied dates', () => {
+    const games = [1, 2, 3, 3, 4, 5].map(day => ({ date: `2026-12-0${day}`, result: '4:4' }))
+    expect(mobileScheduleStart(games)).toBe(2)
+    expect(mobileScheduleStart(games.slice(-3))).toBe(0)
   })
 
   it('accepts consecutive earlier seasons only and keeps links in that season', () => {

@@ -94,6 +94,16 @@ export function scheduleEntryIndex(games: Pick<LeagueMatch, 'date' | 'id' | 'res
   return start || undefined
 }
 
+// Start on the last completed matchday. Keep at least three rows at
+// season end, never split a date or hide just one game behind a button.
+export function mobileScheduleStart(games: Pick<LeagueMatch, 'date' | 'result'>[]) {
+  let start = Math.min(games.findLastIndex(game => !!game.result?.trim()), games.length - 3)
+  while (start > 0 && games[start - 1]!.date === games[start]!.date) {
+    start--
+  }
+  return start > 1 ? start : 0
+}
+
 export function validScheduleMonth(value: unknown, today: string) {
   return typeof value === 'string' && validScheduleDate(`${value}-01`, today) ? value : undefined
 }

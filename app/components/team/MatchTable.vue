@@ -10,7 +10,8 @@ type MatchRow = LeagueMatch & {
   awayLabel?: string
 }
 
-const props = defineProps<{ matches: MatchRow[], season: string, teamName?: string, nextId?: string, selectedId?: string, targeted?: boolean }>()
+const props = defineProps<{ matches: MatchRow[], season: string, teamName?: string, nextId?: string, selectedId?: string, targeted?: boolean, pageScroll?: boolean, earlier?: number }>()
+const emit = defineEmits<{ showEarlier: [] }>()
 const matches = computed(() => props.matches)
 const owner = (match: MatchRow) => props.teamName ?? match.own ?? ''
 
@@ -101,15 +102,15 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
 <template>
   <UCard variant="subtle" :class="{ 'overflow-clip': !teamName }" :ui="{ body: 'p-0 sm:p-0' }">
     <UTable
-      v-bind="teamName ? {} : { 'id': 'schedule-list', 'role': 'region', 'aria-label': 'Begegnungen im Spielplan', 'tabindex': 0 }"
+      v-bind="teamName ? {} : { 'id': 'schedule-list', 'role': 'region', 'aria-label': 'Begegnungen im Spielplan', 'tabindex': pageScroll ? undefined : 0 }"
       :sticky="teamName ? false : 'header'"
       :data="matches"
       :columns="matchColumns"
       :get-row-id="match => match.id"
       :meta="{ class: { tr: row => rowClass(row.original.id) } }"
       :ui="{
-        root: teamName ? undefined : 'max-h-[60svh] max-md:[@media(min-height:640px)]:max-h-[70svh] scroll-pt-12 scroll-mt-(--ui-header-height) focus-visible:-outline-offset-3',
-        thead: teamName ? undefined : 'bg-default backdrop-blur-none',
+        root: teamName ? undefined : pageScroll ? 'overflow-visible [overflow-anchor:none]' : 'max-h-[60svh] scroll-pt-12 scroll-mt-(--ui-header-height) focus-visible:-outline-offset-3',
+        thead: teamName ? undefined : 'bg-default backdrop-blur-none max-md:top-[calc(var(--ui-header-height)+var(--schedule-toolbar))]',
         base: 'w-full min-w-72 table-fixed',
         separator: teamName ? undefined : 'bg-(--ui-border)',
         tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
@@ -118,6 +119,20 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       }"
       :caption="`Spielplan der Saison ${season}`"
     >
+      <template v-if="earlier" #body-top>
+        <tr>
+          <td colspan="3" class="p-1 text-center">
+            <UButton
+              label="Ältere Spiele anzeigen"
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              @click="emit('showEarlier')"
+            />
+          </td>
+        </tr>
+      </template>
+
       <template #date-cell="{ row }">
         <div class="flex flex-col gap-0.5 md:flex-row md:items-baseline md:gap-2">
           <time
@@ -151,6 +166,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
           :class="[
             (row.original.teamPath || row.original.reportUrl) && 'underline-offset-3 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-primary',
             !row.original.teamPath && 'scroll-mt-24',
+            pageScroll && 'scroll-mt-[calc(var(--ui-header-height)+var(--schedule-toolbar)+4rem)]',
           ]"
         >
           <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.home === owner(row.original) }">{{ row.original.homeLabel ?? row.original.home }}</span>

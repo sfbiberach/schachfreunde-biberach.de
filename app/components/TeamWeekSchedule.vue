@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
-import { useNow } from '@vueuse/core'
+import { useElementSize, useMediaQuery, useNow, useWindowSize } from '@vueuse/core'
 import { berlinLeagueTime } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
-import { scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
+import { mobileScheduleStart, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
 import HEventMonth from '../vendor/happydesigns/HEventMonth.vue'
 
 const props = defineProps<{
@@ -58,6 +58,40 @@ const linkedMonth = computed(() => validScheduleMonth(route.query.month, anchor.
 const hasTarget = computed(() => weekView.value || !!linkedDay.value || !!linkedMonth.value)
 const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && hasTarget.value))
 
+const mobile = useMediaQuery('(width < 48rem)')
+const toolbar = useTemplateRef('toolbar')
+const { height: toolbarHeight } = useElementSize(toolbar, undefined, { box: 'border-box' })
+const { height: screenHeight } = useWindowSize()
+const pinToolbar = computed(() => mobile.value && !calendar.value && toolbarHeight.value > 0 && screenHeight.value >= 512 && toolbarHeight.value <= screenHeight.value / 4)
+// Keep a pinned filter in place if changing it would shrink the list
+// above the viewport and leave the visitor looking at the page footer.
+watch([selected, season, calendar], () => {
+  const bar = toolbar.value
+  const section = bar?.parentElement
+  if (mobile.value && section && bar && section.getBoundingClientRect().top < bar.getBoundingClientRect().top) {
+    section.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
+})
+
+const expanded = ref(false)
+watch([selected, season], () => {
+  expanded.value = false
+})
+const earlier = computed(() => mobile.value && !archive.value && !expanded.value && !hasTarget.value && !route.hash
+  ? mobileScheduleStart(rows.value)
+  : 0)
+const visibleRows = computed(() => earlier.value ? rows.value.slice(earlier.value) : rows.value)
+
+async function revealEarlier() {
+  expanded.value = true
+  await nextTick()
+  const first = document.querySelector<HTMLAnchorElement>('#schedule-list tbody a')
+  first?.focus({ preventScroll: true })
+  if (first && first.getBoundingClientRect().bottom > window.innerHeight) {
+    first.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }
+}
+
 function alignRow(list: HTMLElement, row: HTMLTableRowElement) {
   const head = row.closest('table')?.tHead
   if (!head) {
@@ -80,6 +114,9 @@ function alignRow(list: HTMLElement, row: HTMLTableRowElement) {
 // Keep the page heading in view. Use the space visible below it when
 // deciding how many of the latest results fit alongside the next match.
 function positionList(list: HTMLElement) {
+  if (mobile.value) {
+    return
+  }
   const table = list.querySelector('table')
   const body = table?.tBodies[0]
   if (!body || !table?.tHead || list.scrollHeight <= list.clientHeight) {
@@ -225,6 +262,7 @@ onBeforeRouteLeave((to) => {
     const schedulePosition = {
       path: route.fullPath,
       top: window.scrollY,
+      expanded: expanded.value,
       listTop: document.getElementById('schedule-list')?.scrollTop,
     }
     window.history.replaceState({ ...window.history.state, schedulePosition }, '')
@@ -235,6 +273,7 @@ onMounted(() => {
   const { schedulePosition, scroll } = window.history.state ?? {}
   const path = route.fullPath
   const restore = schedulePosition?.path === path ? schedulePosition : scroll
+  expanded.value = !!restore?.expanded
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
   if (!restore && (calendar.value || archive.value || route.hash || navigation?.type === 'back_forward')) {
     return
@@ -269,8 +308,16 @@ onMounted(() => {
 </script>
 
 <template>
-  <section aria-label="Spielplan" class="space-y-8">
-    <div class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3">
+  <section
+    aria-label="Spielplan"
+    class="space-y-8 scroll-mt-(--ui-header-height)"
+    :style="{ '--schedule-toolbar': pinToolbar ? `${toolbarHeight}px` : '0px' }"
+  >
+    <div
+      ref="toolbar"
+      class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3 max-md:-mt-2 max-md:mb-6 max-md:py-2"
+      :class="{ 'sticky top-(--ui-header-height) z-10 bg-default': pinToolbar }"
+    >
       <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents md:w-auto">
         <TeamScheduleFilter
           :teams="teams"
@@ -389,7 +436,15 @@ onMounted(() => {
     <p v-else-if="!games.length" role="status" class="text-muted">
       {{ weeks.length && weeks.every(week => week.partial === false) ? 'Keine Begegnungen im erfassten Zeitraum.' : 'Für diese Auswahl liegen keine gesicherten Begegnungen vor.' }}
     </p>
-    <TeamMatchTable v-else :matches="rows" :season="seasonName" :next-id="nextId" />
+    <TeamMatchTable
+      v-else
+      :matches="visibleRows"
+      :season="seasonName"
+      :next-id="nextId"
+      :page-scroll="mobile"
+      :earlier="earlier"
+      @show-earlier="revealEarlier"
+    />
     <span v-if="calendar" role="status" class="sr-only">
       <template v-if="schedule">
         {{ requested ? formatMatchWeek(requested) : date ? formatLeagueDate(date) : 'Monatsübersicht' }}
