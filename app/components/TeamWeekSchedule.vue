@@ -186,6 +186,24 @@ onMounted(() => {
 <template>
   <section aria-label="Spielplan" class="space-y-6">
     <div class="space-y-3">
+      <div
+        v-if="games.length || status === 'pending'"
+        role="group"
+        aria-label="Spielplanaktionen"
+        class="flex min-h-7 flex-wrap items-center gap-1 sm:justify-end"
+      >
+        <UButton
+          v-if="!calendar && nextId && rows[0]?.id !== nextId"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          label="Zum nächsten Spiel"
+          trailing-icon="i-lucide-arrow-down"
+          aria-controls="next-fixture"
+          @click="jumpToMatch"
+        />
+        <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
+      </div>
       <div class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2">
         <TeamScheduleFilter
           :teams="teams"
@@ -213,24 +231,6 @@ onMounted(() => {
             @click="changeView(view.value)"
           />
         </UFieldGroup>
-      </div>
-      <div
-        v-if="games.length || status === 'pending'"
-        role="group"
-        aria-label="Spielplanaktionen"
-        class="flex min-h-7 flex-wrap items-center gap-1"
-      >
-        <UButton
-          v-if="!calendar && nextId && rows[0]?.id !== nextId"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          label="Zum nächsten Spiel"
-          trailing-icon="i-lucide-arrow-down"
-          aria-controls="next-fixture"
-          @click="jumpToMatch"
-        />
-        <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
       </div>
     </div>
     <p v-if="error || partial || schedule?.incomplete" role="status" class="text-sm text-muted">
