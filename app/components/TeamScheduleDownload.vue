@@ -29,34 +29,22 @@ async function download() {
 </script>
 
 <template>
-  <template v-if="events.length">
-    <UDropdownMenu
-      :items="[{ label: 'Kalenderdatei herunterladen', description: `${countLabel} · .ics`, icon: 'i-lucide-download', onSelect: download }]"
-      :content="{ align: 'end' }"
-    >
-      <UButton
-        aria-label="Weitere Spielplanaktionen"
-        icon="i-lucide-ellipsis"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        square
-        class="text-muted sm:hidden"
-        :aria-describedby="events.length < games.length ? 'schedule-export-note' : undefined"
-      />
-    </UDropdownMenu>
+  <UDropdownMenu
+    v-if="events.length"
+    :items="[{ label: 'Kalenderdatei herunterladen', description: `${countLabel} · .ics`, icon: 'i-lucide-download', onSelect: download }]"
+    :content="{ align: 'end' }"
+  >
     <UButton
-      label="Kalenderdatei"
-      icon="i-lucide-download"
+      aria-label="Weitere Spielplanaktionen"
+      icon="i-lucide-ellipsis"
       color="neutral"
       variant="ghost"
       size="sm"
-      class="hidden sm:inline-flex"
-      :aria-label="`Kalenderdatei herunterladen (.ics) · ${countLabel}`"
+      square
+      class="text-muted"
       :aria-describedby="events.length < games.length ? 'schedule-export-note' : undefined"
-      @click="download"
     />
-  </template>
+  </UDropdownMenu>
   <span v-if="events.length < games.length" id="schedule-export-note" class="basis-full text-sm text-muted">
     Spiele ohne eindeutige Startzeit sind vom Export ausgenommen.
   </span>

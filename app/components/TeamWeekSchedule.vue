@@ -257,11 +257,11 @@ onMounted(() => {
       ref="toolbar"
       class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3"
       :class="{
-        'max-sm:[@media(min-height:640px)]:py-2': !calendar,
-        'sticky top-(--ui-header-height) z-10 -mx-px bg-default px-px': pinToolbar,
+        'mb-0 pb-3 [@media(min-height:640px)]:pt-2': !calendar,
+        'sticky top-(--ui-header-height) z-10 -mx-px bg-default px-px shadow-[inset_0_-1px_var(--ui-border)]': pinToolbar,
       }"
     >
-      <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents sm:w-auto">
+      <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents md:w-auto">
         <TeamScheduleFilter
           :teams="teams"
           :open="openFilter === 'team'"
@@ -280,7 +280,7 @@ onMounted(() => {
           @load="load"
         />
       </div>
-      <UFieldGroup class="@max-xs:ms-auto sm:ms-auto" size="sm" aria-label="Ansicht" role="group">
+      <UFieldGroup class="@max-xs:ms-auto md:ms-auto" size="sm" aria-label="Ansicht" role="group">
         <UButton
           v-for="view in views"
           :key="view.value"
@@ -297,21 +297,19 @@ onMounted(() => {
         v-if="games.length || status === 'pending'"
         role="group"
         aria-label="Spielplanaktionen"
-        class="flex min-h-7 flex-wrap items-center gap-1 ms-auto sm:order-first sm:basis-full sm:justify-end"
+        class="flex min-h-7 flex-wrap items-center gap-1 ms-auto md:ms-2"
       >
         <UButton
           v-if="!calendar && nextId && rows[0]?.id !== nextId"
           color="neutral"
           variant="ghost"
           size="sm"
-          class="max-sm:text-muted max-sm:font-normal"
+          class="text-muted font-normal"
+          label="Nächstes Spiel"
           trailing-icon="i-lucide-arrow-down"
           aria-controls="next-fixture"
           @click="jumpToMatch"
-        >
-          <span class="sm:hidden">Nächstes Spiel</span>
-          <span class="hidden sm:inline">Zum nächsten Spiel</span>
-        </UButton>
+        />
         <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
       </div>
     </div>
