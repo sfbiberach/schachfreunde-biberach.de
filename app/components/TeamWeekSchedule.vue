@@ -57,7 +57,7 @@ const linkedMonth = computed(() => validScheduleMonth(route.query.month, anchor.
 const hasTarget = computed(() => weekView.value || !!linkedDay.value || !!linkedMonth.value)
 const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && hasTarget.value))
 const toolbar = useTemplateRef('toolbar')
-const { height: toolbarHeight } = useElementSize(toolbar)
+const { height: toolbarHeight } = useElementSize(toolbar, undefined, { box: 'border-box' })
 const { height: viewportHeight } = useWindowSize()
 // With little vertical room keep only the column headings pinned.
 const pinToolbar = computed(() => !calendar.value && rows.value.length > 0
@@ -256,7 +256,10 @@ onMounted(() => {
     <div
       ref="toolbar"
       class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3"
-      :class="{ 'sticky top-(--ui-header-height) z-10 -mx-px bg-default px-px': pinToolbar }"
+      :class="{
+        'max-sm:[@media(min-height:640px)]:py-2': !calendar,
+        'sticky top-(--ui-header-height) z-10 -mx-px bg-default px-px': pinToolbar,
+      }"
     >
       <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents sm:w-auto">
         <TeamScheduleFilter
