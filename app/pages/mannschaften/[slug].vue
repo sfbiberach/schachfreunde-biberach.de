@@ -166,11 +166,13 @@ onScopeDispose(() => {
 })
 const currentSeason = computed(() => displayedLeague.value?.season ?? page.value?.league?.season)
 const selectedSeason = computed(() => archiveSeason.value ?? currentSeason.value)
-const seasonDirectory = useState<string[]>(`league-seasons:${leagueEndpoint}`, () => [])
-const seasonDirectoryExpires = useState<number>(`league-seasons-expires:${leagueEndpoint}`, () => 0)
-const directoryPartial = useState<boolean>(`league-seasons-partial:${leagueEndpoint}`, () => false)
-const directoryLoading = ref(false)
-const directoryError = ref(false)
+const {
+  seasons: seasonDirectory,
+  partial: directoryPartial,
+  loading: directoryLoading,
+  error: directoryError,
+  load: loadSeasonDirectory,
+} = useLeagueSeasons(leagueEndpoint.split('/').at(-1)!)
 const archiveLoading = ref(false)
 const archiveError = ref<'missing' | 'failed'>()
 const archiveData = shallowRef<TeamData>()
@@ -179,31 +181,8 @@ let selection: AbortController | undefined
 
 const seasonItems = computed(() => {
   const seasons = [...new Set([currentSeason.value, archiveData.value?.season, ...seasonDirectory.value].filter((value): value is string => !!value))]
-  return seasons.sort().reverse().map(season => ({
-    value: season,
-    label: season,
-  }))
+  return seasons.sort().reverse()
 })
-
-async function loadSeasonDirectory() {
-  if (directoryLoading.value || seasonDirectoryExpires.value > Date.now()) {
-    return
-  }
-  directoryLoading.value = true
-  directoryError.value = false
-  try {
-    const { seasons, partial } = await $fetch('/api/league/seasons', { query: { team: leagueEndpoint.split('/').at(-1) } })
-    seasonDirectory.value = seasons
-    directoryPartial.value = partial
-    seasonDirectoryExpires.value = Date.now() + (partial ? 5 : 30) * 60_000
-  }
-  catch {
-    directoryError.value = true
-  }
-  finally {
-    directoryLoading.value = false
-  }
-}
 
 function chooseSeason(season: string) {
   if (season === selectedSeason.value) {
@@ -318,23 +297,14 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
     >
       <div class="not-prose mb-4 flex flex-wrap items-center justify-between gap-2 sm:justify-end">
         <label id="team-season-label" class="text-sm font-medium text-muted">Saison</label>
-        <USelectMenu
-          :model-value="selectedSeason"
-          :items="seasonItems"
-          value-key="value"
-          :search-input="seasonItems.length > 8 ? { placeholder: 'Saison suchen …', autofocus: false } : false"
+        <TeamSeasonSelect
+          :selected="selectedSeason"
+          :seasons="seasonItems"
           :loading="directoryLoading"
-          icon="i-lucide-calendar-days"
-          color="neutral"
-          size="sm"
           aria-labelledby="team-season-label"
-          @update:model-value="chooseSeason"
-          @update:open="open => open && loadSeasonDirectory()"
-        >
-          <template #empty>
-            {{ directoryLoading ? 'Saisons werden geladen …' : 'Keine passende Saison' }}
-          </template>
-        </USelectMenu>
+          @select="chooseSeason"
+          @load="loadSeasonDirectory"
+        />
         <p v-if="directoryError || directoryPartial" class="basis-full text-sm text-muted sm:text-right" role="status">
           {{ directoryError ? 'Saisonliste derzeit nicht verfügbar.' : 'Saisonliste derzeit unvollständig.' }}
         </p>

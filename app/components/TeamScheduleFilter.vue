@@ -20,7 +20,7 @@ const items = computed(() => [
     :ui="field"
     color="neutral"
     aria-label="Mannschaft filtern"
-    class="w-46 max-w-full"
+    class="w-full sm:w-46"
     @update:model-value="emit('select', $event === 'all' ? '' : $event)"
   />
 </template>

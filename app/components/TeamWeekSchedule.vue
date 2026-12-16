@@ -35,28 +35,12 @@ function jumpToMatch() {
 }
 
 const anchor = computed(() => archive.value ? `${season.value}-07-01` : now.value.date)
-const options = ref<string[]>([])
-const loading = ref(false)
-const partial = ref(false)
-const seasons = computed(() => [...new Set([props.current, ...options.value, ...(props.schedule && archive.value ? [archive.value] : [])])].sort().reverse())
-
-async function loadSeasons(open: boolean) {
-  if (!open || loading.value || (options.value.length && !partial.value)) {
-    return
-  }
-  loading.value = true
-  try {
-    const result = await $fetch('/api/league/seasons', { query: { team: 'all' }, retry: 0 })
-    options.value = result.seasons.filter(item => item < props.current)
-    partial.value = result.partial
-  }
-  catch {
-    partial.value = true
-  }
-  finally {
-    loading.value = false
-  }
-}
+const { seasons: options, loading, partial, error, load } = useLeagueSeasons('all')
+const seasons = computed(() => [...new Set([
+  props.current,
+  ...options.value.filter(item => item < props.current),
+  ...(props.schedule && archive.value ? [archive.value] : []),
+])].sort().reverse())
 
 const views = [
   { label: 'Liste', value: 'list', icon: 'i-lucide-list' },
@@ -201,50 +185,61 @@ onMounted(() => {
 
 <template>
   <section aria-label="Spielplan" class="space-y-6">
-    <div class="flex flex-wrap items-center gap-x-1 gap-y-3 sm:gap-x-2">
-      <USelect
-        :items="seasons"
-        :model-value="seasonName"
-        aria-label="Saison"
-        color="neutral"
-        size="sm"
-        class="w-25"
-        :ui="{ base: 'ring-default' }"
-        :loading="loading"
-        @update:open="loadSeasons"
-        @update:model-value="selectSeason"
-      />
-      <TeamScheduleFilter
-        :teams="teams"
-        :selected="selected"
-        @select="replace({ team: scheduleTeamQuery($event) })"
-      />
-      <UButton
-        v-if="!calendar && nextId && rows[0]?.id !== nextId"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        label="Zum nächsten Spiel"
-        trailing-icon="i-lucide-arrow-down"
-        aria-controls="next-fixture"
-        @click="jumpToMatch"
-      />
-      <UFieldGroup class="ms-auto" size="sm" aria-label="Ansicht" role="group">
-        <UButton
-          v-for="view in views"
-          :key="view.value"
-          color="neutral"
-          :variant="calendar === (view.value === 'calendar') ? 'subtle' : 'outline'"
-          class="aria-pressed:text-highlighted aria-[pressed=false]:text-muted"
-          :aria-pressed="calendar === (view.value === 'calendar')"
-          :icon="view.icon"
-          :label="view.label"
-          @click="changeView(view.value)"
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2">
+        <TeamScheduleFilter
+          :teams="teams"
+          :selected="selected"
+          @select="replace({ team: scheduleTeamQuery($event) })"
         />
-      </UFieldGroup>
+        <TeamSeasonSelect
+          :selected="seasonName"
+          :seasons="seasons"
+          :loading="loading"
+          aria-label="Saison"
+          @select="selectSeason"
+          @load="load"
+        />
+        <UFieldGroup class="ms-auto" size="sm" aria-label="Ansicht" role="group">
+          <UButton
+            v-for="view in views"
+            :key="view.value"
+            color="neutral"
+            :variant="calendar === (view.value === 'calendar') ? 'subtle' : 'outline'"
+            class="aria-pressed:text-highlighted aria-[pressed=false]:text-muted"
+            :aria-pressed="calendar === (view.value === 'calendar')"
+            :icon="view.icon"
+            :label="view.label"
+            @click="changeView(view.value)"
+          />
+        </UFieldGroup>
+      </div>
+      <div
+        v-if="games.length || status === 'pending'"
+        role="group"
+        aria-label="Spielplanaktionen"
+        class="flex min-h-7 flex-wrap items-center gap-1"
+      >
+        <UButton
+          v-if="!calendar && nextId && rows[0]?.id !== nextId"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          label="Zum nächsten Spiel"
+          trailing-icon="i-lucide-arrow-down"
+          aria-controls="next-fixture"
+          @click="jumpToMatch"
+        />
+        <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
+      </div>
     </div>
-    <p v-if="partial || schedule?.incomplete" role="status" class="text-sm text-muted">
-      {{ partial ? 'Die Saisonliste ist unvollständig.' : 'Einzelne historische Spielpläne sind nicht verfügbar.' }}
+    <p v-if="error || partial || schedule?.incomplete" role="status" class="text-sm text-muted">
+      <template v-if="error">
+        Saisonliste derzeit nicht verfügbar.
+      </template>
+      <template v-else>
+        {{ partial ? 'Die Saisonliste ist unvollständig.' : 'Einzelne historische Spielpläne sind nicht verfügbar.' }}
+      </template>
     </p>
     <p v-if="status === 'error'" role="status" class="text-muted">
       Spielplan derzeit nicht verfügbar.
@@ -305,7 +300,6 @@ onMounted(() => {
       {{ weeks.length && weeks.every(week => week.partial === false) ? 'Keine Begegnungen im erfassten Zeitraum.' : 'Für diese Auswahl liegen keine gesicherten Begegnungen vor.' }}
     </p>
     <TeamMatchTable v-else :matches="rows" :season="seasonName" :next-id="nextId" />
-    <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
   </section>
 </template>
 

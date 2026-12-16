@@ -28,22 +28,18 @@ async function download() {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-    <UButton
-      v-if="events.length"
-      label="Saison herunterladen (.ics)"
-      icon="i-lucide-download"
-      color="neutral"
-      variant="outline"
-      size="sm"
-      aria-describedby="schedule-export-note"
-      @click="download"
-    />
-    <p id="schedule-export-note" class="text-sm text-muted">
-      <template v-if="events.length">
-        {{ events.length === 1 ? '1 Termin' : `${events.length} Termine` }} · Verlegungen werden nach dem Import nicht automatisch übernommen.
-      </template>
-      <span v-if="events.length < games.length">Spiele ohne eindeutige Startzeit sind vom Export ausgenommen.</span>
-    </p>
-  </div>
+  <UButton
+    v-if="events.length"
+    label="Kalenderdatei"
+    icon="i-lucide-download"
+    color="neutral"
+    variant="ghost"
+    size="sm"
+    :aria-label="`Kalenderdatei herunterladen (.ics) · ${events.length} ${events.length === 1 ? 'Termin' : 'Termine'}`"
+    :aria-describedby="events.length < games.length ? 'schedule-export-note' : undefined"
+    @click="download"
+  />
+  <span v-if="events.length < games.length" id="schedule-export-note" class="basis-full text-sm text-muted">
+    Spiele ohne eindeutige Startzeit sind vom Export ausgenommen.
+  </span>
 </template>
