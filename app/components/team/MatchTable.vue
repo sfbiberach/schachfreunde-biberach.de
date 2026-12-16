@@ -10,13 +10,13 @@ type MatchRow = LeagueMatch & {
   awayLabel?: string
 }
 
-const props = defineProps<{ matches: MatchRow[], season: string, teamName?: string, nextId?: string }>()
+const props = defineProps<{ matches: MatchRow[], season: string, teamName?: string, nextId?: string, selectedId?: string, targeted?: boolean }>()
 const matches = computed(() => props.matches)
 const owner = (match: MatchRow) => props.teamName ?? match.own ?? ''
 
 const now = shallowRef(new Date())
 const today = computed(() => getBerlinDateKey(now.value))
-const nextMatchId = computed(() => props.teamName ? nextLeagueMatchId(matches.value, now.value) : props.nextId)
+const nextMatchId = computed(() => props.targeted ? undefined : props.teamName ? nextLeagueMatchId(matches.value, now.value) : props.nextId)
 const visibility = useDocumentVisibility()
 
 // Advance the marker at minute boundaries without polling nuLiga or ticking in a hidden tab.
@@ -34,6 +34,13 @@ onMounted(() => watch([visibility, matches], ([state], _, onCleanup) => {
   tick()
   onCleanup(() => clearTimeout(timer))
 }, { immediate: true }))
+
+function rowClass(id: string) {
+  if (id === props.selectedId) {
+    return 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-primary)]'
+  }
+  return id === nextMatchId.value ? 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-border-accented)]' : ''
+}
 
 const compactDateFormatter = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
@@ -97,7 +104,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       :data="matches"
       :columns="matchColumns"
       :get-row-id="match => match.id"
-      :meta="{ class: { tr: row => row.original.id === nextMatchId ? 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-border-accented)]' : '' } }"
+      :meta="{ class: { tr: row => rowClass(row.original.id) } }"
       :ui="{
         base: 'w-full min-w-72 table-fixed',
         separator: teamName ? undefined : 'bg-(--ui-border)',
@@ -110,8 +117,9 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       <template #date-cell="{ row }">
         <div class="flex flex-col gap-0.5 md:flex-row md:items-baseline md:gap-2">
           <time
-            :id="!teamName && row.original.id === nextMatchId ? 'next-fixture' : undefined"
-            :tabindex="!teamName && row.original.id === nextMatchId ? -1 : undefined"
+            :id="row.original.id === selectedId ? 'selected-fixture' : !teamName && row.original.id === nextMatchId ? 'next-fixture' : undefined"
+            :tabindex="row.original.id === selectedId || (!teamName && row.original.id === nextMatchId) ? -1 : undefined"
+            :aria-current="row.original.id === selectedId ? 'true' : undefined"
             :datetime="row.original.date" class="scroll-mt-24 whitespace-nowrap font-medium text-highlighted focus-visible:outline-primary"
           >
             <span class="md:hidden">{{ formatCompactDate(row.original.date) }}</span>
@@ -123,6 +131,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       </template>
 
       <template #pairing-cell="{ row }">
+        <span v-if="row.original.id === selectedId" class="sr-only">Ausgewählte Begegnung: </span>
         <template v-if="row.original.id === nextMatchId">
           <span v-if="row.original.date === today" class="block text-xs font-medium text-toned sm:me-2 sm:inline">Heute</span>
           <span v-else class="sr-only">Nächstes Spiel: </span>

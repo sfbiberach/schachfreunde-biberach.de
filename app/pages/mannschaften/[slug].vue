@@ -8,6 +8,8 @@ const LEAGUE_REFRESH_DELAYS_MS = [1_000, 2_000, 4_000] as const
 
 definePageMeta({
   heroWash: 'detail',
+  // A cached team can mount before Nuxt's deferred reset to the top.
+  scrollToTop: to => !to.query.match,
   key: route => route.path,
 })
 
@@ -22,13 +24,14 @@ useSiteOgImage(page, { kind: 'team' })
 const route = useRoute()
 const router = useRouter()
 const { tab, teamLink } = useTeamLink()
+const targetMatch = computed(() => typeof route.query.match === 'string' ? route.query.match : undefined)
 const activeTab = computed<string | number>({
-  get: () => tab.value ?? 'matches',
+  get: () => targetMatch.value ? 'matches' : tab.value ?? 'matches',
   set: value => selectTab(value === 'lineup' || value === 'standings' ? value : undefined),
 })
 
 function selectTab(value: typeof tab.value) {
-  const query = { ...route.query, bereich: undefined, tab: value }
+  const query = { ...route.query, bereich: undefined, tab: value, match: value ? undefined : targetMatch.value }
   void navigateTo({ query, hash: route.hash }, { replace: true })
 }
 
@@ -47,13 +50,16 @@ onMounted(() => {
     }
   })
 
-  if (route.query.bereich !== undefined || route.query.tab !== tab.value) {
-    selectTab(tab.value)
+  if (route.query.bereich !== undefined || route.query.tab !== tab.value || (targetMatch.value && tab.value)) {
+    selectTab(targetMatch.value ? undefined : tab.value)
   }
 })
 
 const archiveSeason = computed(() => {
   const value = route.query.saison
+  if (value === page.value?.league?.season?.replace('/', '-')) {
+    return
+  }
   return typeof value === 'string' && /^20\d{2}-\d{2}$/u.test(value) ? value.replace('-', '/') : undefined
 })
 const leagueEndpoint = `/api/teams/${page.value.path.split('/').at(-1)}`
@@ -188,7 +194,7 @@ function chooseSeason(season: string) {
   if (season === selectedSeason.value) {
     return
   }
-  void navigateTo({ hash: route.hash, query: { ...route.query, saison: season === currentSeason.value ? undefined : season.replace('/', '-') } })
+  void navigateTo({ hash: route.hash, query: { ...route.query, match: undefined, saison: season === currentSeason.value ? undefined : season.replace('/', '-') } })
 }
 
 async function loadHistoricalSeason(season: string | undefined) {
@@ -261,8 +267,11 @@ onMounted(() => {
 const site = useSiteConfig()
 const copyUrl = computed(() => {
   const url = new URL(teamLink(route.path), site.url)
-  if (archiveSeason.value) {
-    url.searchParams.set('saison', archiveSeason.value.replace('/', '-'))
+  if ((archiveSeason.value || targetMatch.value) && selectedSeason.value) {
+    url.searchParams.set('saison', selectedSeason.value.replace('/', '-'))
+  }
+  if (targetMatch.value) {
+    url.searchParams.set('match', targetMatch.value)
   }
   url.hash = route.hash
   return url.href
@@ -309,7 +318,7 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           {{ directoryError ? 'Saisonliste derzeit nicht verfügbar.' : 'Saisonliste derzeit unvollständig.' }}
         </p>
       </div>
-      <TeamCompetition v-if="selectedLeague" v-model="activeTab" :team="selectedLeague" :refreshing="!archiveSeason && leagueRefreshing" />
+      <TeamCompetition v-if="selectedLeague" v-model="activeTab" :team="selectedLeague" :target-match="targetMatch" :refreshing="!archiveSeason && leagueRefreshing" />
       <UAlert
         v-else-if="archiveError"
         class="not-prose"

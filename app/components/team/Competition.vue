@@ -2,11 +2,29 @@
 import type { TabsItem } from '@nuxt/ui'
 import type { LeagueTeamSnapshot } from '../../../shared/types/league'
 import { leaguePosition } from '#shared/constants/league'
+import { resolveFixture } from '../../utils/scheduleList'
 
 const props = defineProps<{
   team: LeagueTeamSnapshot & { groupUrl: string }
   refreshing?: boolean
+  targetMatch?: string
 }>()
+
+const selectedId = computed(() => props.targetMatch ? resolveFixture(props.team.matches, props.targetMatch) : undefined)
+
+// This component mounts with the selected season's data, including slow archive loads.
+// Only a navigation moves focus, never a background result refresh.
+onMounted(() => watch(() => props.targetMatch, (target, _, onCleanup) => {
+  if (!target) {
+    return
+  }
+  const frame = requestAnimationFrame(() => {
+    const el = document.getElementById('selected-fixture') ?? document.getElementById('matches-heading')
+    el?.focus({ preventScroll: true })
+    el?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  })
+  onCleanup(() => cancelAnimationFrame(frame))
+}, { immediate: true, flush: 'post' }))
 
 const activeTab = defineModel<string | number>({ required: true })
 const position = computed(() => leaguePosition(props.team))
@@ -120,12 +138,12 @@ const tabItems = computed<TabsItem[]>(() => [
       <template #matches>
         <section aria-labelledby="matches-heading">
           <div class="mb-6">
-            <h2 id="matches-heading" class="text-2xl font-bold text-highlighted">
+            <h2 id="matches-heading" tabindex="-1" class="scroll-mt-24 text-2xl font-bold text-highlighted">
               Spielplan
             </h2>
           </div>
 
-          <TeamMatchTable v-if="matches.length" :matches="matches" :season="team.season" :team-name="team.team.name" />
+          <TeamMatchTable v-if="matches.length" :matches="matches" :season="team.season" :team-name="team.team.name" :selected-id="selectedId" :targeted="!!targetMatch" />
           <UEmpty
             v-else
             icon="i-ph-calendar-blank-duotone"

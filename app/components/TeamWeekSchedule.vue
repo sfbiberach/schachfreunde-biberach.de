@@ -25,7 +25,7 @@ const selected = computed(() => scheduleSelection(paths.value, route.query.team 
 const weeks = computed(() => props.schedule?.weeks.map(week => filterScheduleWeek(week, selected.value || paths.value)) ?? [])
 const games = computed(() => weeks.value.flatMap(week => week.fixtures ?? []))
 const archive = computed(() => props.seasonName !== props.current ? props.seasonName : undefined)
-const rows = computed(() => scheduleRows(games.value, archive.value))
+const rows = computed(() => scheduleRows(games.value, props.seasonName))
 const nextId = computed(() => archive.value ? undefined : nextLeagueMatchId(rows.value, clock.value))
 
 function jumpToMatch() {
@@ -303,7 +303,7 @@ onMounted(() => {
               />
             </UTooltip>
           </div>
-          <TeamScheduleCards v-if="agenda.length" :games="agenda" :archive="archive" stacked :single-day="!requested" />
+          <TeamScheduleCards v-if="agenda.length" :games="agenda" :season="seasonName" stacked :single-day="!requested" />
           <p v-else class="text-sm text-muted">
             {{ coverage?.partial === false ? 'Spielfrei' : 'Für diesen Zeitraum liegen keine gesicherten Begegnungen vor.' }}
           </p>

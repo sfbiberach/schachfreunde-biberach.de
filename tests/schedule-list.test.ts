@@ -2,7 +2,7 @@ import type { WeekFixture } from '../shared/types/clubPulse'
 import { describe, expect, it } from 'vitest'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
 import { nextLeagueMatchId, ownScoreSide } from '../app/utils/league'
-import { scheduleDateInMonth, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
+import { fixtureLink, resolveFixture, scheduleDateInMonth, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
 const first = '/mannschaften/mannschaft-jugend-1'
@@ -36,12 +36,12 @@ describe('public fixture list and date selection', () => {
     }))
     const other = { ...fixture, home: 'Andere', path: second }
     const games = [later, ...previous, tomorrow, other, fixture]
-    const rows = scheduleRows(games)
+    const rows = scheduleRows(games, '2026/27')
     expect(rows).toHaveLength(30)
     expect(rows.slice(26).map(row => row.home)).toEqual(['Andere', 'Gast', 'Gast', 'Gast'])
     const before = new Date('2026-12-13T08:00:00Z')
     expect(nextLeagueMatchId(rows, before)).toBe(rows[26]!.id)
-    const updated = scheduleRows(games.map(game => game === other ? { ...game, result: '4:4' } : game))
+    const updated = scheduleRows(games.map(game => game === other ? { ...game, result: '4:4' } : game), '2026/27')
     expect(updated.map(row => row.id)).toEqual(rows.map(row => row.id))
     expect(updated[26]).toMatchObject({ status: 'finished', result: '4:4' })
     expect(nextLeagueMatchId(updated, before)).toBe(rows[27]!.id)
@@ -59,13 +59,28 @@ describe('public fixture list and date selection', () => {
     }
     const season = scheduleSeason('2025-26', current)
     expect(season).toBe('2025/26')
-    expect(scheduleRows([{ ...fixture, date: '2025-12-07' }], season)[0]?.teamPath).toBe(`${first}?saison=2025-26`)
-    expect(scheduleRows([fixture])[0]?.teamPath).toBe(first)
+    const old = { ...fixture, date: '2025-12-07' }
+    expect(scheduleRows([old], season!)[0]?.teamPath).toBe(`${first}?saison=2025-26&match=2025-12-07:Gast:SF+HN-Biberach+1`)
+    expect(fixtureLink(old, season!)).toEqual(scheduleRows([old], season!)[0]?.teamPath)
+    expect(fixtureLink(fixture, current)).toBe(`${first}?saison=2026-27&match=2026-12-13:Gast:SF+HN-Biberach+1`)
+  })
+
+  it('keeps the same link when nuLiga publishes a report and refuses ambiguous or missing targets', () => {
+    const original = { ...fixture, home: 'SV A & B' }
+    const key = new URL(fixtureLink(original, '2026/27'), 'https://example.org').searchParams.get('match')!
+    const reported = { ...original, status: 'finished' as const, id: '787', result: '5:3' }
+    expect(resolveFixture([reported], key)).toBe('787')
+    const scheduled = { ...original, status: 'scheduled' as const, id: key }
+    expect(fixtureLink(scheduled, '2026/27')).toBe(fixtureLink(reported, '2026/27'))
+    expect(resolveFixture([scheduled], key)).toBe(key)
+    expect(resolveFixture([reported, { ...reported, id: '788' }], key)).toBeUndefined()
+    expect(resolveFixture([reported, { ...reported, away: 'Other' }], key)).toBeUndefined()
+    expect(resolveFixture([reported], '404')).toBeUndefined()
   })
 
   it('keeps an unknown start on the same day and never synthesizes an outcome', () => {
     const noTime = { ...fixture, time: undefined }
-    const [row] = scheduleRows([noTime])
+    const [row] = scheduleRows([noTime], '2026/27')
     expect(row?.status).toBe('scheduled')
     expect(row?.result).toBeUndefined()
     expect(row?.time).toBeUndefined()
@@ -77,6 +92,10 @@ describe('public fixture list and date selection', () => {
     for (const paths of [[first, second], [second]]) {
       const games = filterScheduleWeek(week, paths).fixtures!
       expect(games).toHaveLength(1)
+      const target = new URL(fixtureLink(games[0]!, '2026/27'), 'https://example.org')
+      expect(target.pathname).toBe(paths.includes(first) ? first : second)
+      const id = paths.includes(first) ? '111' : '222'
+      expect(resolveFixture([{ ...game, id, status: 'finished' }], target.searchParams.get('match')!)).toBe(id)
       expect(ownScoreSide(games[0]!, games[0]!.own)).toBe(paths.includes(first) ? 'away' : 'home')
     }
   })
