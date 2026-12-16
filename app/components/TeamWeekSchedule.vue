@@ -83,12 +83,18 @@ const earlier = computed(() => mobile.value && !archive.value && !expanded.value
 const visibleRows = computed(() => earlier.value ? rows.value.slice(earlier.value) : rows.value)
 
 async function revealEarlier() {
+  // UTable keeps the keyed fixture link when older rows are prepended.
+  const anchor = document.querySelector<HTMLAnchorElement>('#schedule-list tbody a')
+  const top = anchor?.getBoundingClientRect().top
   expanded.value = true
   await nextTick()
-  const first = document.querySelector<HTMLAnchorElement>('#schedule-list tbody a')
-  first?.focus({ preventScroll: true })
-  if (first && first.getBoundingClientRect().bottom > window.innerHeight) {
-    first.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  if (anchor?.isConnected && top !== undefined) {
+    window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' })
+    // Prefer the newly revealed neighbour unless the sticky header covers it.
+    const previous = anchor.closest('tr')?.previousElementSibling?.querySelector('a')
+    const headerBottom = anchor.closest('table')?.tHead?.getBoundingClientRect().bottom ?? 0
+    const target = previous && previous.getBoundingClientRect().top >= headerBottom ? previous : anchor
+    target.focus({ preventScroll: true })
   }
 }
 
