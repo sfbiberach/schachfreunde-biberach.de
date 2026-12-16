@@ -67,7 +67,7 @@ const matchColumns: TableColumn<MatchRow>[] = [
   {
     accessorKey: 'result',
     header: 'Ergebnis',
-    meta: { class: { th: 'w-22 text-left sm:w-30 md:w-44', td: 'text-left' } },
+    meta: { class: { th: `w-22 sm:w-30 md:w-44 ${props.teamName ? 'text-left' : 'text-center md:text-left'}`, td: 'text-left' } },
   },
 ]
 
@@ -108,7 +108,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       :get-row-id="match => match.id"
       :meta="{ class: { tr: row => rowClass(row.original.id) } }"
       :ui="{
-        root: teamName ? undefined : 'max-h-[60svh] scroll-pt-12 scroll-mt-(--ui-header-height) focus-visible:-outline-offset-3',
+        root: teamName ? undefined : 'max-h-[60svh] max-md:[@media(min-height:640px)]:max-h-[70svh] scroll-pt-12 scroll-mt-(--ui-header-height) focus-visible:-outline-offset-3',
         thead: teamName ? undefined : 'bg-default backdrop-blur-none',
         base: 'w-full min-w-72 table-fixed',
         separator: teamName ? undefined : 'bg-(--ui-border)',
@@ -166,7 +166,10 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       </template>
 
       <template #result-cell="{ row }">
-        <div class="grid justify-items-start gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center">
+        <div
+          class="grid justify-items-start gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center"
+          :class="{ 'max-md:justify-items-center': !teamName }"
+        >
           <span class="inline-grid grid-cols-[2.75ch_1ch_2.75ch] items-baseline text-center text-sm leading-5 font-normal whitespace-nowrap text-highlighted tabular-nums">
             <span v-if="!row.original.result" class="col-start-2 text-muted">
               <span aria-hidden="true" class="block">–</span>

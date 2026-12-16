@@ -269,11 +269,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <section aria-label="Spielplan" class="space-y-6">
-    <div
-      class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3"
-      :class="{ 'mb-0 pb-3 [@media(min-height:640px)]:pt-2': !calendar }"
-    >
+  <section aria-label="Spielplan" class="space-y-8">
+    <div class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3">
       <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents md:w-auto">
         <TeamScheduleFilter
           :teams="teams"
