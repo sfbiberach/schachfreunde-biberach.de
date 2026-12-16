@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
-import { useNow } from '@vueuse/core'
+import { useElementSize, useNow, useWindowSize } from '@vueuse/core'
 import { berlinLeagueTime } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
 import { scheduleDateInMonth, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
@@ -27,12 +27,6 @@ const games = computed(() => weeks.value.flatMap(week => week.fixtures ?? []))
 const archive = computed(() => props.seasonName !== props.current ? props.seasonName : undefined)
 const rows = computed(() => scheduleRows(games.value, props.seasonName))
 const nextId = computed(() => archive.value ? undefined : nextLeagueMatchId(rows.value, clock.value))
-
-function jumpToMatch() {
-  const target = document.getElementById('next-fixture')
-  target?.focus({ preventScroll: true })
-  target?.scrollIntoView({ block: 'start' })
-}
 
 const anchor = computed(() => archive.value ? `${season.value}-07-01` : now.value.date)
 const { seasons: options, loading, partial, error, load } = useLeagueSeasons('all')
@@ -62,6 +56,25 @@ const linkedDay = computed(() => validScheduleDate(route.query.date, anchor.valu
 const linkedMonth = computed(() => validScheduleMonth(route.query.month, anchor.value))
 const hasTarget = computed(() => weekView.value || !!linkedDay.value || !!linkedMonth.value)
 const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && hasTarget.value))
+const toolbar = useTemplateRef('toolbar')
+const { height: toolbarHeight } = useElementSize(toolbar)
+const { height: viewportHeight } = useWindowSize()
+// With little vertical room keep only the column headings pinned.
+const pinToolbar = computed(() => !calendar.value && rows.value.length > 0
+  && viewportHeight.value >= 640 && toolbarHeight.value < viewportHeight.value / 4)
+
+function jumpToMatch() {
+  const target = document.getElementById('next-fixture')
+  const row = target?.closest('tr')
+  const head = target?.closest('table')?.tHead
+  if (!target || !row || !head) {
+    return
+  }
+  target.focus({ preventScroll: true })
+  const offset = Number.parseFloat(getComputedStyle(head).top) + head.getBoundingClientRect().height
+  window.scrollBy({ top: row.getBoundingClientRect().top - offset, behavior: 'instant' })
+}
+
 const localDay = ref<string>()
 // Suggest a fixture once on first opening. A browsed month has no selected day.
 watch([calendar, () => props.schedule, hasTarget], () => {
@@ -191,8 +204,16 @@ onMounted(() => {
 </script>
 
 <template>
-  <section aria-label="Spielplan" class="space-y-6">
-    <div class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3">
+  <section
+    aria-label="Spielplan"
+    class="space-y-6"
+    :style="{ '--schedule-toolbar': `${pinToolbar ? toolbarHeight : 0}px` }"
+  >
+    <div
+      ref="toolbar"
+      class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3"
+      :class="{ 'sticky top-(--ui-header-height) z-10 bg-default': pinToolbar }"
+    >
       <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents sm:w-auto">
         <TeamScheduleFilter
           :teams="teams"

@@ -99,13 +99,16 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
 </script>
 
 <template>
-  <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0' }">
+  <UCard variant="subtle" :class="{ 'overflow-clip': !teamName }" :ui="{ body: 'p-0 sm:p-0' }">
     <UTable
+      :sticky="teamName ? false : 'header'"
       :data="matches"
       :columns="matchColumns"
       :get-row-id="match => match.id"
       :meta="{ class: { tr: row => rowClass(row.original.id) } }"
       :ui="{
+        root: teamName ? undefined : 'overflow-visible',
+        thead: teamName ? undefined : 'top-[calc(var(--ui-header-height)+var(--schedule-toolbar))] bg-muted',
         base: 'w-full min-w-72 table-fixed',
         separator: teamName ? undefined : 'bg-(--ui-border)',
         tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
@@ -144,7 +147,10 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
           :target="row.original.teamPath ? undefined : '_blank'"
           :rel="row.original.teamPath ? undefined : 'noopener noreferrer'"
           class="inline-block max-w-full text-pretty wrap-anywhere"
-          :class="(row.original.teamPath || row.original.reportUrl) && 'scroll-mt-24 underline-offset-3 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-primary'"
+          :class="[
+            (row.original.teamPath || row.original.reportUrl) && 'underline-offset-3 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-primary',
+            row.original.teamPath ? 'scroll-mt-[calc(var(--ui-header-height)+var(--schedule-toolbar)+3rem)]' : 'scroll-mt-24',
+          ]"
         >
           <span class="block sm:inline" :class="{ 'font-semibold text-highlighted': row.original.home === owner(row.original) }">{{ row.original.homeLabel ?? row.original.home }}</span>
           <span class="mx-1 hidden text-muted sm:inline">–</span>
