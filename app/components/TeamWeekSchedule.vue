@@ -42,6 +42,13 @@ const seasons = computed(() => [...new Set([
   ...(props.schedule && archive.value ? [archive.value] : []),
 ])].sort().reverse())
 
+const openFilter = ref<'team' | 'season'>()
+function setFilterOpen(filter: 'team' | 'season', open: boolean) {
+  if (open || openFilter.value === filter) {
+    openFilter.value = open ? filter : undefined
+  }
+}
+
 const views = [
   { label: 'Liste', value: 'list', icon: 'i-lucide-list' },
   { label: 'Kalender', value: 'calendar', icon: 'i-lucide-calendar-days' },
@@ -185,29 +192,13 @@ onMounted(() => {
 
 <template>
   <section aria-label="Spielplan" class="space-y-6">
-    <div class="space-y-3">
-      <div
-        v-if="games.length || status === 'pending'"
-        role="group"
-        aria-label="Spielplanaktionen"
-        class="flex min-h-7 flex-wrap items-center gap-1 sm:justify-end"
-      >
-        <UButton
-          v-if="!calendar && nextId && rows[0]?.id !== nextId"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          label="Zum nächsten Spiel"
-          trailing-icon="i-lucide-arrow-down"
-          aria-controls="next-fixture"
-          @click="jumpToMatch"
-        />
-        <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
-      </div>
-      <div class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2">
+    <div class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3">
+      <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents sm:w-auto">
         <TeamScheduleFilter
           :teams="teams"
+          :open="openFilter === 'team'"
           :selected="selected"
+          @update:open="setFilterOpen('team', $event)"
           @select="replace({ team: scheduleTeamQuery($event) })"
         />
         <TeamSeasonSelect
@@ -215,22 +206,45 @@ onMounted(() => {
           :seasons="seasons"
           :loading="loading"
           aria-label="Saison"
+          :open="openFilter === 'season'"
+          @update:open="setFilterOpen('season', $event)"
           @select="selectSeason"
           @load="load"
         />
-        <UFieldGroup class="ms-auto" size="sm" aria-label="Ansicht" role="group">
-          <UButton
-            v-for="view in views"
-            :key="view.value"
-            color="neutral"
-            :variant="calendar === (view.value === 'calendar') ? 'subtle' : 'outline'"
-            class="aria-pressed:text-highlighted aria-[pressed=false]:text-muted"
-            :aria-pressed="calendar === (view.value === 'calendar')"
-            :icon="view.icon"
-            :label="view.label"
-            @click="changeView(view.value)"
-          />
-        </UFieldGroup>
+      </div>
+      <UFieldGroup class="@max-xs:ms-auto sm:ms-auto" size="sm" aria-label="Ansicht" role="group">
+        <UButton
+          v-for="view in views"
+          :key="view.value"
+          color="neutral"
+          :variant="calendar === (view.value === 'calendar') ? 'subtle' : 'outline'"
+          class="aria-pressed:text-highlighted aria-[pressed=false]:text-muted"
+          :aria-pressed="calendar === (view.value === 'calendar')"
+          :icon="view.icon"
+          :label="view.label"
+          @click="changeView(view.value)"
+        />
+      </UFieldGroup>
+      <div
+        v-if="games.length || status === 'pending'"
+        role="group"
+        aria-label="Spielplanaktionen"
+        class="flex min-h-7 flex-wrap items-center gap-1 ms-auto sm:order-first sm:basis-full sm:justify-end"
+      >
+        <UButton
+          v-if="!calendar && nextId && rows[0]?.id !== nextId"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          class="max-sm:text-muted max-sm:font-normal"
+          trailing-icon="i-lucide-arrow-down"
+          aria-controls="next-fixture"
+          @click="jumpToMatch"
+        >
+          <span class="sm:hidden">Nächstes Spiel</span>
+          <span class="hidden sm:inline">Zum nächsten Spiel</span>
+        </UButton>
+        <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
       </div>
     </div>
     <p v-if="error || partial || schedule?.incomplete" role="status" class="text-sm text-muted">
