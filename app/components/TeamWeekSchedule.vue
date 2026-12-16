@@ -305,6 +305,7 @@ onMounted(() => {
       {{ weeks.length && weeks.every(week => week.partial === false) ? 'Keine Begegnungen im erfassten Zeitraum.' : 'Für diese Auswahl liegen keine gesicherten Begegnungen vor.' }}
     </p>
     <TeamMatchTable v-else :matches="rows" :season="seasonName" :next-id="nextId" />
+    <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
   </section>
 </template>
 
