@@ -76,21 +76,6 @@ function alignRow(list: HTMLElement, row: HTMLTableRowElement) {
   })
 }
 
-function jumpToMatch() {
-  const list = document.getElementById('schedule-list')
-  const target = document.getElementById('next-fixture')
-  const row = target?.closest('tr')
-  if (!list || !target || !row) {
-    return
-  }
-  alignRow(list, row)
-  target.focus({ preventScroll: true })
-  // Only an explicit jump may also reveal a table below the fold.
-  if (row.getBoundingClientRect().bottom > window.innerHeight || list.getBoundingClientRect().top < 0) {
-    list.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-  }
-}
-
 // Keep the page heading in view. Use the space visible below it when
 // deciding how many of the latest results fit alongside the next match.
 function positionList(list: HTMLElement) {
@@ -299,17 +284,6 @@ onMounted(() => {
         aria-label="Spielplanaktionen"
         class="flex min-h-7 flex-wrap items-center gap-1 ms-auto md:ms-2"
       >
-        <UButton
-          v-if="!calendar && nextId && rows[0]?.id !== nextId"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          class="text-muted font-normal"
-          label="Nächstes Spiel"
-          trailing-icon="i-lucide-arrow-down"
-          aria-controls="next-fixture"
-          @click="jumpToMatch"
-        />
         <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" />
       </div>
     </div>
