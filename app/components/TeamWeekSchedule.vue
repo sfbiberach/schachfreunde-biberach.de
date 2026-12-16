@@ -166,11 +166,38 @@ function replace(filters: Record<string, string | undefined>) {
   return router.replace({ query: scheduleQuery(route.query, filters), hash: route.hash })
 }
 
+// Switching views unmounts the table. Keep its offset local to this visit.
+let listPosition: { season: string, team: string, top: number } | undefined
+let openingList = false
+
 function changeView(view: 'list' | 'calendar') {
   if (calendar.value !== (view === 'calendar')) {
+    openingList = view === 'list'
+    const list = document.getElementById('schedule-list')
+    if (list) {
+      listPosition = { season: props.seasonName, team: selected.value, top: list.scrollTop }
+    }
     return replace({ view: view === 'calendar' || hasTarget.value ? view : undefined })
   }
 }
+
+// A calendar link can be opened and switched to the list before the fixtures arrive.
+watch([calendar, () => props.status], ([inCalendar, status]) => {
+  if (!openingList || inCalendar || status === 'pending') {
+    return
+  }
+  openingList = false
+  const list = document.getElementById('schedule-list')
+  if (!list) {
+    return
+  }
+  if (listPosition?.season === props.seasonName && listPosition.team === selected.value) {
+    list.scrollTop = listPosition.top
+  }
+  else if (!archive.value && !route.hash) {
+    positionList(list)
+  }
+}, { flush: 'post' })
 
 watchEffect(() => {
   if (!props.schedule || route.path !== '/spielplan') {
