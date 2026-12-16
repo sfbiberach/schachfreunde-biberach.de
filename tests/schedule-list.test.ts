@@ -2,7 +2,7 @@ import type { WeekFixture } from '../shared/types/clubPulse'
 import { describe, expect, it } from 'vitest'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
 import { nextLeagueMatchId, ownScoreSide } from '../app/utils/league'
-import { fixtureLink, resolveFixture, scheduleDateInMonth, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
+import { fixtureLink, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
 const first = '/mannschaften/mannschaft-jugend-1'
@@ -48,8 +48,16 @@ describe('public fixture list and date selection', () => {
     expect(nextLeagueMatchId(updated, new Date('2027-01-02T12:00:00Z'))).toBeUndefined()
     const now = berlinLeagueTime(Date.parse('2026-12-31T23:00:00Z'))
     expect(now.date).toBe('2027-01-01')
-    expect(scheduleDateInMonth(games, '2026-12-14')).toBe('2026-12-13')
-    expect(scheduleDateInMonth(games, '2026-11-02')).toBe('2026-11-02')
+  })
+
+  it('keeps the final results with the next game, respecting available space and open scores', () => {
+    const games = [fixture, fixture, fixture, { ...fixture, date: '2026-12-19' }, tomorrow]
+      .map((game, i) => ({ id: String(i), date: i ? game.date : '2026-11-01', result: i < 3 ? '4:4' : undefined }))
+    expect(scheduleEntryIndex(games, '4', () => true)).toBe(1)
+    expect(scheduleEntryIndex(games, '4', (a, b) => b - a < 3)).toBe(2)
+    expect(scheduleEntryIndex(games, undefined, () => true)).toBe(1)
+    expect(scheduleEntryIndex(games.slice(3), '4', () => true)).toBeUndefined()
+    expect(scheduleEntryIndex(games.slice(1), '4', () => true)).toBeUndefined()
   })
 
   it('accepts consecutive earlier seasons only and keeps links in that season', () => {

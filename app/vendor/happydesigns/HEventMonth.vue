@@ -43,7 +43,7 @@ const options = withDefaults(defineProps<{
     more: (e: number) => `+${e} more`,
   }),
 })
-const send = defineEmits<{ 'update:month': [month: string], 'select': [day: string] }>()
+const send = defineEmits<{ 'update:month': [month: string], 'select': [day: string, toggle?: boolean] }>()
 
 function formatDate(key: string, locale: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat(locale, {
@@ -227,7 +227,7 @@ watch(() => options.state, (_, before) => {
                 v-if="!day.blank" :data-date="day.key" :disabled="day.disabled" type="button"
                 :tabindex="tabStop === day.key ? 0 : -1"
                 :aria-label="day.label" :aria-current="today === day.key ? 'date' : undefined"
-                @click="send('select', day.key)" @keydown="onKey($event, day.key)"
+                @click="send('select', day.key, true)" @keydown="onKey($event, day.key)"
               >
                 <span class="day-number">{{ day.number }}</span>
                 <span v-if="day.count" class="compact-count" aria-hidden="true">
@@ -258,9 +258,9 @@ watch(() => options.state, (_, before) => {
             {{ labels.empty }}
           </p>
         </slot>
-        <p v-else>
-          {{ labels.pick }}
-        </p>
+        <slot v-else name="overview" :month-label="monthName">
+          <p>{{ labels.pick }}</p>
+        </slot>
       </template>
       <slot v-else name="notice" :state="state" :message="labels[state]">
         <p>{{ labels[state] }}</p>

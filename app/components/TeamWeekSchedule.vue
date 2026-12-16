@@ -3,7 +3,7 @@ import type { LeagueSchedule } from '~~/shared/types/clubPulse'
 import { useElementSize, useNow, useWindowSize } from '@vueuse/core'
 import { berlinLeagueTime } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
-import { scheduleDateInMonth, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
+import { scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
 import HEventMonth from '../vendor/happydesigns/HEventMonth.vue'
 
 const props = defineProps<{
@@ -63,6 +63,10 @@ const { height: viewportHeight } = useWindowSize()
 const pinToolbar = computed(() => !calendar.value && rows.value.length > 0
   && viewportHeight.value >= 640 && toolbarHeight.value < viewportHeight.value / 4)
 
+function rowOffset(head: HTMLTableSectionElement) {
+  return Number.parseFloat(getComputedStyle(head).top) + head.getBoundingClientRect().height
+}
+
 function jumpToMatch() {
   const target = document.getElementById('next-fixture')
   const row = target?.closest('tr')
@@ -71,24 +75,41 @@ function jumpToMatch() {
     return
   }
   target.focus({ preventScroll: true })
-  const offset = Number.parseFloat(getComputedStyle(head).top) + head.getBoundingClientRect().height
-  window.scrollBy({ top: row.getBoundingClientRect().top - offset, behavior: 'instant' })
+  window.scrollBy({ top: Math.ceil(row.getBoundingClientRect().top - rowOffset(head)), behavior: 'instant' })
 }
 
-const localDay = ref<string>()
-// Suggest a fixture once on first opening. A browsed month has no selected day.
-watch([calendar, () => props.schedule, hasTarget], () => {
-  if (calendar.value && props.schedule && !hasTarget.value) {
-    localDay.value = validScheduleDate(localDay.value, anchor.value) ?? (archive.value ? games.value[0]?.date : scheduleDateInMonth(games.value, now.value.date))
+// A plain visit may start at the most recent results. Never move focus or
+// override an explicit destination, browser restoration or ongoing interaction.
+function positionList() {
+  const table = toolbar.value?.parentElement?.querySelector('table')
+  const body = table?.tBodies[0]
+  if (!body || !table?.tHead || calendar.value || archive.value || window.scrollY) {
+    return
   }
-}, { immediate: true })
-const date = computed(() => requested.value?.from ?? linkedDay.value ?? (linkedMonth.value ? undefined : localDay.value))
-const month = computed(() => date.value?.slice(0, 7) ?? linkedMonth.value ?? anchor.value.slice(0, 7))
+  const offset = rowOffset(table.tHead)
+  const bottom = window.innerHeight - offset
+  const index = scheduleEntryIndex(rows.value, nextId.value, (start, end) => {
+    return body.rows[end]!.getBoundingClientRect().bottom - body.rows[start]!.getBoundingClientRect().top <= bottom
+  })
+  if (index === undefined) {
+    return
+  }
+  const next = document.getElementById('next-fixture')?.closest('tr')
+  const last = next ?? body.rows[body.rows.length - 1]
+  if (last && last.getBoundingClientRect().bottom > window.innerHeight) {
+    window.scrollBy({ top: Math.ceil(body.rows[index]!.getBoundingClientRect().top - offset), behavior: 'instant' })
+  }
+}
+
+const date = computed(() => requested.value?.from ?? linkedDay.value)
+const month = computed(() => date.value?.slice(0, 7) ?? linkedMonth.value
+  ?? (archive.value ? rows.value[0]?.date.slice(0, 7) : undefined) ?? anchor.value.slice(0, 7))
+const monthGames = computed(() => rows.value.filter(game => game.date.startsWith(month.value)))
 const coverage = computed(() => {
   const day = date.value
   return day ? weeks.value.find(week => week.from <= day && day <= week.to) : undefined
 })
-const agenda = computed(() => requested.value?.fixtures ?? games.value.filter(game => game.date === date.value))
+const agenda = computed(() => requested.value?.fixtures ?? monthGames.value.filter(game => game.date === date.value))
 const calendarLabels = {
   previous: 'Vorheriger Monat',
   next: 'Nächster Monat',
@@ -114,7 +135,6 @@ const events = computed(() => games.value.map((game) => {
 
 function selectSeason(value: string) {
   if (value !== props.seasonName) {
-    localDay.value = undefined
     return replace({
       saison: value === props.current ? undefined : value.replace('/', '-'),
       view: calendar.value ? 'calendar' : undefined,
@@ -125,7 +145,10 @@ function selectSeason(value: string) {
   }
 }
 
-function selectDay(day: string) {
+function selectDay(day: string, toggle = false) {
+  if (toggle && !requested.value && day === linkedDay.value) {
+    return selectMonth(month.value)
+  }
   return replace({ view: 'calendar', week: undefined, month: undefined, date: day })
 }
 
@@ -151,11 +174,17 @@ function replace(filters: Record<string, string | undefined>) {
   return router.replace({ query: scheduleQuery(route.query, filters), hash: route.hash })
 }
 
-function changeView(view: 'list' | 'calendar') {
+async function changeView(view: 'list' | 'calendar') {
   if (calendar.value === (view === 'calendar')) {
     return
   }
-  return replace({ view: view === 'calendar' || hasTarget.value ? view : undefined })
+  // The toolbar stops sticking in calendar mode. Keep its controls in view
+  // even if the previous list was scrolled many screens down.
+  const top = pinToolbar.value ? toolbar.value?.getBoundingClientRect().top : undefined
+  await replace({ view: view === 'calendar' || hasTarget.value ? view : undefined })
+  if (top !== undefined && toolbar.value && calendar.value) {
+    window.scrollBy({ top: toolbar.value.getBoundingClientRect().top - top, behavior: 'instant' })
+  }
 }
 
 watchEffect(() => {
@@ -180,26 +209,41 @@ watchEffect(() => {
 
 onBeforeRouteLeave((to) => {
   if (to.path.startsWith('/mannschaften/')) {
-    const schedulePosition = { path: route.fullPath, top: window.scrollY, day: localDay.value }
+    const schedulePosition = { path: route.fullPath, top: window.scrollY }
     window.history.replaceState({ ...window.history.state, schedulePosition }, '')
   }
 })
 
 onMounted(() => {
-  const position = window.history.state?.schedulePosition
-  if (position?.path !== route.fullPath) {
+  const { schedulePosition, scroll } = window.history.state ?? {}
+  const path = route.fullPath
+  const restore = schedulePosition?.path === path ? schedulePosition : scroll
+  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+  if (!restore && (path !== '/spielplan' || navigation?.type === 'back_forward' || window.scrollY)) {
     return
   }
-  localDay.value = linkedDay.value ?? validScheduleDate(position.day, anchor.value)
-  watchEffect(() => {
-    if (props.schedule) {
-      requestAnimationFrame(() => {
-        if (position.path === route.fullPath) {
-          window.scrollTo({ top: position.top, behavior: 'instant' })
+
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  onBeforeUnmount(cancel)
+  // The router may already try to restore scroll on the shorter loading page.
+  // Its scroll event must not cancel restoring the eventual full table.
+  for (const event of ['pointerdown', 'keydown', 'wheel', 'touchstart', ...restore ? [] : ['scroll']]) {
+    window.addEventListener(event, cancel, { signal: controller.signal, passive: true })
+  }
+  watch(() => props.status, () => {
+    requestAnimationFrame(() => {
+      if (!controller.signal.aborted && path === route.fullPath && props.schedule) {
+        if (restore) {
+          window.scrollTo({ top: restore.top, behavior: 'instant' })
         }
-      })
-    }
-  })
+        else {
+          positionList()
+        }
+      }
+      cancel()
+    })
+  }, { flush: 'post', once: true })
 })
 </script>
 
@@ -212,7 +256,7 @@ onMounted(() => {
     <div
       ref="toolbar"
       class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3"
-      :class="{ 'sticky top-(--ui-header-height) z-10 bg-default': pinToolbar }"
+      :class="{ 'sticky top-(--ui-header-height) z-10 -mx-px bg-default px-px': pinToolbar }"
     >
       <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents sm:w-auto">
         <TeamScheduleFilter
@@ -239,7 +283,7 @@ onMounted(() => {
           :key="view.value"
           color="neutral"
           :variant="calendar === (view.value === 'calendar') ? 'subtle' : 'outline'"
-          class="aria-pressed:text-highlighted aria-[pressed=false]:text-muted"
+          class="ring-default aria-pressed:text-highlighted aria-[pressed=false]:text-muted"
           :aria-pressed="calendar === (view.value === 'calendar')"
           :icon="view.icon"
           :label="view.label"
@@ -310,6 +354,17 @@ onMounted(() => {
           :class="{ 'opacity-70': item.confirmed }"
         />
         <span v-if="hidden">+{{ hidden }}</span>
+      </template>
+      <template #overview="{ monthLabel }">
+        <section class="min-w-0 space-y-4" aria-labelledby="agenda-month">
+          <h2 id="agenda-month" class="type-functional text-lg font-semibold text-highlighted">
+            Begegnungen im {{ monthLabel }}
+          </h2>
+          <TeamScheduleCards v-if="monthGames.length" :games="monthGames" :season="seasonName" stacked />
+          <p v-else class="text-sm text-muted">
+            Für diesen Monat liegen keine Begegnungen vor.
+          </p>
+        </section>
       </template>
       <template #detail="{ date: selectedDate }">
         <section class="min-w-0 space-y-4" aria-labelledby="agenda-day">

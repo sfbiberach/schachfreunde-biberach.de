@@ -108,7 +108,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       :meta="{ class: { tr: row => rowClass(row.original.id) } }"
       :ui="{
         root: teamName ? undefined : 'overflow-visible',
-        thead: teamName ? undefined : 'top-[calc(var(--ui-header-height)+var(--schedule-toolbar))] bg-muted',
+        thead: teamName ? undefined : 'top-[calc(var(--ui-header-height)+var(--schedule-toolbar))] bg-default backdrop-blur-none',
         base: 'w-full min-w-72 table-fixed',
         separator: teamName ? undefined : 'bg-(--ui-border)',
         tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',

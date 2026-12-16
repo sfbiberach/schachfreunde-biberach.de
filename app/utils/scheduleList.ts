@@ -78,9 +78,20 @@ export function scheduleRows(games: WeekFixture[], season: string) {
   }))
 }
 
-export function scheduleDateInMonth(games: WeekFixture[], today: string) {
-  const dates = games.filter(game => game.date.slice(0, 7) === today.slice(0, 7))
-  return dates.find(game => game.date >= today)?.date ?? dates.at(-1)?.date ?? today
+// Prefer the whole last matchday, then as many of its results as fit
+// alongside the next fixture. Never skip the latest confirmed result.
+export function scheduleEntryIndex(games: Pick<LeagueMatch, 'date' | 'id' | 'result'>[], nextId: string | undefined, fits: (start: number, end: number) => boolean) {
+  const latest = games.findLastIndex(game => !!game.result?.trim())
+  if (latest < 0) {
+    return
+  }
+  const next = games.findIndex(game => game.id === nextId)
+  const end = next > latest && fits(latest, next) ? next : latest
+  let start = latest
+  while (start > 0 && games[start - 1]!.date === games[latest]!.date && fits(start - 1, end)) {
+    start--
+  }
+  return start || undefined
 }
 
 export function validScheduleMonth(value: unknown, today: string) {
