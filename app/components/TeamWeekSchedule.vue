@@ -322,7 +322,7 @@ onMounted(() => {
     <div
       ref="toolbar"
       class="@container flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2 sm:gap-y-3 max-md:-mt-2 max-md:mb-6 max-md:py-2"
-      :class="{ 'sticky top-(--ui-header-height) z-10 bg-default': pinToolbar }"
+      :class="{ 'sticky top-(--ui-header-height) z-10 -mx-1 bg-default px-1': pinToolbar }"
     >
       <div class="flex w-full flex-wrap items-center gap-2 @max-xs:contents md:w-auto">
         <TeamScheduleFilter
