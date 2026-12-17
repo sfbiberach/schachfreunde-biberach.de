@@ -4,7 +4,11 @@ import type { BreadcrumbItem, DropdownMenuItem, UserProps } from '@nuxt/ui'
 import { articleReadingProgressKey, estimateArticleReadingMinutes } from '~/utils/articleReadingTime'
 
 const props = withDefaults(defineProps<{
-  page: PageCollectionItemBase & Partial<Pick<Collections['article'], 'readingMinutes' | 'seriesSeason' | 'toc'>> & { category?: string | null, date?: string | null }
+  page: PageCollectionItemBase & Partial<Pick<Collections['article'], 'seriesSeason' | 'toc'>> & {
+    category?: string | null
+    date?: string | null
+    readingMinutes?: number | null
+  }
   authors?: UserProps[]
   breadcrumbs?: BreadcrumbItem[]
   backLabel?: string

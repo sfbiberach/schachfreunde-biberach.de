@@ -42,7 +42,7 @@ export const archiveEnabled = isArchiveBuild(process.env.SFB_BUILD_TARGET, proce
 
 export function archivePrerenderRoutes() {
   const sourceDir = fileURLToPath(new URL('../content/archiv/quellen/', import.meta.url))
-  const sourcePaths = readdirSync(sourceDir, { recursive: true })
+  const sourcePaths = readdirSync(sourceDir, { recursive: true, encoding: 'utf8' })
     .filter(file => file.endsWith('.md'))
     .map(file => `${archiveRoutes.sources}/${file.slice(0, -3).replaceAll('\\', '/')}`)
   const reportPaths = [...reports].map(slug =>
