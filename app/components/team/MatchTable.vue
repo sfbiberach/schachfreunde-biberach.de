@@ -164,7 +164,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
           :rel="row.original.teamPath ? undefined : 'noopener noreferrer'"
           class="inline-block max-w-full text-pretty wrap-anywhere"
           :class="[
-            (row.original.teamPath || row.original.reportUrl) && 'underline-offset-3 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-primary',
+            (row.original.teamPath || row.original.reportUrl) && 'after:absolute after:inset-0 focus-visible:outline-primary',
             !row.original.teamPath && 'scroll-mt-24',
             pageScroll && 'scroll-mt-[calc(var(--ui-header-height)+var(--schedule-toolbar)+4rem)]',
           ]"
