@@ -235,6 +235,7 @@ function formatContentDate(date?: string | Date) {
   <NuxtLayout v-if="page">
     <UPageSection
       v-bind="heroProps"
+      :as="{ title: 'h1' }"
       :ui="{
         ...heroProps?.ui,
         title: [heroProps?.ui?.title, 'type-display'].join(' '),
