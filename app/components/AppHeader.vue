@@ -26,7 +26,7 @@ const heroBackgroundClass = computed(() => heroTier.value?.wash ?? (route.meta.h
         aria-label="Schachfreunde Heilbronn-Biberach 1978 e. V."
         class="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold text-highlighted sm:text-xl"
       >
-        <UIcon name="i-ph-horse-duotone" aria-hidden="true" class="size-7 shrink-0 sm:size-8" />
+        <span aria-hidden="true" class="club-silhouette size-7 shrink-0 bg-current sm:size-8" />
         SF HN-Biberach
       </ULink>
     </template>
@@ -49,6 +49,10 @@ const heroBackgroundClass = computed(() => heroTier.value?.wash ?? (route.meta.h
 </template>
 
 <style>
+.page-header .club-silhouette {
+  mask: url('/club-silhouette.svg') center / contain no-repeat;
+}
+
 .page-header {
   view-transition-name: page-header;
   contain: layout;

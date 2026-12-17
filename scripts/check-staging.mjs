@@ -178,7 +178,7 @@ try {
   assert.match(image.headers.get('content-type') || '', /^image\/png/)
   await image.arrayBuffer()
   assert.equal((await request(foreignKey)).status, 403)
-  // Both pages use generated images, including a normal request after WhatsApp.
+  // Both pages share the crest on WhatsApp and keep their signed wide preview for other clients.
   for (const path of ['/spielplan', '/mannschaften']) {
     for (const agent of ['WhatsApp/2.22.20.72 A', 'Discordbot/2.0']) {
       const square = agent.startsWith('WhatsApp/')
@@ -192,7 +192,12 @@ try {
       assert.equal(preview.length, 1)
       const url = new URL(preview.attr('content'))
       assert.equal(url.origin, origin)
-      assert(url.pathname.startsWith('/_og/d/'))
+      if (square) {
+        assert.equal(url.pathname, '/_og/silhouette-5512c584.png')
+      }
+      else {
+        assert(url.pathname.startsWith('/_og/d/'))
+      }
       const png = await request(url.pathname + url.search)
       assert.equal(png.status, 200)
       assert.match(png.headers.get('content-type') || '', /^image\/png/)
@@ -202,6 +207,7 @@ try {
       assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], dimensions)
       if (square) {
         assert(bytes.length < 600_000)
+        assert(bytes.equals(await readFile(`public${url.pathname}`)))
       }
     }
   }
