@@ -37,7 +37,7 @@ onMounted(() => loadDirectory())
 
 const outcomes = {
   win: { label: 'Sieg', color: 'primary', variant: 'subtle', text: 'text-primary-800 dark:text-primary-300' },
-  draw: { label: 'Remis', color: 'neutral', variant: 'soft', text: 'text-highlighted' },
+  draw: { label: 'Remis', color: 'neutral', variant: 'subtle', text: 'text-highlighted' },
   loss: { label: 'Niederlage', color: 'neutral', variant: 'outline', text: 'bg-transparent text-neutral-600 dark:text-neutral-400' },
 } as const
 
