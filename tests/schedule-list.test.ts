@@ -2,7 +2,7 @@ import type { WeekFixture } from '../shared/types/clubPulse'
 import { describe, expect, it } from 'vitest'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
 import { nextLeagueMatchId, ownScoreSide } from '../app/utils/league'
-import { fixtureLink, mobileScheduleStart, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
+import { calendarWeek, fixtureLink, mobileScheduleStart, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
 const first = '/mannschaften/mannschaft-jugend-1'
@@ -12,6 +12,23 @@ const tomorrow = { ...fixture, date: '2027-01-01' }
 const later = { ...tomorrow, time: '14:00' }
 
 describe('public fixture list and date selection', () => {
+  it('selects the same Monday–Sunday range from either month across New Year', () => {
+    const week = { from: '2026-12-28', to: '2027-01-03' }
+    expect(calendarWeek(week.from, fixture.date)).toEqual({ ...week, month: '2026-12' })
+    expect(calendarWeek(week.from, fixture.date, '2027-01')).toEqual({ ...week, month: '2027-01' })
+    expect(calendarWeek(week.from, fixture.date, '2027-02')?.month).toBe('2026-12')
+  })
+
+  it('keeps partial weeks at both season edges, including when Monday is in June', () => {
+    expect(calendarWeek('2026-06-29', fixture.date)?.month).toBe('2026-07')
+    expect(calendarWeek('2027-06-28', fixture.date)?.month).toBe('2027-06')
+    expect(calendarWeek('2026-10-19', fixture.date)?.to).toBe('2026-10-25')
+  })
+
+  it.each(['2026-06-22', '2027-07-05', '2026-12-13', '2026-11-31', '2026-99-99', null, undefined])('rejects invalid or out-of-season week %s', (value) => {
+    expect(calendarWeek(value, fixture.date)).toBeUndefined()
+  })
+
   it('removes only team selections on reset, including repeated values and aliases', () => {
     const context = { view: 'calendar', date: '2026-12-13', tag: ['a', 'b'], extra: null }
     const old = {

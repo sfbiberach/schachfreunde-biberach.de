@@ -10,6 +10,8 @@ const options = withDefaults(defineProps<{
   month: string
   today: string
   selected?: string
+  selectedWeek?: string
+  weekNumber?: (start: string) => number
   items: Item[]
   adjacent?: 'blank' | 'muted' | 'selectable'
   fixedWeeks?: boolean
@@ -19,6 +21,7 @@ const options = withDefaults(defineProps<{
   maxVisible?: number | 'all'
   locale?: string
   labels?: Record<'previous' | 'next' | 'today' | 'loading' | 'error' | 'empty' | 'pick' | 'help', string> & {
+    week?: string
     count: (value: number) => string
     more: (value: number) => string
   }
@@ -43,7 +46,7 @@ const options = withDefaults(defineProps<{
     more: (e: number) => `+${e} more`,
   }),
 })
-const send = defineEmits<{ 'update:month': [month: string], 'select': [day: string, toggle?: boolean] }>()
+const send = defineEmits<{ 'update:month': [month: string], 'select': [day: string, toggle?: boolean], 'selectWeek': [start: string] }>()
 
 function formatDate(key: string, locale: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat(locale, {
@@ -129,6 +132,7 @@ const groups = computed(() => groupItems(options.state === 'ready' ? options.ite
 const limit = computed(() => options.maxVisible === 'all' ? Infinity : Number.isFinite(options.maxVisible) ? Math.max(1, Math.floor(options.maxVisible)) : 2)
 const allowed = (key: string) => inRange(key, options.min, options.max)
 const selected = computed(() => options.selected?.startsWith(`${options.month}-`) && allowed(options.selected) ? options.selected : undefined)
+const detailDate = computed(() => selected.value ?? options.selectedWeek)
 // Keyboard navigation moves a single tab stop independently of the selected day.
 const cursor = ref<string>()
 const tabStop = computed(() => cursor.value ?? selected.value ?? (options.today.startsWith(`${options.month}-`) && allowed(options.today) ? options.today : undefined) ?? weeks.value.flat().find(_ => !_.outside && allowed(_.key))?.key)
@@ -159,9 +163,38 @@ function allowedMonth(key: string) {
   return inRange(key, options.min?.slice(0, 7), options.max?.slice(0, 7))
 }
 
+// Week numbers belong to the same keyboard grid as the days.
+function onWeekKey(event: KeyboardEvent) {
+  const row = (event.currentTarget as HTMLElement).closest('tr')
+  if (!row || event.altKey || event.ctrlKey || event.metaKey) {
+    return
+  }
+  const first = row.querySelector<HTMLButtonElement>('td button:enabled')
+  const adjacent = event.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    event.preventDefault()
+    adjacent?.querySelector<HTMLButtonElement>('th button')?.focus()
+  }
+  else if (event.key === 'ArrowRight' || event.key === 'Home') {
+    event.preventDefault()
+    first?.focus()
+  }
+  else if (event.key === 'ArrowLeft' && first?.dataset.date) {
+    onKey(event, first.dataset.date)
+  }
+}
+
 function onKey(event: KeyboardEvent, day: string) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) {
     return
+  }
+  if (options.weekNumber && event.key === 'ArrowLeft') {
+    const row = (event.currentTarget as HTMLElement).closest('tr')
+    if (row && row.querySelector('td button:enabled') === event.currentTarget) {
+      event.preventDefault()
+      row.querySelector<HTMLButtonElement>('th button')?.focus()
+      return
+    }
   }
   const target = moveDay(day, event.key, event.shiftKey, options.weekStartsOn)
   if (target) {
@@ -221,13 +254,27 @@ watch(() => options.state, (_, before) => {
       <table ref="grid" role="grid" :aria-labelledby="`${id}-month`" :aria-describedby="`${id}-help`" :aria-busy="state === 'loading'">
         <thead>
           <tr>
+            <th v-if="weekNumber" class="week" scope="col" :aria-label="labels.week">
+              KW
+            </th>
             <th v-for="weekday in weekdays" :key="weekday.full" scope="col" :aria-label="weekday.full">
               {{ weekday.short }}
             </th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="week in rows" :key="week[0]!.key">
+          <tr v-for="week in rows" :key="week[0]!.key" :data-selected-week="selectedWeek === week[0]!.key || undefined">
+            <th v-if="weekNumber" scope="row" class="week">
+              <button
+                type="button" tabindex="-1"
+                :aria-label="`${labels.week} ${weekNumber(week[0]!.key)}`"
+                :aria-pressed="selectedWeek === week[0]!.key"
+                @keydown="onWeekKey"
+                @click="send('selectWeek', week[0]!.key)"
+              >
+                {{ weekNumber(week[0]!.key) }}
+              </button>
+            </th>
             <td
               v-for="day in week" :key="day.key" role="gridcell"
               :data-outside="day.outside || undefined"
@@ -259,10 +306,10 @@ watch(() => options.state, (_, before) => {
     </section>
     <div ref="detail" class="month-detail" :aria-live="state === 'ready' ? undefined : 'polite'">
       <template v-if="state === 'ready'">
-        <slot v-if="selected" name="detail" :date="selected" :items="groups.get(selected) ?? []">
-          <h2>{{ formatDate(selected, locale, { dateStyle: 'full' }) }}</h2>
-          <ul v-if="groups.has(selected)">
-            <li v-for="item in groups.get(selected)" :key="item.id">
+        <slot v-if="detailDate" name="detail" :date="detailDate" :items="groups.get(detailDate) ?? []">
+          <h2>{{ formatDate(detailDate, locale, { dateStyle: 'full' }) }}</h2>
+          <ul v-if="groups.has(detailDate)">
+            <li v-for="item in groups.get(detailDate)" :key="item.id">
               {{ item.description || item.label }}
             </li>
           </ul>
@@ -299,7 +346,16 @@ h2 { color:var(--ui-text-highlighted); letter-spacing:-.025em; font-size:1.24rem
 table { table-layout:fixed; border-spacing:0; border-collapse:separate; width:100% }
 th { text-align:left; color:var(--ui-text-toned); padding:.35rem 0 .6rem 1rem; font-size:.78rem; font-weight:550 }
 td { vertical-align:top; border-top:1px solid var(--ui-border); height:6rem }
-td+td { border-left:1px solid var(--ui-border) }
+td+td,th+td { border-left:1px solid var(--ui-border) }
+th.week { width:3rem; padding-inline:0; text-align:center; color:var(--ui-text-muted) }
+tbody th.week { padding:0; height:1px; border-top:1px solid var(--ui-border) }
+.week button { width:100%; height:100%; cursor:pointer; font-variant-numeric:tabular-nums }
+@media (hover:hover) {
+.week button:hover:not(:focus-visible) { color:var(--ui-text-highlighted); text-decoration:underline }
+}
+.week button[aria-pressed=true] { color:var(--ui-text-highlighted); background:var(--ui-bg-elevated) }
+.week button:focus-visible { outline:3px solid var(--ui-text-highlighted); outline-offset:-4px; border-radius:.6rem }
+tr[data-selected-week] { outline:2px solid var(--ui-text-muted); outline-offset:-2px }
 td[data-outside] { background:var(--ui-bg-muted) }
 td button { cursor:pointer; font-variant-numeric:tabular-nums; width:100%; height:100%; color:var(--ui-text-highlighted); flex-direction:column; align-items:flex-start; gap:.2rem; padding:.4rem .32rem .3rem; font-size:.86rem; display:flex }
 @media (hover:hover) {
@@ -323,6 +379,7 @@ td { height:3.63rem }
 td button { align-items:center; gap:.23rem; padding:.27rem 0 }
 .month-head { padding:.8rem .85rem .65rem }
 h2 { font-size:1.05rem }
+th.week { width:12.5% }
 th { text-align:center; padding:.3rem 0 .48rem }
  }
 @media (forced-colors:active) { td[aria-selected=true] button { border:2px solid highlight }

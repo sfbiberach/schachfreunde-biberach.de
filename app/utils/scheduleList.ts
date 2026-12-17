@@ -40,6 +40,25 @@ export function validScheduleDate(value: unknown, today: string) {
   }
 }
 
+// A calendar row can straddle two months or the July season boundary.
+// Keep the month the visitor picked it in, including on reload.
+export function calendarWeek(value: unknown, anchor: string, month?: string) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) {
+    return
+  }
+  const monday = new Date(value)
+  if (monday.getUTCDay() !== 1 || monday.toISOString().slice(0, 10) !== value) {
+    return
+  }
+  const to = new Date(monday.getTime() + 6 * 86_400_000).toISOString().slice(0, 10)
+  const start = validScheduleDate(value, anchor)
+  const end = validScheduleDate(to, anchor)
+  const first = start ?? end
+  if (first) {
+    return { from: value, to, month: month && end?.startsWith(month) ? month : first.slice(0, 7) }
+  }
+}
+
 export function scheduleSeason(value: unknown, current: string) {
   if (typeof value !== 'string') {
     return current

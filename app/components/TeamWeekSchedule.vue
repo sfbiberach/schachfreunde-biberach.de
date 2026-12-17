@@ -2,8 +2,8 @@
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
 import { useElementSize, useMediaQuery, useNow, useWindowSize } from '@vueuse/core'
 import { berlinLeagueTime } from '~~/shared/constants/league'
-import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery } from '../utils/clubWeek'
-import { mobileScheduleStart, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
+import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery, scheduleWeekNumber } from '../utils/clubWeek'
+import { calendarWeek, mobileScheduleStart, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
 import HEventMonth from '../vendor/happydesigns/HEventMonth.vue'
 
 const props = defineProps<{
@@ -49,13 +49,10 @@ const views = [
   { label: 'Kalender', value: 'calendar', icon: 'i-lucide-calendar-days' },
 ] as const
 
-// Incoming Club Pulse links refer to a whole week, including empty weeks.
-// An explicit day selection replaces that range. Filtering never changes it.
-const requested = computed(() => weeks.value.find(week => week.from === route.query.week))
-const weekView = computed(() => props.schedule ? !!requested.value : !!route.query.week)
 const linkedDay = computed(() => validScheduleDate(route.query.date, anchor.value))
 const linkedMonth = computed(() => validScheduleMonth(route.query.month, anchor.value))
-const hasTarget = computed(() => weekView.value || !!linkedDay.value || !!linkedMonth.value)
+const requested = computed(() => calendarWeek(route.query.week, anchor.value, linkedMonth.value))
+const hasTarget = computed(() => !!requested.value || !!linkedDay.value || !!linkedMonth.value)
 const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && hasTarget.value))
 
 const mobile = useMediaQuery('(width < 48rem)')
@@ -137,16 +134,17 @@ function positionList(list: HTMLElement) {
   }
 }
 
-const date = computed(() => requested.value?.from ?? linkedDay.value)
-const month = computed(() => date.value?.slice(0, 7) ?? linkedMonth.value
+const date = computed(() => requested.value ? undefined : linkedDay.value)
+const month = computed(() => requested.value?.month ?? date.value?.slice(0, 7) ?? linkedMonth.value
   ?? (archive.value ? rows.value[0]?.date.slice(0, 7) : undefined) ?? anchor.value.slice(0, 7))
 const monthGames = computed(() => rows.value.filter(game => game.date.startsWith(month.value)))
 const coverage = computed(() => {
-  const day = date.value
+  const day = requested.value?.from ?? date.value
   return day ? weeks.value.find(week => week.from <= day && day <= week.to) : undefined
 })
-const agenda = computed(() => requested.value?.fixtures ?? monthGames.value.filter(game => game.date === date.value))
+const agenda = computed(() => requested.value ? coverage.value?.fixtures ?? [] : monthGames.value.filter(game => game.date === date.value))
 const calendarLabels = {
+  week: 'Kalenderwoche',
   previous: 'Vorheriger Monat',
   next: 'Nächster Monat',
   today: 'Heute',
@@ -154,7 +152,7 @@ const calendarLabels = {
   error: 'Spielplan derzeit nicht verfügbar.',
   empty: 'Keine Begegnungen für diesen Tag.',
   pick: 'Wähle einen Tag aus.',
-  help: 'Pfeiltasten bewegen den Fokus, Pos1 und Ende springen zum Wochenrand. Bild auf und ab wechseln den Monat, mit Umschalt das Jahr. Eingabe oder Leertaste wählt den Tag aus oder hebt die Auswahl auf.',
+  help: 'Mit Pfeil links am Zeilenanfang erreichst du die Kalenderwoche. Pfeiltasten bewegen den Fokus, Pos1 und Ende springen zum Wochenrand. Bild auf und ab wechseln den Monat, mit Umschalt das Jahr. Eingabe oder Leertaste wählt den Tag aus oder hebt die Auswahl auf.',
   count: (count: number) => count === 1 ? '1 Begegnung' : `${count} Begegnungen`,
   more: (count: number) => `+${count} weitere`,
 }
@@ -179,6 +177,18 @@ function selectSeason(value: string) {
       month: undefined,
     })
   }
+}
+
+function selectWeek(monday: string) {
+  if (requested.value?.from === monday) {
+    return selectMonth(month.value)
+  }
+  return replace({
+    view: 'calendar',
+    week: monday,
+    month: monday.startsWith(month.value) ? undefined : month.value,
+    date: undefined,
+  })
 }
 
 function selectDay(day: string, toggle = false) {
@@ -249,7 +259,7 @@ watchEffect(() => {
   }
   const invalidWeek = route.query.week !== undefined && !requested.value
   const invalidDate = route.query.date !== undefined && (!linkedDay.value || !!requested.value)
-  const invalidMonth = route.query.month !== undefined && (!linkedMonth.value || !!linkedDay.value || !!requested.value)
+  const invalidMonth = route.query.month !== undefined && (!linkedMonth.value || !!date.value || (!!requested.value && requested.value.month !== linkedMonth.value))
   const team = scheduleTeamQuery(selected.value)
   const saison = archive.value?.replace('/', '-')
   if (route.query.saison !== saison || invalidWeek || invalidDate || invalidMonth || (paths.value.length && (alias.value || team !== route.query.team))) {
@@ -388,9 +398,12 @@ onMounted(() => {
       :today="now.date"
       :month="month"
       :selected="date"
+      :selected-week="requested?.from"
+      :week-number="scheduleWeekNumber"
       :min="`${season}-07-01`"
       :max="`${season + 1}-06-30`"
       @select="selectDay"
+      @select-week="selectWeek"
       @update:month="selectMonth"
     >
       <template #item="{ item }">
@@ -423,7 +436,7 @@ onMounted(() => {
         <section class="min-w-0 space-y-4" aria-labelledby="agenda-day">
           <div class="flex items-center justify-between gap-2">
             <h2 id="agenda-day" class="type-functional text-lg font-semibold text-highlighted">
-              {{ requested ? formatMatchWeek(requested) : formatLeagueDate(selectedDate) }}
+              {{ requested ? `KW ${scheduleWeekNumber(requested.from)} · ${formatMatchWeek(requested)}` : formatLeagueDate(selectedDate) }}
             </h2>
             <UTooltip v-if="!requested" text="Link zu diesem Tag kopieren">
               <UButton
@@ -454,7 +467,7 @@ onMounted(() => {
     <span v-if="calendar" role="status" class="sr-only">
       <template v-if="schedule">
         {{ requested ? formatMatchWeek(requested) : date ? formatLeagueDate(date) : 'Monatsübersicht' }}
-        · {{ calendarLabels.count(date ? agenda.length : monthGames.length) }}
+        · {{ calendarLabels.count(requested || date ? agenda.length : monthGames.length) }}
       </template>
     </span>
   </section>
