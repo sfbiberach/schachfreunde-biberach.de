@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WeekFixture } from '~~/shared/types/clubPulse'
-import type { LeaguePosition } from '~~/shared/types/league'
+import type { LeagueDirectoryEntry } from '~~/shared/types/league'
 
 definePageMeta({
   heroWash: 'overview',
@@ -31,13 +31,21 @@ const { data: directory, execute: loadDirectory, status } = await useFetch('/api
   server: false,
   immediate: false,
   retry: 0,
-  transform: response => response as { positions: Record<string, LeaguePosition>, games: WeekFixture[], season: string },
+  transform: response => response as { positions: Record<string, LeagueDirectoryEntry>, games: WeekFixture[], season: string },
 })
 onMounted(() => loadDirectory())
 
+const outcomes = {
+  win: { label: 'Sieg', color: 'success', text: 'text-success-800 dark:text-success-300' },
+  draw: { label: 'Remis', color: 'neutral', text: 'text-toned' },
+  loss: { label: 'Niederlage', color: 'error', text: 'text-error-800 dark:text-error-300' },
+} as const
+
 const rankedTeams = computed(() => (teams.value ?? []).map((team) => {
   const position = directory.value?.positions[team.path]
-  return { ...team, position: position?.season === team.league?.season ? position : undefined }
+  return position && position.season === team.league?.season
+    ? { ...team, position, summary: position.summary }
+    : { ...team, position: undefined, summary: undefined }
 }))
 const teamGroups = computed(() => [
   { label: 'Erwachsene', wide: true, entries: rankedTeams.value.filter(team => !team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
@@ -89,14 +97,22 @@ const header = computed(() => resolvePageHeader(page.value))
                     :to="teamLink(team.path)"
                     :aria-labelledby="team.stem"
                     :aria-describedby="`league-${team.stem}`"
-                    class="group flex h-full items-center gap-2 px-3 py-4 text-start hover:bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary @max-[17rem]:flex-wrap @xs:gap-3 @xs:p-5"
+                    class="group flex h-full flex-wrap items-center gap-2 px-3 py-4 text-start hover:bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary @xs:gap-3 @xs:p-5"
                   >
                     <span class="min-w-0 flex-1 wrap-anywhere @max-[17rem]:basis-full">
                       <span :id="team.stem" class="block font-semibold text-highlighted group-hover:text-primary">{{ team.title }}</span>
                       <span :id="`league-${team.stem}`" class="mt-1 block text-sm text-muted">
                         {{ team.league?.competition }}
                         <span v-if="team.position" class="sr-only">
-                          · {{ formatLeaguePosition(team.position) }} · nuLiga · Stand: {{ formatLeagueDateTime(team.position.fetchedAt) }}
+                          · {{ formatLeaguePosition(team.position) }}
+                          <template v-if="team.summary">
+                            · {{ team.summary.played }} {{ team.summary.played === 1 ? 'Spiel' : 'Spiele' }}
+                            · {{ team.summary.matchPoints }} {{ team.summary.matchPoints === '1' ? 'Mannschaftspunkt' : 'Mannschaftspunkte' }}
+                            <template v-if="team.summary.recent.length">
+                              · Zuletzt, ältestes Spiel zuerst: {{ team.summary.recent.map(result => outcomes[result].label).join(', ') }}
+                            </template>
+                          </template>
+                          · nuLiga · Stand: {{ formatLeagueDateTime(team.position.fetchedAt) }}
                         </span>
                       </span>
                     </span>
@@ -107,11 +123,40 @@ const header = computed(() => resolvePageHeader(page.value))
                       </template>
                     </span>
                     <UIcon name="i-lucide-chevron-right" aria-hidden="true" class="size-4 shrink-0 text-muted group-hover:text-primary" />
+                    <span
+                      v-if="team.summary || status === 'idle' || status === 'pending'"
+                      aria-hidden="true"
+                      class="flex min-h-5 basis-full flex-wrap items-center justify-between gap-2 text-sm text-toned tabular-nums"
+                    >
+                      <template v-if="team.summary">
+                        <span>{{ team.summary.played }} {{ team.summary.played === 1 ? 'Spiel' : 'Spiele' }} · {{ team.summary.matchPoints }} MP</span>
+                        <span v-if="team.summary.recent.length" class="flex gap-1">
+                          <UBadge
+                            v-for="(result, index) in team.summary.recent"
+                            :key="index"
+                            :color="outcomes[result].color"
+                            :title="outcomes[result].label"
+                            variant="subtle"
+                            class="size-5 justify-center rounded-sm p-0"
+                            :class="outcomes[result].text"
+                          >
+                            {{ outcomes[result].label[0] }}
+                          </UBadge>
+                        </span>
+                      </template>
+                    </span>
                   </ULink>
                 </li>
               </ul>
             </UCard>
           </section>
+          <p v-if="rankedTeams.some(team => team.summary)" class="-mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted lg:col-span-3">
+            <span><strong>MP</strong> Mannschaftspunkte</span>
+            <template v-if="rankedTeams.some(team => team.summary?.recent.length)">
+              <span v-for="outcome in outcomes" :key="outcome.label"><strong>{{ outcome.label[0] }}</strong> {{ outcome.label }}</span>
+              <span>Bis zu fünf Ergebnisse, neuestes rechts</span>
+            </template>
+          </p>
         </div>
       </UPageBody>
     </UContainer>

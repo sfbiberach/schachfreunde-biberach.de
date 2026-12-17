@@ -87,22 +87,3 @@ export function ownScoreSide(match: Pick<LeagueMatch, 'home' | 'away' | 'result'
   }
   return match.home === own ? 'home' : 'away'
 }
-
-export function getMatchOutcome(match: Pick<LeagueMatch, 'home' | 'away' | 'result'>, teamName: string) {
-  if (!match.result) {
-    return null
-  }
-
-  const scores = match.result.split(':').map(score => Number.parseFloat(score.trim().replace(',', '.')))
-  if (scores.length !== 2 || scores.some(Number.isNaN)) {
-    return null
-  }
-
-  const [homeScore, awayScore] = scores as [number, number]
-  const teamScore = match.home === teamName ? homeScore : awayScore
-  const opponentScore = match.home === teamName ? awayScore : homeScore
-  if (teamScore === opponentScore) {
-    return 'draw'
-  }
-  return teamScore > opponentScore ? 'win' : 'loss'
-}

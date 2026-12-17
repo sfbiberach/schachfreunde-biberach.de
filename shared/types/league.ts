@@ -34,11 +34,23 @@ export interface LeagueStanding {
   boardPoints: string
 }
 
+export type LeagueOutcome = 'win' | 'draw' | 'loss'
+
+export interface LeagueSeasonSummary {
+  played: number
+  matchPoints: string
+  recent: LeagueOutcome[]
+}
+
 export interface LeaguePosition {
   season: string
   fetchedAt: string
   rank: number
   total: number
+}
+
+export interface LeagueDirectoryEntry extends LeaguePosition {
+  summary?: LeagueSeasonSummary
 }
 
 export interface LeagueTeamSnapshot {

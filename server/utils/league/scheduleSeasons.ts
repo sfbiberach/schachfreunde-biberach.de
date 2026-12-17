@@ -1,11 +1,12 @@
 import type { RequestEvent } from 'nuxt/server'
-import type { LeagueSource } from '../../../shared/types/league'
+import type { LeagueDirectoryEntry, LeagueSource } from '../../../shared/types/league'
 import type { ClubPulseTeamInput } from '../clubPulse'
 import { berlinLeagueTime, currentLeagueSeason } from '../../../shared/constants/league'
-import { clubSchedule } from '../clubPulse'
+import { clubSchedule, directoryFixtures } from '../clubPulse'
 import { historicalLeagueSource, isLeagueSeason, listAvailableLeagueSeasons } from './discoverSeasons'
 import { getCachedLeagueTeam, readLeaguePositions } from './fetchNuLiga'
 import { readSeasonAvailability } from './seasonAvailability'
+import { seasonSummary } from './seasonSummary'
 
 type Sources = Record<string, LeagueSource & { title: string }>
 
@@ -31,16 +32,35 @@ export function clubSeasonDirectory(event: RequestEvent, sources: Sources) {
   }))
 }
 
-export async function currentSchedule(event: RequestEvent | undefined, sources: Sources) {
+async function readCurrentSeason(event: RequestEvent | undefined, sources: Sources) {
   const teams: ClubPulseTeamInput[] = []
   const positions = await readLeaguePositions(sources, Date.now(), (path, snapshot, historyOnly) => {
     teams.push({ path, title: sources[path]!.title, snapshot, historyOnly })
   }, event)
   const now = Date.now()
-  const schedule = clubSchedule(teams, berlinLeagueTime(now).date, now, Object.keys(sources).length)
+  const today = berlinLeagueTime(now).date
+  const schedule = clubSchedule(teams, today, now, Object.keys(sources).length)
+  return { positions, teams, schedule, today, season: currentLeagueSeason(now) }
+}
+
+export async function directoryPreview(sources: Sources) {
+  // No event means a cache-only read. Only fresh portraits have a position.
+  const { positions, teams, schedule, today, season } = await readCurrentSeason(undefined, sources)
+  const entries: Record<string, LeagueDirectoryEntry> = {}
+  for (const { path, snapshot } of teams) {
+    const position = positions[path]
+    if (position) {
+      entries[path] = { ...position, summary: seasonSummary(snapshot, today) }
+    }
+  }
+  const games = directoryFixtures(schedule.weeks().weeks.flatMap(week => week.fixtures ?? []), today)
+  return { positions: entries, games, season }
+}
+
+export async function currentSchedule(event: RequestEvent | undefined, sources: Sources) {
+  const { positions, teams, schedule, season } = await readCurrentSeason(event, sources)
   // A fresh portrait with no fixtures is valid. Neither ranks nor weekly byes
   // tell us whether we received all the season's sources.
-  const season = currentLeagueSeason(now)
   const available = new Set(teams.filter(team => !team.historyOnly).map(team => team.path))
   const unavailableTeams = Object.keys(sources).filter(path => sources[path]!.season === season && !available.has(path))
   return { positions, schedule: { ...schedule.weeks(), incomplete: unavailableTeams.length > 0, unavailableTeams } }

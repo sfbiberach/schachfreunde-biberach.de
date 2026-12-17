@@ -1,7 +1,8 @@
 import type { ScheduleWeek, WeekFixture } from '../../shared/types/clubPulse'
 import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
 import { isClubTraining } from '../../shared/constants/homeCalendar'
-import { getBerlinDateKey, getMatchOutcome, ownScoreSide, splitLeagueScore } from './league'
+import { getMatchOutcome } from '../../shared/utils/matchOutcome'
+import { getBerlinDateKey, ownScoreSide, splitLeagueScore } from './league'
 
 const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 

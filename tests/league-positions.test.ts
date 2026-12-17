@@ -1,9 +1,10 @@
-import type { LeagueSource, LeagueTeamSnapshot } from '../shared/types/league'
+import type { LeagueMatch, LeagueSource, LeagueTeamSnapshot } from '../shared/types/league'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatLeaguePosition } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { readLeaguePositions } from '../server/utils/league/fetchNuLiga'
+import { seasonSummary } from '../server/utils/league/seasonSummary'
 import { createLeagueTeamCache } from '../server/utils/league/teamCache'
 import { currentLeagueSeason, LEAGUE_CACHE_MAX_AGE_MS, leaguePosition } from '../shared/constants/league'
 
@@ -55,6 +56,63 @@ describe('team positions', () => {
     for (const standings of cases) {
       expect(leaguePosition({ ...snapshot, standings })).toBeUndefined()
     }
+  })
+
+  it('uses the official total and the last five scores in playing order, from the team perspective', () => {
+    const game = { date: '2026-12-10', status: 'finished', home: own.teamName, away: 'Gast', result: '3,5:4,5' } as const
+    const matches: LeagueMatch[] = [
+      { ...game, id: '6', time: '14:00' },
+      { ...game, id: '5', time: '10:00', result: '4:4' },
+      { ...game, id: '1', date: '2026-09-10' },
+      { ...game, id: '2', date: '2026-10-10', home: 'Gast', away: own.teamName },
+      { ...game, id: '3', date: '2026-10-17', result: '4.5 : 3.5' },
+      { ...game, id: '4', date: '2026-11-10' },
+      { ...game, id: 'other', home: 'SF HN-Biberach 10' },
+      { ...game, id: 'old', date: '2026-06-30' },
+      { ...game, id: 'invalid', date: '2026-09-31' },
+      { ...game, id: 'cancelled', result: 'abgesagt' },
+      { ...game, id: 'future', date: '2026-12-13' },
+      { ...game, id: 'pending', status: 'scheduled', result: undefined },
+    ]
+    const standings = [first, { ...own, played: '6', matchPoints: '4' }]
+    expect(seasonSummary({ ...snapshot, standings, matches }, '2026-12-12')).toEqual({
+      played: 6,
+      matchPoints: '4',
+      recent: ['win', 'win', 'loss', 'draw', 'loss'],
+    })
+  })
+
+  it('keeps official points without inventing a streak for partial or ambiguous results', () => {
+    const match = { id: '1', date: '2026-11-10', status: 'finished', home: own.teamName, away: 'Gast', result: '4:4' } as const
+    const standings = [first, { ...own, played: '2', matchPoints: '0' }]
+    for (const matches of [
+      [match],
+      [match, match],
+      [match, { ...match, id: '2', result: '4:4 offen' }],
+      [match, { ...match, id: '2', away: own.teamName }],
+    ]) {
+      expect(seasonSummary({ ...snapshot, standings, matches }, '2026-12-12')).toEqual({ played: 2, matchPoints: '0', recent: [] })
+    }
+    expect(seasonSummary({ ...snapshot, standings: null }, '2026-12-12')).toBeUndefined()
+  })
+
+  it('serves form only for fresh positions from the same directory cache read', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(now)
+    const getItem = vi.fn(async () => ({ value: snapshot }))
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    vi.stubGlobal('useStorage', () => ({ getItem }))
+    vi.stubGlobal('defineCachedFunction', (fn: unknown) => fn)
+    const { directoryPreview } = await import('../server/utils/league/scheduleSeasons')
+    const sources = { adult: { ...adult, title: 'Adult' } }
+    const preview = await directoryPreview(sources)
+    expect(preview.positions.adult?.summary).toEqual({ played: 3, matchPoints: '4', recent: [] })
+    expect(JSON.stringify(preview)).not.toContain('Not in the response')
+    expect(getItem).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(now + LEAGUE_CACHE_MAX_AGE_MS)
+    expect((await directoryPreview(sources)).positions).toEqual({})
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('switches league seasons at local midnight on July 1 in Berlin', () => {
