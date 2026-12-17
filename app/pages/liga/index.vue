@@ -38,12 +38,6 @@ const { data: directory, execute: loadDirectory, status } = await useFetch(fixtu
 })
 onMounted(() => loadDirectory())
 
-const outcomes = {
-  win: { label: 'Sieg', color: 'primary', variant: 'subtle', text: 'text-primary-800 dark:text-primary-300' },
-  draw: { label: 'Remis', color: 'neutral', variant: 'subtle', text: 'text-highlighted' },
-  loss: { label: 'Niederlage', color: 'neutral', variant: 'outline', text: 'text-neutral-600 dark:text-neutral-400' },
-} as const
-
 const rankedTeams = computed(() => (teams.value ?? []).map((team) => {
   const position = directory.value?.positions[team.path]
   return position && position.season === team.league?.season
@@ -112,7 +106,7 @@ const header = computed(() => resolvePageHeader(page.value))
                             · {{ team.summary.played }} {{ team.summary.played === 1 ? 'Spiel' : 'Spiele' }}
                             · {{ team.summary.matchPoints }} {{ team.summary.matchPoints === '1' ? 'Mannschaftspunkt' : 'Mannschaftspunkte' }}
                             <template v-if="team.summary.recent.length">
-                              · Zuletzt, ältestes Spiel zuerst: {{ team.summary.recent.map(result => outcomes[result].label).join(', ') }}
+                              · Zuletzt, ältestes Spiel zuerst: {{ team.summary.recent.map(result => leagueOutcomeBadges[result].label).join(', ') }}
                             </template>
                           </template>
                           · nuLiga · Stand: {{ formatLeagueDateTime(team.position.fetchedAt) }}
@@ -137,13 +131,13 @@ const header = computed(() => resolvePageHeader(page.value))
                           <UBadge
                             v-for="(result, index) in team.summary.recent"
                             :key="index"
-                            :color="outcomes[result].color"
-                            :title="index === team.summary.recent.length - 1 ? `Letztes Spiel – ${outcomes[result].label}` : outcomes[result].label"
-                            :variant="outcomes[result].variant"
+                            :color="leagueOutcomeBadges[result].color"
+                            :title="index === team.summary.recent.length - 1 ? `Letztes Spiel – ${leagueOutcomeBadges[result].label}` : leagueOutcomeBadges[result].label"
+                            :variant="leagueOutcomeBadges[result].variant"
                             class="relative size-5 justify-center rounded-sm p-0 last:after:absolute last:after:inset-x-1 last:after:-bottom-1.5 last:after:h-0.5 last:after:rounded-full last:after:bg-(--ui-text-muted)"
-                            :class="outcomes[result].text"
+                            :class="leagueOutcomeBadges[result].class"
                           >
-                            {{ outcomes[result].label[0] }}
+                            {{ leagueOutcomeBadges[result].label[0] }}
                           </UBadge>
                         </span>
                       </template>
@@ -156,7 +150,7 @@ const header = computed(() => resolvePageHeader(page.value))
           <p v-if="rankedTeams.some(team => team.summary)" class="-mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted lg:col-span-3">
             <span><strong>MP</strong> Mannschaftspunkte</span>
             <template v-if="rankedTeams.some(team => team.summary?.recent.length)">
-              <span v-for="outcome in outcomes" :key="outcome.label"><strong>{{ outcome.label[0] }}</strong> {{ outcome.label }}</span>
+              <span v-for="outcome in leagueOutcomeBadges" :key="outcome.label"><strong>{{ outcome.label[0] }}</strong> {{ outcome.label }}</span>
             </template>
           </p>
         </div>

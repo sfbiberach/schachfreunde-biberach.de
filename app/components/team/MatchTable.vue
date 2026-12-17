@@ -2,6 +2,7 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { LeagueMatch } from '~~/shared/types/league'
 import { useDocumentVisibility } from '@vueuse/core'
+import { getMatchOutcome } from '~~/shared/utils/matchOutcome'
 
 type MatchRow = LeagueMatch & {
   own?: string
@@ -80,22 +81,9 @@ const matchScores = computed(() => new Map(matches.value.flatMap((match) => {
   return [[match.id, { ...points, label: match.result, own: ownScoreSide(match, owner(match)) }] as const]
 })))
 
-const outcomeColors = { Sieg: 'success', Remis: 'neutral', Niederlage: 'error' } as const
-
 const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
-  const score = match.result?.match(/^\s*(\d+(?:[,.]\d+)?)\s*:\s*(\d+(?:[,.]\d+)?)\s*$/u)
-  const isHome = match.home === owner(match)
-  const isAway = match.away === owner(match)
-  if (!score?.[1] || !score[2] || isHome === isAway) {
-    return [match.id, undefined]
-  }
-
-  const homePoints = Number(score[1].replace(',', '.'))
-  const awayPoints = Number(score[2].replace(',', '.'))
-  if (homePoints === awayPoints) {
-    return [match.id, 'Remis'] as const
-  }
-  return [match.id, (isHome ? homePoints > awayPoints : awayPoints > homePoints) ? 'Sieg' : 'Niederlage'] as const
+  const outcome = getMatchOutcome(match, owner(match))
+  return [match.id, outcome && leagueOutcomeBadges[outcome]]
 })))
 
 // Paint one rounded surface across the relative header row. The sticky thead
@@ -206,13 +194,10 @@ const mobileHeaderSurface = [
           </span>
           <UBadge
             v-if="matchOutcomes.get(row.original.id)"
-            :color="outcomeColors[matchOutcomes.get(row.original.id) ?? 'Remis']"
-            variant="subtle"
+            v-bind="matchOutcomes.get(row.original.id)"
             size="sm"
             class="md:col-start-2 md:justify-self-start"
-          >
-            {{ matchOutcomes.get(row.original.id) }}
-          </UBadge>
+          />
         </div>
       </template>
     </UTable>

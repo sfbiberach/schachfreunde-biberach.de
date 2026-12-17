@@ -3,6 +3,12 @@ import type { LeagueMatch, LeaguePosition } from '../../shared/types/league'
 export const leagueTableSeparator = 'bg-(--ui-border)'
 export const currentLeagueRowClass = 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-text-muted)]'
 
+export const leagueOutcomeBadges = {
+  win: { label: 'Sieg', color: 'primary', variant: 'subtle', class: 'text-primary-800 dark:text-primary-300' },
+  draw: { label: 'Remis', color: 'neutral', variant: 'subtle', class: 'text-highlighted' },
+  loss: { label: 'Niederlage', color: 'neutral', variant: 'outline', class: 'text-neutral-600 dark:text-neutral-400' },
+} as const
+
 const dateFormatter = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',
   year: 'numeric',
