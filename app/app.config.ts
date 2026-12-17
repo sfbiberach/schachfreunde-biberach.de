@@ -194,11 +194,13 @@ export default defineAppConfig({
       links: [
         {
           label: 'Startseite',
+          description: 'Verein und Training',
           to: '/',
           icon: 'i-ph-house-duotone',
         },
         {
           label: 'Blog',
+          description: 'Berichte und Neuigkeiten',
           to: '/blog',
           icon: 'i-ph-newspaper',
         },
@@ -210,16 +212,19 @@ export default defineAppConfig({
         },
         {
           label: 'Spielplan',
+          description: 'Termine und Ergebnisse',
           to: '/spielplan',
           icon: 'i-lucide-calendar-days',
         },
         {
           label: 'Turniere',
+          description: 'Termine und Formate',
           to: '/turniere',
           icon: 'i-ph-trophy-duotone',
         },
         {
           label: 'Kontakt',
+          description: 'E-Mail und Anfahrt',
           to: '/kontakt',
           icon: 'i-ph-envelope-simple-duotone',
         },
