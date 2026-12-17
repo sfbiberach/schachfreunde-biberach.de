@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import type { WeekFixture } from '~~/shared/types/clubPulse'
+import { scheduleRows } from '../utils/scheduleList'
+
+const props = defineProps<{ games: WeekFixture[], season?: string, pending: boolean }>()
+const rows = computed(() => props.season
+  ? scheduleRows(props.games, props.season).map(game => ({
+      ...game,
+      points: splitLeagueScore(game.result),
+      side: ownScoreSide(game, game.own),
+    }))
+  : [])
+const nextIndex = computed(() => rows.value.findIndex(game => !game.result))
+const track = useTemplateRef<HTMLOListElement>('track')
+const { trackClass, directions, updateDirections, scroll, revealLink } = useHorizontalTimeline(track, rows)
+
+// On narrow screens, open the strip at the transition between results and fixtures.
+// Only set its initial horizontal position. Leave page scroll and later swipes alone.
+watch(track, (list) => {
+  const width = list?.firstElementChild?.clientWidth
+  if (!list || !width) {
+    return
+  }
+  const slots = Math.round(list.clientWidth / width)
+  const start = nextIndex.value < 0 ? rows.value.length - slots : nextIndex.value - slots + 1
+  if (start > 0) {
+    list.scrollLeft = start * width
+    updateDirections()
+  }
+}, { flush: 'post' })
+</script>
+
+<template>
+  <section aria-labelledby="team-fixtures-title" class="min-w-0 space-y-5">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="team-fixtures-title" class="type-functional text-2xl font-semibold text-highlighted">
+        <ULink to="/spielplan" :prefetch="false" class="group flex items-center gap-2 text-highlighted hover:text-primary">
+          Spielplan <UIcon name="i-lucide-arrow-right" class="size-5 text-muted group-hover:text-primary" aria-hidden="true" />
+        </ULink>
+      </h2>
+      <UFieldGroup v-show="directions.previous || directions.next" size="sm" role="group" aria-label="Begegnungen durchblättern">
+        <UButton
+          v-for="direction in ([-1, 1] as const)"
+          :key="direction"
+          :aria-label="direction < 0 ? 'Frühere Begegnungen' : 'Spätere Begegnungen'"
+          aria-controls="team-fixtures"
+          :icon="direction < 0 ? 'i-lucide-chevron-left' : 'i-lucide-chevron-right'"
+          color="neutral"
+          variant="ghost"
+          square
+          :disabled="direction < 0 ? !directions.previous : !directions.next"
+          @click="scroll(direction)"
+        />
+      </UFieldGroup>
+    </div>
+    <ol v-if="rows.length" id="team-fixtures" ref="track" :class="trackClass" class="relative type-functional" @scroll.passive="updateDirections">
+      <li v-for="(game, index) in rows" :key="game.id" class="flex w-full min-w-0 shrink-0 snap-start flex-col min-[23rem]:w-1/2 lg:w-1/3 xl:w-1/4">
+        <div class="relative flex h-2.5 items-center ps-2 sm:ps-3" aria-hidden="true">
+          <span class="absolute inset-x-0 border-t border-default" />
+          <span class="relative size-2.5 rounded-full ring-4 ring-(--ui-bg)" :class="index === nextIndex ? 'bg-primary' : 'bg-accented'" />
+        </div>
+        <ULink
+          :to="game.teamPath"
+          :prefetch="false"
+          class="mt-1 flex-1 rounded-lg px-2 py-2 text-sm sm:me-3 sm:px-3 text-toned hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          @focus="revealLink"
+        >
+          <time :datetime="game.date" class="mb-1 block text-muted">
+            <span v-if="index === nextIndex" class="sr-only">Nächstes Spiel · </span>
+            <span class="sm:hidden">{{ leagueFixtureLabel({ date: game.date, time: game.result ? undefined : game.time }) }}</span>
+            <span class="hidden sm:inline">{{ formatLeagueDate(game.date) }}<template v-if="!game.result && game.time"> · {{ game.time }} Uhr</template></span>
+          </time>
+          <span v-for="side in (['home', 'away'] as const)" :key="side" class="flex max-w-64 justify-between gap-2 leading-5">
+            <span class="min-w-0 wrap-anywhere" :class="{ 'font-semibold text-highlighted': game[side] === game.own }">
+              <span class="sr-only">{{ side === 'home' ? 'Heim' : 'Gast' }}</span>
+              {{ side === 'home' ? game.homeLabel : game.awayLabel }}
+            </span>
+            <span v-if="game.points" class="tabular-nums" :class="{ 'font-semibold text-highlighted': game.side === side }">{{ game.points[side] }}</span>
+          </span>
+          <span v-if="game.result && !game.points">{{ game.result }}</span>
+        </ULink>
+      </li>
+    </ol>
+    <div v-else-if="pending" class="flex gap-4 py-4" aria-hidden="true">
+      <USkeleton v-for="n in 4" :key="n" class="h-16 flex-1" :class="['', 'hidden min-[23rem]:block', 'hidden lg:block', 'hidden xl:block'][n - 1]" />
+    </div>
+  </section>
+</template>

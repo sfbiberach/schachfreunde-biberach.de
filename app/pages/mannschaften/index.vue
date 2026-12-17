@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import type { WeekFixture } from '~~/shared/types/clubPulse'
 import type { LeaguePosition } from '~~/shared/types/league'
-import { overviewAction } from '~/utils/overviewAction'
 
 definePageMeta({
   heroWash: 'overview',
@@ -26,13 +26,14 @@ if (import.meta.prerender && teams.value) {
 }
 
 // Hydrate the prerendered cards first, even when a warm Worker responds immediately.
-const { data: positions, execute: loadPositions } = await useFetch('/api/league/positions', {
+const { data: directory, execute: loadDirectory, status } = await useFetch('/api/league/positions', {
+  query: { fixtures: 'preview' },
   server: false,
   immediate: false,
   retry: 0,
-  transform: response => response as Record<string, LeaguePosition>,
+  transform: response => response as { positions: Record<string, LeaguePosition>, games: WeekFixture[], season: string },
 })
-onMounted(() => loadPositions())
+onMounted(() => loadDirectory())
 
 // Keep the rank slot stable while loading, including a second line if
 // a two-digit position no longer fits at the reader's text size.
@@ -43,7 +44,7 @@ const cardUi = {
   footer: 'min-h-9 @max-[7rem]:min-h-14',
 }
 const cards = computed(() => (teams.value ?? []).map((team) => {
-  const position = positions.value?.[team.path]
+  const position = directory.value?.positions[team.path]
   return { ...team, position: position?.season === team.league?.season ? position : undefined }
 }))
 const teamGroups = computed(() => [
@@ -62,9 +63,16 @@ const header = computed(() => resolvePageHeader(page.value))
     <UPageHero
       v-if="header"
       v-bind="(header as any)"
-      :links="[{ ...overviewAction, label: 'Spielplan', to: '/spielplan', icon: 'i-lucide-calendar-days' }]"
-      :ui="{ ...header.ui, ...overviewHero }"
-    />
+      :ui="{ ...header.ui, ...overviewHero, container: 'pb-0 sm:pb-0 lg:pb-0', wrapper: 'min-w-0 text-start', footer: 'mt-8' }"
+    >
+      <template #footer>
+        <TeamFixtureTimeline
+          :games="directory?.games ?? []"
+          :season="directory?.season"
+          :pending="status === 'idle' || status === 'pending'"
+        />
+      </template>
+    </UPageHero>
 
     <UContainer v-if="page">
       <UPageBody>

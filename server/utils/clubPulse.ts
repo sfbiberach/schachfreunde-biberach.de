@@ -241,6 +241,13 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
   return { selected, weeks }
 }
 
+// Keep the latest results beside the next dates, even across a winter break.
+export function directoryFixtures(fixtures: WeekFixture[], today: string) {
+  const results = fixtures.filter(game => game.result)
+  const next = fixtures.filter(game => !game.result && game.date >= today)
+  return [...results.slice(next.length ? -2 : -4), ...next.slice(0, 6)]
+}
+
 export function buildClubPulseResponse({
   teams,
   today,

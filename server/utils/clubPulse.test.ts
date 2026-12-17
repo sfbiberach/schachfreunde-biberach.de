@@ -3,7 +3,7 @@ import { createApp, defineEventHandler, getQuery, setResponseHeader, setResponse
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { leagueFixtureLabel } from '../../app/utils/league'
 import { berlinLeagueTime, currentLeagueSeason } from '../../shared/constants/league'
-import { buildClubPulseResponse, canCacheClubPulse } from './clubPulse'
+import { buildClubPulseResponse, canCacheClubPulse, directoryFixtures } from './clubPulse'
 
 function createSnapshot(name: string, matches: LeagueMatch[]): LeagueTeamSnapshot {
   return {
@@ -16,6 +16,24 @@ function createSnapshot(name: string, matches: LeagueMatch[]): LeagueTeamSnapsho
     matches,
   }
 }
+
+describe('team directory timeline', () => {
+  const match = { path: '/mannschaften/mannschaft-1', home: 'Biberach 1', own: 'Biberach 1', away: 'Gast' }
+  const results = [1, 2, 3, 4, 5].map(day => ({ ...match, date: `2026-12-0${day}`, result: '5:3' }))
+  const today = { ...match, date: '2026-12-17', time: '10:00' }
+  const next = Array.from({ length: 8 }, (_, i) => ({ ...match, date: `2027-01-0${i + 1}` }))
+
+  it('keeps the most recent scores and today even after kickoff, skipping overdue unscored fixtures', () => {
+    const games = [...results, { ...match, date: '2026-12-16' }, today, ...next]
+    expect(directoryFixtures(games, today.date)).toEqual([...results.slice(-2), today, ...next.slice(0, 5)])
+  })
+
+  it('handles the start, the end and an unavailable season without inventing fixtures', () => {
+    expect(directoryFixtures(next, today.date)).toEqual(next.slice(0, 6))
+    expect(directoryFixtures(results, today.date)).toEqual(results.slice(-4))
+    expect(directoryFixtures([], today.date)).toEqual([])
+  })
+})
 
 describe('buildClubPulseResponse', () => {
   it('selects and orders the nearest fixtures and latest results', () => {

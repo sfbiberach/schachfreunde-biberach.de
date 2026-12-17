@@ -31,7 +31,7 @@ export function clubSeasonDirectory(event: RequestEvent, sources: Sources) {
   }))
 }
 
-export async function currentSchedule(event: RequestEvent, sources: Sources) {
+export async function currentSchedule(event: RequestEvent | undefined, sources: Sources) {
   const teams: ClubPulseTeamInput[] = []
   const positions = await readLeaguePositions(sources, Date.now(), (path, snapshot, historyOnly) => {
     teams.push({ path, title: sources[path]!.title, snapshot, historyOnly })

@@ -106,6 +106,11 @@ export default defineAppConfig({
               icon: 'i-ph-castle-turret-duotone',
             },
             {
+              label: 'Spielplan',
+              to: '/spielplan',
+              icon: 'i-lucide-calendar-days',
+            },
+            {
               label: 'Turniere',
               to: '/turniere',
               icon: 'i-ph-trophy-duotone',
@@ -201,6 +206,11 @@ export default defineAppConfig({
           label: 'Mannschaften',
           to: '/mannschaften',
           icon: 'i-ph-castle-turret-duotone',
+        },
+        {
+          label: 'Spielplan',
+          to: '/spielplan',
+          icon: 'i-lucide-calendar-days',
         },
         {
           label: 'Turniere',
