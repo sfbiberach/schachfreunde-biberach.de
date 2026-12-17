@@ -1,5 +1,5 @@
 import type { LeagueMatch, LeagueTeamSnapshot } from '~~/shared/types/league'
-import { createApp, defineEventHandler, setResponseHeader, setResponseStatus, toWebHandler } from 'h3'
+import { createApp, defineEventHandler, getQuery, setResponseHeader, setResponseStatus, toWebHandler } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { leagueFixtureLabel } from '../../app/utils/league'
 import { berlinLeagueTime, currentLeagueSeason } from '../../shared/constants/league'
@@ -289,6 +289,7 @@ describe('club pulse API availability', () => {
       }),
     })
     vi.stubGlobal('defineEventHandler', defineEventHandler)
+    vi.stubGlobal('getQuery', getQuery)
     vi.stubGlobal('setResponseHeader', setResponseHeader)
     vi.stubGlobal('setResponseStatus', setResponseStatus)
     vi.stubGlobal('getCachedLeagueTeam', async (_event: unknown, source: { teamName: string }) => {
