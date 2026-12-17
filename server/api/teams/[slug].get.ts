@@ -4,7 +4,7 @@ import { recordSeasonAvailability } from '../../utils/league/seasonAvailability'
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug') ?? ''
-  const path = `/mannschaften/${slug}`
+  const path = `/liga/${slug}`
   const fallback = Object.hasOwn(sources, path) ? sources[path] : undefined
   if (!fallback) {
     throw createError({ statusCode: 404, statusMessage: 'Team league data not found' })

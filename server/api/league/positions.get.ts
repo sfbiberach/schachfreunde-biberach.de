@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
   const { fixtures, season } = getQuery(event)
   if (fixtures === 'preview') {
-    return directoryPreview(sources)
+    return directoryPreview(sources, event)
   }
   if (fixtures !== '1') {
     return readLeaguePositions(sources)

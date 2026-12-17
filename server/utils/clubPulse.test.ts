@@ -18,7 +18,7 @@ function createSnapshot(name: string, matches: LeagueMatch[]): LeagueTeamSnapsho
 }
 
 describe('team directory timeline', () => {
-  const match = { path: '/mannschaften/mannschaft-1', home: 'Biberach 1', own: 'Biberach 1', away: 'Gast' }
+  const match = { path: '/liga/mannschaft-1', home: 'Biberach 1', own: 'Biberach 1', away: 'Gast' }
   const results = [1, 2, 3, 4, 5].map(day => ({ ...match, date: `2026-12-0${day}`, result: '5:3' }))
   const today = { ...match, date: '2026-12-17', time: '10:00' }
   const next = Array.from({ length: 8 }, (_, i) => ({ ...match, date: `2027-01-0${i + 1}` }))
@@ -43,7 +43,7 @@ describe('buildClubPulseResponse', () => {
       configuredTeams: 3,
       teams: [
         {
-          path: '/mannschaften/mannschaft-1',
+          path: '/liga/mannschaft-1',
           title: '1. Mannschaft',
           snapshot: createSnapshot('SF HN-Biberach 1', [
             { id: 'old', date: '2026-07-10', home: 'A', away: 'B', status: 'finished', result: '4:4' },
@@ -51,7 +51,7 @@ describe('buildClubPulseResponse', () => {
           ]),
         },
         {
-          path: '/mannschaften/jugend-1',
+          path: '/liga/jugend-1',
           title: '1. Jugendmannschaft',
           snapshot: createSnapshot('SF HN-Biberach Jugend 1', [
             { id: 'latest', date: '2026-07-13', home: 'Biberach', away: 'C', status: 'finished', result: '5:1' },
@@ -66,7 +66,7 @@ describe('buildClubPulseResponse', () => {
     expect(response.availableTeams).toBe(2)
     expect(response.upcomingMatches.map(entry => entry.match.id)).toEqual(['next-1', 'next-2'])
     expect(response.recentMatches.map(entry => entry.match.id)).toEqual(['latest', 'old'])
-    expect(response.recentMatches[0]?.team.path).toBe('/mannschaften/jugend-1')
+    expect(response.recentMatches[0]?.team.path).toBe('/liga/jugend-1')
   })
 
   it('keeps finished, pending, upcoming and idle teams in one Berlin week, keyed by team path', () => {
@@ -163,8 +163,8 @@ describe('buildClubPulseResponse', () => {
       today: '2026-12-06',
       generatedAt: '2026-12-06T19:00:00.000Z',
       teams: [
-        { path: '/mannschaften/1', title: '1. Mannschaft', snapshot: createSnapshot('A', matches) },
-        { path: '/mannschaften/2', title: '2. Mannschaft', snapshot: createSnapshot('B', [matches[3]!]) },
+        { path: '/liga/1', title: '1. Mannschaft', snapshot: createSnapshot('A', matches) },
+        { path: '/liga/2', title: '2. Mannschaft', snapshot: createSnapshot('B', [matches[3]!]) },
       ],
     })
     expect(response.recentMatches).toHaveLength(3)
@@ -178,7 +178,7 @@ describe('buildClubPulseResponse', () => {
       today: '2026-12-10',
       generatedAt: '2026-12-10T19:00:00.000Z',
       teams: [{
-        path: '/mannschaften/1',
+        path: '/liga/1',
         title: '1. Mannschaft',
         snapshot: createSnapshot('A', [
           { id: 'sunday', date: '2026-12-06', home: 'A', away: 'B', status: 'finished', result: '4:4' },
@@ -297,7 +297,7 @@ describe('club pulse API availability', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-07-15T12:00:00Z'))
     const pages = [1, 2].map(number => ({
-      path: `/mannschaften/mannschaft-${number}`,
+      path: `/liga/mannschaft-${number}`,
       title: `${number}. Mannschaft`,
       league: { teamName: `SF HN-Biberach ${number}` },
     }))

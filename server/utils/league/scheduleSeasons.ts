@@ -43,9 +43,9 @@ async function readCurrentSeason(event: RequestEvent | undefined, sources: Sourc
   return { positions, teams, schedule, today, season: currentLeagueSeason(now) }
 }
 
-export async function directoryPreview(sources: Sources) {
-  // No event means a cache-only read. Only fresh portraits have a position.
-  const { positions, teams, schedule, today, season } = await readCurrentSeason(undefined, sources)
+export async function directoryPreview(sources: Sources, event?: RequestEvent) {
+  // A direct visit shares the schedule's bounded refresh, including its retry cooldown.
+  const { positions, teams, schedule, today, season } = await readCurrentSeason(event, sources)
   const entries: Record<string, LeagueDirectoryEntry> = {}
   for (const { path, snapshot } of teams) {
     const position = positions[path]

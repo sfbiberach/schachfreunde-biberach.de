@@ -104,6 +104,9 @@ try {
   console.log('PASS only the stable staging host serves HTML, assets and APIs; noindex on static assets')
   const db = await worker.getD1Database('DB')
   assert.equal((await db.prepare('SELECT name FROM sqlite_master WHERE name LIKE \'_content_%\'').all()).results.length, 0)
+  const firstPreview = await request('/api/league/positions?fixtures=preview')
+  assert.equal(firstPreview.status, 200)
+  assert(leagueReads > 0, 'A direct Liga visit must fill an empty cache')
   const pulse = await request('/api/club-pulse')
   assert.equal(pulse.status, 200, (await pulse.clone().text()).slice(0, 220))
   assert.equal((await pulse.json()).availableTeams, 6)
@@ -137,15 +140,15 @@ try {
   assert.equal(new URL(html('link[rel="canonical"]').attr('href')).origin, origin)
   assert.equal(html('#mobile-tournament-highlight').length, html('.pulse-tournament').length)
   assert.equal(html('#mobile-match-results, #desktop-match-results').length, 0)
-  const directory = load(await (await request('/mannschaften')).text())
+  const directory = load(await (await request('/liga')).text())
   assert.equal(directory('main h1').text().trim(), 'Liga')
-  assert.equal(directory('footer a[href="/mannschaften"]').text().trim(), 'Liga')
+  assert.equal(directory('footer a[href="/liga"]').text().trim(), 'Liga')
   assert.equal(directory('main a[href="/spielplan"]').text().trim(), 'Spielplan')
   assert.equal(directory('footer a[href="/spielplan"]').length, 1)
   const beforePreview = leagueReads
   const preview = await (await request('/api/league/positions?fixtures=preview')).json()
   assert(Array.isArray(preview.games))
-  assert.equal(leagueReads, beforePreview, 'Preview must only reuse cached league data')
+  assert.equal(leagueReads, beforePreview, 'A warm Liga visit must reuse cached league data')
   assert.equal(directory('#schedule-title').length, 0)
   const schedule = await request('/spielplan?week=2026-12-07')
   assert.equal(schedule.status, 200)
@@ -186,7 +189,7 @@ try {
   await image.arrayBuffer()
   assert.equal((await request(foreignKey)).status, 403)
   // Both pages share the crest on WhatsApp and keep their signed wide preview for other clients.
-  for (const path of ['/spielplan', '/mannschaften']) {
+  for (const path of ['/spielplan', '/liga']) {
     for (const agent of ['WhatsApp/2.22.20.72 A', 'Discordbot/2.0']) {
       const square = agent.startsWith('WhatsApp/')
       const response = await request(path, { headers: { 'User-Agent': agent } })
@@ -224,14 +227,16 @@ try {
 
   for (const [legacy, canonical] of [
     ['/vergleich/startseite', '/'],
-    ['/vergleich/mannschaften/?tab=standings', '/mannschaften?tab=standings'],
+    ['/vergleich/mannschaften/?tab=standings', '/liga?tab=standings'],
+    ['/mannschaften?tab=standings', '/liga?tab=standings'],
+    ['/mannschaften/mannschaft-1?saison=2024-25&tab=lineup', '/liga/mannschaft-1?saison=2024-25&tab=lineup'],
     ['/blog/archiv?year=2013', '/chronik?year=2013'],
     ['/blog/archiv/quellen/ausgabe-2013-04-22', '/chronik/quellen/ausgabe-2013-04-22'],
     ['/blog/archiv/berichte/ergebnisse-7-biber-jugend-cup', '/chronik/berichte/ergebnisse-7-biber-jugend-cup'],
   ]) {
     const response = await request(legacy)
     assert.equal(response.status, 308, legacy)
-    assert.equal(response.headers.get('location'), origin + canonical, legacy)
+    assert.equal(new URL(response.headers.get('location'), origin).href, origin + canonical, legacy)
     assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow')
   }
   const archiveIndex = await request('/chronik')
@@ -351,7 +356,7 @@ try {
         }
 
         if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
-          const teamPath = '/mannschaften/mannschaft-1'
+          const teamPath = '/liga/mannschaft-1'
           const blogPath = '/blog/article/sf-hn-biberach-4-sk-lauffen-4'
           const archivePath = '/chronik/quellen/stegstreckerpokal-2025-entschieden'
           const distance = (start, end) => page.evaluate(([start, end]) => {

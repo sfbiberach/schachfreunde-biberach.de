@@ -274,7 +274,7 @@ watchEffect(() => {
 })
 
 onBeforeRouteLeave((to) => {
-  if (to.path.startsWith('/mannschaften/')) {
+  if (to.path.startsWith('/liga/')) {
     const schedulePosition = {
       path: route.fullPath,
       top: window.scrollY,

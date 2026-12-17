@@ -22,8 +22,8 @@ league:
     await writeFile(join(directory, '4.ohne-liga.yaml'), 'published: true\n')
 
     const first = await readTeamLeagueSources(directory)
-    expect(Object.keys(first).sort()).toEqual(['/mannschaften/mannschaft-10', '/mannschaften/mannschaft-2'])
-    expect(first['/mannschaften/mannschaft-10']).toEqual({
+    expect(Object.keys(first).sort()).toEqual(['/liga/mannschaft-10', '/liga/mannschaft-2'])
+    expect(first['/liga/mannschaft-10']).toEqual({
       provider: 'nuliga',
       season: '2026/27',
       groupUrl: 'https://svw-schach.liga.nu/groupPage?group=100',
@@ -33,7 +33,7 @@ league:
 
     await writeFile(adultPath, `---\n${team(true, 'Mannschaft 10', 101)}---\n`)
     const updated = await readTeamLeagueSources(directory)
-    expect(updated['/mannschaften/mannschaft-10']?.groupUrl).toMatch(/group=101$/)
+    expect(updated['/liga/mannschaft-10']?.groupUrl).toMatch(/group=101$/)
   }
   finally {
     await rm(directory, { recursive: true, force: true })

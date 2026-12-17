@@ -6,7 +6,7 @@ definePageMeta({
   heroWash: 'overview',
   // A plain header link or browser Back can return here without a query.
   middleware(to, from) {
-    if (from.path.startsWith('/mannschaften/')) {
+    if (from.path.startsWith('/liga/')) {
       to.meta.teamTab = from.query.tab
     }
   },
@@ -15,7 +15,7 @@ definePageMeta({
 const { teamLink } = useTeamLink()
 const { data: page } = await usePageContent({
   collection: 'page',
-  path: '/mannschaften',
+  path: '/liga',
 })
 
 const { data: teams } = await useAsyncData('team-directory', () =>
@@ -48,8 +48,8 @@ const rankedTeams = computed(() => (teams.value ?? []).map((team) => {
     : { ...team, position: undefined, summary: undefined }
 }))
 const teamGroups = computed(() => [
-  { label: 'Erwachsene', wide: true, entries: rankedTeams.value.filter(team => !team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
-  { label: 'Jugend', wide: false, entries: rankedTeams.value.filter(team => team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
+  { label: 'Erwachsene', wide: true, entries: rankedTeams.value.filter(team => !team.path.startsWith('/liga/mannschaft-jugend-')) },
+  { label: 'Jugend', wide: false, entries: rankedTeams.value.filter(team => team.path.startsWith('/liga/mannschaft-jugend-')) },
 ].filter(group => group.entries.length))
 
 usePageSeo(page)

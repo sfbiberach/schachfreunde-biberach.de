@@ -73,7 +73,7 @@ export default defineAppConfig({
         {
           label: 'Liga',
           icon: 'i-ph-castle-turret-duotone',
-          to: '/mannschaften',
+          to: '/liga',
         },
         {
           label: 'Turniere',
@@ -102,7 +102,7 @@ export default defineAppConfig({
             },
             {
               label: 'Liga',
-              to: '/mannschaften',
+              to: '/liga',
               icon: 'i-ph-castle-turret-duotone',
             },
             {
@@ -205,7 +205,7 @@ export default defineAppConfig({
         {
           label: 'Liga',
           description: 'Mannschaften und Tabellen',
-          to: '/mannschaften',
+          to: '/liga',
           icon: 'i-ph-castle-turret-duotone',
         },
         {
@@ -340,7 +340,7 @@ export default defineAppConfig({
         breadcrumbs: [
           {
             label: 'Liga',
-            to: '/mannschaften',
+            to: '/liga',
             icon: 'i-ph-castle-turret',
           },
         ],

@@ -95,7 +95,7 @@ async function refreshScheduleTeam(event: RequestEvent, source: LeagueSource, ke
   return Promise.race([pending, timeout]).finally(() => clearTimeout(timer))
 }
 
-// Without a schedule event the directory remains strictly cache-only.
+// Callers without a request event only inspect the cache.
 export async function readLeaguePositions(
   sources: Record<string, LeagueSource>,
   now = Date.now(),

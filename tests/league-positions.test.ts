@@ -115,6 +115,36 @@ describe('team positions', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('loads form on a direct directory visit and shares cold and expired reads with the schedule', async () => {
+    vi.useFakeTimers({ now })
+    const source = { ...adult, groupUrl: adult.groupUrl.replace('5863', '4211'), title: 'Adult' }
+    const group = `<h1>Württemberg 2026/27</h1><table>
+      <tr><th>Rang</th><th>Mannschaft</th><th>Sp</th><th>MP</th><th>BP</th></tr>
+      <tr><td>1</td><td><a title="Mannschaftsportrait" href="${base}/teamPortrait?teamtable=101&amp;group=4211">${adult.teamName}</a></td><td>1</td><td>2</td><td>4,5</td></tr>
+      <tr><td>2</td><td>Gast</td><td>1</td><td>0</td><td>3,5</td></tr></table>`
+    const team = (await readFile('tests/fixtures/nuliga-team.html', 'utf8')).replace('28.09.2025', '06.12.2026').replace('19.10.2025', '20.12.2026')
+    const cache = new Map<string, unknown>()
+    vi.stubGlobal('useStorage', () => ({
+      getItem: async (key: string) => cache.get(key) ?? null,
+      setItem: async (key: string, value: unknown) => cache.set(key, value),
+    }))
+    vi.stubGlobal('defineCachedFunction', (fn: unknown) => fn)
+    const fetch = vi.fn(async (url: string) => new Response(url === source.groupUrl ? group : team))
+    vi.stubGlobal('fetch', fetch)
+    const event = { waitUntil: vi.fn() } as unknown as NonNullable<Parameters<typeof readLeaguePositions>[3]>
+    const { directoryPreview, currentSchedule } = await import('../server/utils/league/scheduleSeasons')
+    const sources = { '/liga/mannschaft-1': source }
+    const load = () => directoryPreview(sources, event)
+    for (const reads of [2, 4]) {
+      const [directory] = await Promise.all([load(), currentSchedule(event, sources)])
+      expect(directory.positions['/liga/mannschaft-1']?.summary).toEqual({ played: 1, matchPoints: '2', recent: ['win'] })
+      expect(directory.games.some(game => game.result)).toBe(true)
+      expect(await load()).toEqual(directory)
+      expect(fetch).toHaveBeenCalledTimes(reads)
+      vi.advanceTimersByTime(LEAGUE_CACHE_MAX_AGE_MS)
+    }
+  })
+
   it('switches league seasons at local midnight on July 1 in Berlin', () => {
     expect(currentLeagueSeason(Date.parse('2027-06-30T21:59:59Z'))).toBe('2026/27')
     expect(currentLeagueSeason(Date.parse('2027-06-30T22:00:00Z'))).toBe('2027/28')

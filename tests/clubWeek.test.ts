@@ -12,7 +12,7 @@ const away = 'SF HN-Biberach 2'
 const game: LeagueMatch = { id: '1', date: today, home, away, status: 'finished', result: '3:5' }
 function plan(name: string, slug: string, matches: LeagueMatch[]) {
   return {
-    path: `/mannschaften/mannschaft-${slug}`,
+    path: `/liga/mannschaft-${slug}`,
     title: name,
     snapshot: {
       schemaVersion: 1 as const,
@@ -27,8 +27,8 @@ function plan(name: string, slug: string, matches: LeagueMatch[]) {
 }
 
 describe('weekly score summary', () => {
-  const loss = { path: '/mannschaften/mannschaft-1', date: today, home: 'SC Grunbach 1', away: home, own: home, result: '6,0:2,0' }
-  const win = { path: '/mannschaften/mannschaft-3', date: today, home: 'SF HN-Biberach 3', away: 'TSG Öhringen 3', own: 'SF HN-Biberach 3', result: '5,5:2,5' }
+  const loss = { path: '/liga/mannschaft-1', date: today, home: 'SC Grunbach 1', away: home, own: home, result: '6,0:2,0' }
+  const win = { path: '/liga/mannschaft-3', date: today, home: 'SF HN-Biberach 3', away: 'TSG Öhringen 3', own: 'SF HN-Biberach 3', result: '5,5:2,5' }
 
   it('shows only the last match day, keeping the home/away order and counting additional fixtures', () => {
     const previous = pulseMatchDay([{ ...win, date: '2026-12-12' }, loss, win, { ...loss, time: '14:00' }], '2026-12-15')
@@ -37,7 +37,7 @@ describe('weekly score summary', () => {
       { home: 'SC Grunbach 1', away: 'Biberach 1', own: 'away', detail: '6,0:2,0', points: { home: '6', away: '2' } },
       { home: 'Biberach 3', away: 'TSG Öhringen 3', own: 'home', detail: '5,5:2,5', points: { home: '5,5', away: '2,5' } },
     ])
-    expect(pulseMatchDay([{ ...game, path: '/mannschaften/mannschaft-jugend-1', otherPath: '/mannschaften/mannschaft-jugend-2', own: home }], today)?.rows[0])
+    expect(pulseMatchDay([{ ...game, path: '/liga/mannschaft-jugend-1', otherPath: '/liga/mannschaft-jugend-2', own: home }], today)?.rows[0])
       .toMatchObject({ home: 'Jugend 1', away: 'Jugend 2', own: undefined })
     expect(pulseMatchDay([{ ...loss, result: 'NA' }], today)?.rows[0]).toMatchObject({ detail: 'NA', points: null, own: undefined })
   })
@@ -114,7 +114,7 @@ describe('club week and training', () => {
       })
     }
     const [one, two, youth, idle] = teams.map(team => team.path) as [string, string, string, string]
-    const missing = '/mannschaften/mannschaft-4'
+    const missing = '/liga/mannschaft-4'
     expect(filterScheduleWeek(week, [one, two])).toMatchObject({ partial: false, fixtures: [{ path: one }] })
     expect(filterScheduleWeek(week, [two, youth])).toMatchObject({ partial: false, fixtures: [{ path: two }, { path: youth }] })
     expect(filterScheduleWeek(week, [idle, one])).toMatchObject({ partial: false, fixtures: [{ path: one }] })
@@ -123,13 +123,13 @@ describe('club week and training', () => {
     expect(filterScheduleWeek(week, [])).toMatchObject({ partial: false, fixtures: [] })
     expect(filterScheduleWeek(week, teams[2]!.path).fixtures).toMatchObject([{ away: 'Jugend' }])
     expect(filterScheduleWeek(week, teams[3]!.path)).toMatchObject({ partial: false, fixtures: [] })
-    expect(filterScheduleWeek(week, '/mannschaften/mannschaft-4')).toMatchObject({ partial: true, fixtures: [] })
+    expect(filterScheduleWeek(week, '/liga/mannschaft-4')).toMatchObject({ partial: true, fixtures: [] })
   })
 
   it('filters before choosing agenda sections and keeps direct targets without inventing a bye', () => {
-    const first = '/mannschaften/mannschaft-jugend-1'
-    const second = '/mannschaften/mannschaft-jugend-2'
-    const fourth = '/mannschaften/mannschaft-4'
+    const first = '/liga/mannschaft-jugend-1'
+    const second = '/liga/mannschaft-jugend-2'
+    const fourth = '/liga/mannschaft-4'
     const derby = { ...game, path: first, otherPath: second, own: home }
     const weeks = [
       { from: '2026-11-30', to: '2026-12-06', fixtures: [{ ...game, path: fourth, own: home }] },
@@ -170,18 +170,18 @@ describe('club week and training', () => {
   })
 
   it('keeps the actual week once with upcoming games and after filtering them out', () => {
-    const first = '/mannschaften/mannschaft-1'
-    const fourth = '/mannschaften/mannschaft-4'
+    const first = '/liga/mannschaft-1'
+    const fourth = '/liga/mannschaft-4'
     const current = '2026-12-14'
     const fixture = { ...game, date: '2026-12-20', path: first, own: home, result: undefined }
     const weeks = [{ from: current, to: '2026-12-20', fixtures: [fixture], partial: true, idle: [fourth] }]
     expect(scheduleAgenda(weeks, [first, fourth], current, current)).toMatchObject([{ fixtures: [fixture], partial: false }])
     expect(scheduleAgenda(weeks, [fourth], current, current)).toMatchObject([{ fixtures: [], partial: false }])
-    expect(scheduleAgenda(weeks, ['/mannschaften/mannschaft-2'], current, current)).toMatchObject([{ fixtures: [], partial: true }])
+    expect(scheduleAgenda(weeks, ['/liga/mannschaft-2'], current, current)).toMatchObject([{ fixtures: [], partial: true }])
   })
 
   it('keeps six directory slots, double rounds, one derby and verified byes separate from unknowns', () => {
-    const teams = ['1', '2', '3', '4', 'jugend-1', 'jugend-2'].map(slug => ({ path: `/mannschaften/mannschaft-${slug}`, title: slug }))
+    const teams = ['1', '2', '3', '4', 'jugend-1', 'jugend-2'].map(slug => ({ path: `/liga/mannschaft-${slug}`, title: slug }))
     const first = { ...game, path: teams[0]!.path, own: home }
     const derby = { ...first, path: teams[4]!.path, otherPath: teams[5]!.path }
     const week = {
@@ -208,7 +208,7 @@ describe('club week and training', () => {
   })
 
   it('keeps single team links and normalizes legacy combinations to the first valid team', () => {
-    const paths = ['1', '2', '3', '4', 'jugend-1', 'jugend-2'].map(id => `/mannschaften/mannschaft-${id}`)
+    const paths = ['1', '2', '3', '4', 'jugend-1', 'jugend-2'].map(id => `/liga/mannschaft-${id}`)
     for (const path of paths) {
       expect(scheduleSelection(paths, scheduleTeamQuery(path))).toBe(path)
     }

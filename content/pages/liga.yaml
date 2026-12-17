@@ -5,7 +5,7 @@ header:
   ui: {}
 layout: default
 sitemap:
-  loc: /mannschaften
+  loc: /liga
   videos: []
   images: []
 toc: false

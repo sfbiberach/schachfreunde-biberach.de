@@ -14,10 +14,10 @@ if (process.env.WORKERS_CI === '1' && !branch) {
 export const isolatedReview = branch === 'codex/schach-ui-integration'
 export const reviewWorkerName = 'schachfreunde-biberach-de'
 
-export function reviewContentSource(directory: string) {
+export function reviewContentSource(directory: string, prefix?: string) {
   const include = `${directory}/**/*.{md,yaml}`
   if (!isolatedReview && process.env.SFB_BUILD_TARGET !== 'staging') {
-    return include
+    return prefix ? { include, prefix } : include
   }
   const root = fileURLToPath(new URL(`../content/${directory}/`, import.meta.url))
   const exclude = readdirSync(root, { recursive: true, withFileTypes: true })
@@ -30,7 +30,7 @@ export function reviewContentSource(directory: string) {
         : source
       return frontmatter && parse(frontmatter)?.published === true ? [] : [`${directory}/${path.slice(root.length)}`]
     })
-  return { include, exclude }
+  return prefix ? { include, exclude, prefix } : { include, exclude }
 }
 
 export async function assertReviewWorker(serverDir: string) {

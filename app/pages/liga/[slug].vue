@@ -279,7 +279,7 @@ const copyUrl = computed(() => {
 const { config } = useVariant('team')
 const breadcrumbs = computed(() => config.value.breadcrumbs?.map(item => ({
   ...item,
-  to: item.to === '/mannschaften' ? teamLink(item.to) : item.to,
+  to: item.to === '/liga' ? teamLink(item.to) : item.to,
 })))
 const copyBody = useTemplateRef<HTMLElement>('copyBody')
 </script>
