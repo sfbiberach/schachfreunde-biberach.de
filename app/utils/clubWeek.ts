@@ -85,23 +85,39 @@ export function scheduleSlots(week: ScheduleWeek, teams: { path: string, title: 
   })
 }
 
-export function weekResults(games: WeekFixture[]) {
-  return games.filter(game => game.result).slice(0, 2).map((game) => {
-    const points = splitLeagueScore(game.result)
-    const own = ownScoreSide(game, game.own)
+const matchDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+// The server chooses the relevant week and orders its fixtures by Berlin date
+// and time. Keep a single date for both rows, including today's pending games.
+export function pulseMatchDay(games: WeekFixture[], today: string) {
+  const date = games.find(game => game.date >= today)?.date ?? games.at(-1)?.date
+  if (!date) {
+    return
+  }
+  const matches = games.filter(game => game.date === date)
+  const single = matches.length === 1
+  const heading = date === today
+    ? (single ? 'Spiel heute' : 'Spiele heute')
+    : date > today
+      ? (single ? 'Nächstes Spiel' : 'Nächste Spiele')
+      : (single ? 'Letztes Spiel' : 'Letzte Spiele')
+  const rows = matches.slice(0, 2).map((game) => {
     function label(name: string) {
       const path = name === game.own ? game.path : game.otherPath
-      const team = path?.startsWith('/mannschaften/mannschaft-jugend-') ? 'Jugend ' : 'Biberach '
-      return (path ? name.replace(/^SF HN-Biberach /u, team) : name).replace(/ (?=\d+$)/u, '\u00A0')
+      const team = path?.startsWith('/mannschaften/mannschaft-jugend-') ? 'Jugend ' : 'Team '
+      return path ? name.replace(/^SF HN-Biberach /u, team) : name
     }
     return {
+      homeTeam: game.home === game.own || !!game.otherPath,
+      awayTeam: game.away === game.own || !!game.otherPath,
       home: label(game.home),
       away: label(game.away),
-      points,
-      own: game.otherPath ? undefined : own,
-      result: game.result,
+      points: splitLeagueScore(game.result),
+      own: game.otherPath ? undefined : ownScoreSide(game, game.own),
+      detail: game.result || (date >= today && game.time ? game.time : 'offen'),
     }
   })
+  return { heading, date, label: matchDay.format(new Date(date)), rows, summary: summarizeFixtures(matches), more: matches.length - rows.length }
 }
 
 export function summarizeFixtures(games: WeekFixture[]) {

@@ -3,7 +3,7 @@ import type { ClubPulseWeek } from '~~/shared/types/clubPulse'
 import type { HomeCalendarEvent, HomeCalendarPreview } from '~~/shared/types/homeCalendar'
 import type { TrainingSchedule } from '~~/shared/types/training'
 import { displayedCalendarAge } from '../../shared/constants/homeCalendar'
-import { formatMatchWeek, nextClubTraining, summarizeFixtures, weekResults } from '../utils/clubWeek'
+import { nextClubTraining, pulseMatchDay } from '../utils/clubWeek'
 
 const props = defineProps<{
   week?: ClubPulseWeek
@@ -16,12 +16,10 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ training: [event: MouseEvent] }>()
 const games = computed(() => props.week?.fixtures ?? [])
-const summary = computed(() => summarizeFixtures(games.value))
-const results = computed(() => props.week?.previous ? weekResults(games.value) : [])
-const more = computed(() => games.value.length - results.value.length)
+const matchDay = computed(() => pulseMatchDay(games.value, getBerlinDateKey(new Date(props.now))))
 const age = computed(() => props.calendar && displayedCalendarAge(props.calendar, props.now))
 const training = computed(() => age.value === 'fresh' && props.calendar ? nextClubTraining(props.calendar.events, props.now) : undefined)
-const cardUi = { container: 'block sm:p-4 lg:block' }
+const cardUi = { container: 'block min-w-0 sm:p-4 lg:block' }
 const day = new Intl.DateTimeFormat('de-DE', {
   weekday: 'long',
   day: 'numeric',
@@ -71,35 +69,30 @@ const day = new Intl.DateTimeFormat('de-DE', {
         :ui="cardUi"
         class="min-w-0 border-x border-transparent wrap-anywhere"
       >
-        <h2 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+        <h2 class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-chart-line-up-duotone" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-          {{ week?.previous ? 'Letzte Spielwoche' : week?.preview ? 'Vorschau' : 'Spielwoche' }}
+          {{ matchDay?.heading ?? 'Spielplan' }}
+          <span v-if="matchDay?.more" class="tracking-normal">
+            +{{ matchDay.more }}<span class="sr-only"> weitere {{ matchDay.more === 1 ? 'Partie' : 'Partien' }}. Insgesamt {{ matchDay.summary }}</span>
+          </span>
+          <time v-if="matchDay" :datetime="matchDay.date" class="ms-auto shrink-0 font-normal tracking-normal normal-case">
+            {{ matchDay.label }}
+          </time>
         </h2>
-        <p v-if="week" class="mt-3 font-semibold text-highlighted">
-          {{ formatMatchWeek(week) }}
-        </p>
-        <template v-if="results.length">
-          <ul class="mt-1 space-y-1 text-sm text-toned">
-            <li v-for="(row, index) in results" :key="index" class="flex items-baseline justify-between gap-2">
-              <span>
-                <span :class="{ 'font-semibold text-highlighted': row.own === 'home' }">{{ row.home }}</span>
-                –
-                <span :class="{ 'font-semibold text-highlighted': row.own === 'away' }">{{ row.away }}</span>
-              </span>
-              <span v-if="row.points" class="shrink-0 tabular-nums">
-                <span :class="{ 'font-semibold text-highlighted': row.own === 'home' }">{{ row.points.home }}</span>:<span :class="{ 'font-semibold text-highlighted': row.own === 'away' }">{{ row.points.away }}</span>
-              </span>
-              <span v-else>{{ row.result }}</span>
-            </li>
-          </ul>
-          <p v-if="more" class="mt-1 text-xs text-muted">
-            + {{ more }} {{ more === 1 ? 'weiteres Spiel' : 'weitere Spiele' }}
-          </p>
-        </template>
-        <p v-else-if="games.length" class="mt-1 text-sm text-muted">
-          {{ summary }}
-        </p>
-        <p v-else class="text-sm text-muted" :class="week ? 'mt-1' : 'mt-3'">
+        <ul v-if="matchDay" class="mt-3 space-y-1 text-sm text-toned">
+          <li v-for="(row, index) in matchDay.rows" :key="index" class="flex items-baseline gap-2">
+            <span class="flex min-w-0 flex-1 gap-1">
+              <span class="truncate" :class="{ 'shrink-0': row.homeTeam, 'font-semibold text-highlighted': row.own === 'home' }">{{ row.home }}</span>
+              –
+              <span class="truncate" :class="{ 'shrink-0': row.awayTeam, 'font-semibold text-highlighted': row.own === 'away' }">{{ row.away }}</span>
+            </span>
+            <span v-if="row.points" class="shrink-0 tabular-nums">
+              <span :class="{ 'font-semibold text-highlighted': row.own === 'home' }">{{ row.points.home }}</span>:<span :class="{ 'font-semibold text-highlighted': row.own === 'away' }">{{ row.points.away }}</span>
+            </span>
+            <span v-else class="tabular-nums">{{ row.detail }}</span>
+          </li>
+        </ul>
+        <p v-else class="mt-3 text-sm text-muted">
           {{ week ? 'Keine Spiele hinterlegt.' : pending ? 'Spielplan wird geladen …' : 'Spielplan derzeit nicht verfügbar.' }}
         </p>
         <p v-if="week?.partial" class="mt-2 text-xs font-medium text-primary">
