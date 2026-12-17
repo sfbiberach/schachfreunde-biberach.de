@@ -36,9 +36,9 @@ const { data: directory, execute: loadDirectory, status } = await useFetch('/api
 onMounted(() => loadDirectory())
 
 const outcomes = {
-  win: { label: 'Sieg', color: 'success', text: 'text-success-800 dark:text-success-300' },
-  draw: { label: 'Remis', color: 'neutral', text: 'text-toned' },
-  loss: { label: 'Niederlage', color: 'error', text: 'text-error-800 dark:text-error-300' },
+  win: { label: 'Sieg', color: 'primary', variant: 'subtle', text: 'text-primary-800 dark:text-primary-300' },
+  draw: { label: 'Remis', color: 'neutral', variant: 'soft', text: 'text-highlighted' },
+  loss: { label: 'Niederlage', color: 'neutral', variant: 'outline', text: 'bg-transparent text-neutral-600 dark:text-neutral-400' },
 } as const
 
 const rankedTeams = computed(() => (teams.value ?? []).map((team) => {
@@ -136,7 +136,7 @@ const header = computed(() => resolvePageHeader(page.value))
                             :key="index"
                             :color="outcomes[result].color"
                             :title="outcomes[result].label"
-                            variant="subtle"
+                            :variant="outcomes[result].variant"
                             class="size-5 justify-center rounded-sm p-0"
                             :class="outcomes[result].text"
                           >

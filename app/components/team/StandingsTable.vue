@@ -26,6 +26,7 @@ const columns: TableColumn<LeagueStanding>[] = [
       :meta="{ class: { tr: row => row.original.teamName === teamName ? currentLeagueRowClass : '' } }"
       :ui="{
         base: 'w-full tabular-nums',
+        separator: leagueTableSeparator,
         th: 'px-1.5 py-3 text-right text-xs sm:px-4 sm:text-sm',
         td: 'px-1.5 py-3 text-right sm:px-4',
       }"

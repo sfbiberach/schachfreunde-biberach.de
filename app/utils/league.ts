@@ -1,6 +1,7 @@
 import type { LeagueMatch, LeaguePosition } from '../../shared/types/league'
 
-export const currentLeagueRowClass = 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-border-accented)]'
+export const leagueTableSeparator = 'bg-(--ui-border)'
+export const currentLeagueRowClass = 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-text-muted)]'
 
 const dateFormatter = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',

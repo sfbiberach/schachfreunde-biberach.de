@@ -57,7 +57,7 @@ const matchColumns: TableColumn<MatchRow>[] = [
   {
     accessorKey: 'date',
     header: 'Termin',
-    meta: { class: { th: 'w-17 sm:w-37 md:w-62' } },
+    meta: { class: { th: 'w-17 min-[22.5rem]:w-23 sm:w-37 md:w-62' } },
   },
   { id: 'pairing', header: 'Begegnung' },
   {
@@ -68,7 +68,7 @@ const matchColumns: TableColumn<MatchRow>[] = [
   {
     accessorKey: 'result',
     header: 'Ergebnis',
-    meta: { class: { th: `w-22 sm:w-30 md:w-44 ${props.teamName ? 'text-left' : 'text-center md:text-left'}`, td: 'text-left' } },
+    meta: { class: { th: 'w-22 text-center sm:w-30 md:w-44 md:text-left', td: 'text-left' } },
   },
 ]
 
@@ -112,7 +112,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
         root: teamName ? undefined : pageScroll ? 'overflow-visible [overflow-anchor:none]' : 'max-h-[60svh] scroll-pt-12 scroll-mt-(--ui-header-height) focus-visible:-outline-offset-3',
         thead: ['bg-default', !teamName && 'backdrop-blur-none max-md:top-[calc(var(--ui-header-height)+var(--schedule-toolbar))]'],
         base: 'w-full min-w-72 table-fixed',
-        separator: 'bg-(--ui-border)',
+        separator: leagueTableSeparator,
         tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
         th: 'bg-elevated/50 px-2 py-3 text-xs sm:px-4 sm:text-sm',
         td: 'px-2 py-3 align-top whitespace-normal sm:px-4 md:align-middle',
@@ -134,12 +134,12 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       </template>
 
       <template #date-cell="{ row }">
-        <div class="flex flex-col gap-0.5 md:flex-row md:items-baseline md:gap-2">
+        <div class="flex flex-wrap gap-x-1.5 gap-y-0.5 md:items-baseline md:gap-2">
           <time
             :id="row.original.id === selectedId ? 'selected-fixture' : !teamName && row.original.id === nextMatchId ? 'next-fixture' : undefined"
             :tabindex="row.original.id === selectedId || (!teamName && row.original.id === nextMatchId) ? -1 : undefined"
             :aria-current="row.original.id === selectedId ? 'true' : undefined"
-            :datetime="row.original.date" class="scroll-mt-24 whitespace-nowrap font-medium text-highlighted focus-visible:outline-primary"
+            :datetime="row.original.date" class="scroll-mt-24 whitespace-nowrap font-medium text-highlighted focus-visible:outline-primary max-md:w-full"
           >
             <span class="md:hidden">{{ formatCompactDate(row.original.date) }}</span>
             <span class="hidden md:inline">{{ formatLeagueDate(row.original.date) }}</span>
@@ -183,8 +183,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
 
       <template #result-cell="{ row }">
         <div
-          class="grid justify-items-start gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center"
-          :class="{ 'max-md:justify-items-center': !teamName }"
+          class="grid justify-items-center gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center md:justify-items-start"
         >
           <span class="inline-grid grid-cols-[2.75ch_1ch_2.75ch] items-baseline text-center text-sm leading-5 font-normal whitespace-nowrap text-highlighted tabular-nums">
             <span v-if="!row.original.result" class="col-start-2 text-muted">
