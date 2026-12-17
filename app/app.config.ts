@@ -377,6 +377,16 @@ export default defineAppConfig({
       mannschaft: 'green',
       verein: 'blue',
     },
+    alert: {
+      compoundVariants: [
+        { color: 'neutral', variant: 'subtle', class: { root: 'ring-default' } },
+      ],
+    },
+    button: {
+      compoundVariants: [
+        { color: 'neutral', variant: ['outline', 'subtle'], class: { base: 'ring-default' } },
+      ],
+    },
     contentToc: {
       defaultVariants: {
         highlight: true,

@@ -349,7 +349,7 @@ onMounted(() => {
           :key="view.value"
           color="neutral"
           :variant="calendar === (view.value === 'calendar') ? 'subtle' : 'outline'"
-          class="ring-default aria-pressed:text-highlighted aria-[pressed=false]:text-muted"
+          class="aria-pressed:text-highlighted aria-[pressed=false]:text-muted"
           :aria-pressed="calendar === (view.value === 'calendar')"
           :icon="view.icon"
           :label="view.label"
