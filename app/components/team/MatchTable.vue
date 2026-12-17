@@ -97,10 +97,17 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
   }
   return [match.id, (isHome ? homePoints > awayPoints : awayPoints > homePoints) ? 'Sieg' : 'Niederlage'] as const
 })))
+
+// Paint one rounded surface across the relative header row. The sticky thead
+// underneath stays opaque so scrolling rows cannot show through the corners.
+const mobileHeaderSurface = [
+  'first:before:pointer-events-none first:before:absolute first:before:inset-0 first:before:-z-1',
+  'first:before:rounded-t-lg first:before:border first:before:border-b-0 first:before:border-default first:before:bg-elevated/50',
+]
 </script>
 
 <template>
-  <UCard variant="subtle" :class="{ 'overflow-clip': !teamName }" :ui="{ body: 'p-0 sm:p-0' }">
+  <UCard variant="subtle" :class="{ 'overflow-clip': !teamName, 'ring-inset': pageScroll }" :ui="{ body: 'p-0 sm:p-0' }">
     <UTable
       v-bind="teamName ? {} : { 'id': 'schedule-list', 'role': 'region', 'aria-label': 'Begegnungen im Spielplan', 'tabindex': pageScroll ? undefined : 0 }"
       :sticky="teamName ? false : 'header'"
@@ -114,7 +121,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
         base: 'w-full min-w-72 table-fixed',
         separator: leagueTableSeparator,
         tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
-        th: 'bg-elevated/50 px-2 py-3 text-xs sm:px-4 sm:text-sm',
+        th: ['px-2 py-3 text-xs sm:px-4 sm:text-sm', pageScroll ? mobileHeaderSurface : 'bg-elevated/50'],
         td: 'px-2 py-3 align-top whitespace-normal sm:px-4 md:align-middle',
       }"
       :caption="`Spielplan der Saison ${season}`"
