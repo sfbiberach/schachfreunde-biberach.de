@@ -13,7 +13,9 @@ const props = defineProps({
 })
 
 const isPortrait = computed(() => props.format === 'portrait')
-const isSquare = computed(() => props.format === 'square')
+const isThumbnail = computed(() => props.format === 'thumbnail')
+const isSquare = computed(() => props.format === 'square' || isThumbnail.value)
+const logoSize = computed(() => isThumbnail.value ? '144px' : '64px')
 const isTall = computed(() => isPortrait.value || isSquare.value)
 const hasImage = computed(() => Boolean(props.image))
 const boardColumns = 8
@@ -45,7 +47,7 @@ const boardStyle = computed(() => ({
 const contentStyle = computed(() => ({
   display: 'flex',
   flexDirection: 'column' as const,
-  justifyContent: 'flex-end',
+  justifyContent: isThumbnail.value ? 'center' : 'flex-end',
   position: 'relative' as const,
   zIndex: 3,
   boxSizing: 'border-box' as const,
@@ -75,6 +77,9 @@ const tallImageContentBackdropStyle = computed(() => ({
 }))
 
 const titleSize = computed(() => {
+  if (isThumbnail.value) {
+    return props.title.length > 42 ? 72 : props.title.length > 15 ? 92 : 120
+  }
   if (isTall.value) {
     return hasImage.value ? 56 : 68
   }
@@ -136,11 +141,11 @@ const titleStyle = computed(() => ({
 
     <div :style="contentStyle">
       <div :style="{ display: 'flex', alignItems: 'center', marginBottom: isTall ? '44px' : 'auto' }">
-        <img src="/favicon.svg" alt="" :style="{ width: '64px', height: '64px', marginRight: '18px' }">
-        <span :style="{ fontSize: '32px', fontWeight: 700, letterSpacing: '-0.02em' }">SF HN-Biberach</span>
+        <img src="/favicon.svg" alt="" :style="{ width: logoSize, height: logoSize, marginRight: isThumbnail ? '32px' : '18px' }">
+        <span :style="{ fontSize: isThumbnail ? '54px' : '32px', fontWeight: 700, letterSpacing: '-0.02em' }">SF HN-Biberach</span>
       </div>
 
-      <div :style="{ display: 'flex', alignItems: 'center', marginBottom: '20px' }">
+      <div v-if="!isThumbnail" :style="{ display: 'flex', alignItems: 'center', marginBottom: '20px' }">
         <span :style="{ width: '34px', height: '5px', borderRadius: '9px', backgroundColor: accent, marginRight: '14px' }" />
         <span :style="{ color: '#e4e4e7', fontSize: '24px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }">
           {{ eyebrow }}
@@ -151,6 +156,7 @@ const titleStyle = computed(() => ({
         {{ title }}
       </h1>
       <p
+        v-if="!isThumbnail"
         :style="{
           color: '#d4d4d8',
           fontSize: isTall ? '32px' : '29px',

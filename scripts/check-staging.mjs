@@ -178,6 +178,33 @@ try {
   assert.match(image.headers.get('content-type') || '', /^image\/png/)
   await image.arrayBuffer()
   assert.equal((await request(foreignKey)).status, 403)
+  // Check generated and prebuilt wide cards, including a normal request after WhatsApp.
+  for (const path of ['/spielplan', '/mannschaften']) {
+    for (const agent of ['WhatsApp/2.22.20.72 A', 'Discordbot/2.0']) {
+      const square = agent.startsWith('WhatsApp/')
+      const response = await request(path, { headers: { 'User-Agent': agent } })
+      assert.match(response.headers.get('vary') || '', /user-agent/i)
+      if (square) {
+        assert.match(response.headers.get('cache-control') || '', /no-store/)
+      }
+      const page = load(await response.text())
+      const preview = page('meta[property="og:image"]')
+      assert.equal(preview.length, 1)
+      const url = new URL(preview.attr('content'))
+      assert.equal(url.origin, origin)
+      const png = await request(url.pathname + url.search)
+      assert.equal(png.status, 200)
+      assert.match(png.headers.get('content-type') || '', /^image\/png/)
+      const bytes = Buffer.from(await png.arrayBuffer())
+      const dimensions = ['width', 'height'].map(key => Number(page(`meta[property="og:image:${key}"]`).attr('content')))
+      assert.deepEqual(dimensions, square ? [1080, 1080] : [1200, 630])
+      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], dimensions)
+      if (square) {
+        assert(bytes.length < 600_000)
+      }
+    }
+  }
+  console.log('PASS isolated WhatsApp and standard previews')
   console.log('PASS staging-signed PNG, different key rejected')
   console.log('PASS empty local D1 bootstrapped snapshot; six league fixtures, isolated KV reuse, noindex, Studio disabled, same-origin calendar')
 

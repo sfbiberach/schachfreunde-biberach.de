@@ -29,6 +29,20 @@ export function useSiteOgImage<T extends SiteSocialSource>(
   const dimensions = siteSocialDimensions[format]
   const alt = createSiteSocialAlt(source)
 
+  if (import.meta.server && useAppConfig().staging) {
+    // Capture a signed thumbnail before the normal card replaces the same OG slot.
+    // Use the board instead of a photo to keep even article PNGs small.
+    const [thumbnail] = defineOgImage('SiteCard', { ...card, format: 'thumbnail', image: undefined }, {
+      ...siteSocialDimensions.square,
+      alt,
+      extension: 'png',
+      key: format,
+    })
+    if (thumbnail) {
+      useServerHead({ meta: [{ name: 'sfb:whatsapp', content: thumbnail, tagPriority: 1 }] })
+    }
+  }
+
   defineOgImage('SiteCard', card, {
     ...dimensions,
     alt,
