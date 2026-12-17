@@ -5,8 +5,16 @@ import { scheduleEvents } from '../utils/scheduleIcs'
 
 const props = defineProps<{ games: WeekFixture[], season: string, team?: string, incomplete?: boolean }>()
 const events = computed(() => scheduleEvents(props.games, props.season))
-const countLabel = computed(() => events.value.length === 1 ? '1 Termin' : `${events.value.length} Termine`)
-const description = computed(() => `${countLabel.value} · .ics${props.incomplete ? ' · Daten unvollständig' : ''}`)
+const description = computed(() => {
+  const count = events.value.length
+  const untimed = events.value.filter(event => event.allDay).length
+  return [
+    count === 1 ? '1 Termin' : `${count} Termine`,
+    untimed && `${untimed} ohne Uhrzeit`,
+    '.ics',
+    (props.incomplete || count < props.games.length) && 'Daten unvollständig',
+  ].filter(Boolean).join(' · ')
+})
 const toast = useToast()
 
 async function download() {
@@ -33,6 +41,7 @@ async function download() {
   <UDropdownMenu
     v-if="events.length"
     :items="[{ label: 'Kalenderdatei herunterladen', description, icon: 'i-lucide-download', onSelect: download }]"
+    :ui="{ content: 'max-w-(--reka-dropdown-menu-content-available-width)', itemDescription: 'whitespace-normal' }"
     :content="{ align: 'end' }"
   >
     <UButton
@@ -43,10 +52,6 @@ async function download() {
       size="sm"
       square
       class="text-muted"
-      :aria-describedby="events.length < games.length ? 'schedule-export-note' : undefined"
     />
   </UDropdownMenu>
-  <span v-if="events.length < games.length" id="schedule-export-note" class="basis-full text-sm text-muted">
-    Spiele ohne eindeutige Startzeit sind vom Export ausgenommen.
-  </span>
 </template>

@@ -37,8 +37,23 @@ describe('season export', () => {
     }
   })
 
-  it('skips absent, invalid, non-existent and ambiguous starts', async () => {
-    const invalid = [undefined, '00:00', '27:18'].map(time => ({ ...game, time }))
+  it.each([undefined, '00:00'])('keeps a date-only fixture (%s) without reserving the day', async (time) => {
+    const text = (await calendarEventsIcs(events([{ ...game, time }, { ...game, round: '3' }])))!
+    const entries = new ICAL.Component(ICAL.parse(text)).getAllSubcomponents('vevent')
+    expect(entries).toHaveLength(2)
+    const untimed = new ICAL.Event(entries[0]!)
+    expect(untimed.startDate.isDate).toBe(true)
+    expect(untimed.startDate.toString()).toBe('2026-12-13')
+    expect(untimed.endDate.toString()).toBe('2026-12-14')
+    expect(untimed.summary).toBe('Jugend: SF 1 – SF 2 (ohne Uhrzeit)')
+    expect(entries[0]?.getFirstPropertyValue('transp')).toBe('TRANSPARENT')
+    expect(untimed.uid).toBe((await imported([game]))[0]?.uid)
+    expect(entries[1]?.hasProperty('transp')).toBe(false)
+    expect(new ICAL.Event(entries[1]!).startDate.isDate).toBe(false)
+  })
+
+  it('skips invalid dates and invalid, non-existent or ambiguous starts', async () => {
+    const invalid: WeekFixture[] = [{ ...game, date: '2026-02-30', time: undefined }, { ...game, time: '27:18' }]
     invalid.push({ ...game, date: '2027-03-28', time: '02:30' }, { ...game, date: '2026-10-25', time: '02:30' })
     expect(events(invalid)).toEqual([])
     expect(await calendarEventsIcs([])).toBeUndefined()

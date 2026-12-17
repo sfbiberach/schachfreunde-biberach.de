@@ -44,7 +44,7 @@ export function calendarEventTimes(event: HomeCalendarEvent) {
   return { start, end }
 }
 
-type ExportEvent = HomeCalendarEvent & { uidKey?: string }
+type ExportEvent = HomeCalendarEvent & { uidKey?: string, transparent?: boolean }
 
 async function eventLines(event: ExportEvent, timestamp: string) {
   const times = calendarEventTimes(event)
@@ -62,6 +62,7 @@ async function eventLines(event: ExportEvent, timestamp: string) {
     `DTSTAMP:${timestamp}`,
     `DTSTART${dateType}:${times.start}`,
     ...(times.end > times.start ? [`DTEND${dateType}:${times.end}`] : []),
+    ...(event.transparent ? ['TRANSP:TRANSPARENT'] : []),
     `SUMMARY:${escapeText(event.title)}`,
     ...(event.location ? [`LOCATION:${escapeText(event.location)}`] : []),
     ...(event.description ? [`DESCRIPTION:${escapeText(event.description)}`] : []),
