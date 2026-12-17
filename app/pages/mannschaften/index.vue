@@ -63,19 +63,17 @@ const header = computed(() => resolvePageHeader(page.value))
     <UPageHero
       v-if="header"
       v-bind="(header as any)"
-      :ui="{ ...header.ui, ...overviewHero, container: 'pb-0 sm:pb-0 lg:pb-0', wrapper: 'min-w-0 text-start', footer: 'mt-8' }"
-    >
-      <template #footer>
+      :ui="{ ...header.ui, ...overviewHero }"
+    />
+
+    <UContainer v-if="page">
+      <UPageBody>
         <TeamFixtureTimeline
           :games="directory?.games ?? []"
           :season="directory?.season"
           :pending="status === 'idle' || status === 'pending'"
+          class="mb-12 sm:mb-16"
         />
-      </template>
-    </UPageHero>
-
-    <UContainer v-if="page">
-      <UPageBody>
         <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
           <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
             {{ group.label }}

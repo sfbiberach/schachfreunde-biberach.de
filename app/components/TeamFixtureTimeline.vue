@@ -62,7 +62,7 @@ watch(track, (list) => {
         <ULink
           :to="game.teamPath"
           :prefetch="false"
-          class="mt-1 flex-1 rounded-lg px-2 py-2 text-sm sm:me-3 sm:px-3 text-toned hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          class="mt-2 flex-1 rounded-lg px-2 py-3 text-sm sm:me-3 sm:px-3 text-toned hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           @focus="revealLink"
         >
           <time :datetime="game.date" class="mb-1 block text-muted">
@@ -70,7 +70,7 @@ watch(track, (list) => {
             <span class="sm:hidden">{{ leagueFixtureLabel({ date: game.date, time: game.result ? undefined : game.time }) }}</span>
             <span class="hidden sm:inline">{{ formatLeagueDate(game.date) }}<template v-if="!game.result && game.time"> · {{ game.time }} Uhr</template></span>
           </time>
-          <span v-for="side in (['home', 'away'] as const)" :key="side" class="flex max-w-64 justify-between gap-2 leading-5">
+          <span v-for="side in (['home', 'away'] as const)" :key="side" class="flex max-w-64 justify-between gap-2 leading-6">
             <span class="min-w-0 wrap-anywhere" :class="{ 'font-semibold text-highlighted': game[side] === game.own }">
               <span class="sr-only">{{ side === 'home' ? 'Heim' : 'Gast' }}</span>
               {{ side === 'home' ? game.homeLabel : game.awayLabel }}
@@ -82,7 +82,7 @@ watch(track, (list) => {
       </li>
     </ol>
     <div v-else-if="pending" class="flex gap-4 py-4" aria-hidden="true">
-      <USkeleton v-for="n in 4" :key="n" class="h-16 flex-1" :class="['', 'hidden min-[23rem]:block', 'hidden lg:block', 'hidden xl:block'][n - 1]" />
+      <USkeleton v-for="n in 4" :key="n" class="h-20 flex-1" :class="['', 'hidden min-[23rem]:block', 'hidden lg:block', 'hidden xl:block'][n - 1]" />
     </div>
   </section>
 </template>
