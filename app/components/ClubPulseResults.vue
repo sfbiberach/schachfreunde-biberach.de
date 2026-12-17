@@ -27,7 +27,7 @@ const weekLabel = computed(() => {
 const cards = computed(() => props.teams.map((team) => {
   const entry = props.unavailable ? undefined : props.week?.teams[team.path]
   const match = entry?.match
-  const score = matchScore(match?.result)
+  const score = formatLeagueScore(match?.result)
   const sides = score?.split(/\s*:\s*/u)
   const status = entry === null ? 'Spielfrei' : 'Keine Daten'
   const pending = !props.week && props.pending
@@ -43,10 +43,6 @@ const cards = computed(() => props.teams.map((team) => {
 function displayTeam(name: string, youth: boolean) {
   const label = props.layout === 'mobile' ? name.replace(/^SF HN-Biberach(?=\s|$)/u, 'Biberach') : name
   return label.replace(/ (?=\d+$)/u, youth ? ' Jugend\u00A0' : '\u00A0')
-}
-
-function matchScore(result?: string) {
-  return result?.replace(/([,.]0)(?=\s*:|\s*$)/gu, '')
 }
 </script>
 

@@ -104,7 +104,7 @@ export function pulseMatchDay(games: WeekFixture[], today: string) {
   const rows = matches.slice(0, 2).map((game) => {
     function label(name: string) {
       const path = name === game.own ? game.path : game.otherPath
-      const team = path?.startsWith('/mannschaften/mannschaft-jugend-') ? 'Jugend ' : 'Team '
+      const team = path?.startsWith('/mannschaften/mannschaft-jugend-') ? 'Jugend ' : 'Biberach '
       return path ? name.replace(/^SF HN-Biberach /u, team) : name
     }
     return {

@@ -34,8 +34,8 @@ describe('weekly score summary', () => {
     const previous = pulseMatchDay([{ ...win, date: '2026-12-12' }, loss, win, { ...loss, time: '14:00' }], '2026-12-15')
     expect(previous).toMatchObject({ heading: 'Letzte Spiele', date: today, label: '13. Dez.', more: 1 })
     expect(previous?.rows).toMatchObject([
-      { home: 'SC Grunbach 1', away: 'Team 1', own: 'away', detail: '6,0:2,0', points: { home: '6,0', away: '2,0' } },
-      { home: 'Team 3', away: 'TSG Öhringen 3', own: 'home', detail: '5,5:2,5', points: { home: '5,5', away: '2,5' } },
+      { home: 'SC Grunbach 1', away: 'Biberach 1', own: 'away', detail: '6,0:2,0', points: { home: '6', away: '2' } },
+      { home: 'Biberach 3', away: 'TSG Öhringen 3', own: 'home', detail: '5,5:2,5', points: { home: '5,5', away: '2,5' } },
     ])
     expect(pulseMatchDay([{ ...game, path: '/mannschaften/mannschaft-jugend-1', otherPath: '/mannschaften/mannschaft-jugend-2', own: home }], today)?.rows[0])
       .toMatchObject({ home: 'Jugend 1', away: 'Jugend 2', own: undefined })

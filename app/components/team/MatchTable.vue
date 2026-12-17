@@ -76,8 +76,8 @@ const matchScores = computed(() => new Map(matches.value.flatMap((match) => {
   if (!match.result) {
     return []
   }
-  const parts = match.result.split(':').map(part => part.trim().replace(/[,.]0+$/u, '').replace('.', ','))
-  return [[match.id, { label: parts.join(':'), own: ownScoreSide(match, owner(match)), home: parts.length === 2 ? parts[0] : undefined, away: parts[1] }] as const]
+  const points = splitLeagueScore(match.result)
+  return [[match.id, { ...points, label: match.result, own: ownScoreSide(match, owner(match)) }] as const]
 })))
 
 const outcomeColors = { Sieg: 'success', Remis: 'neutral', Niederlage: 'error' } as const

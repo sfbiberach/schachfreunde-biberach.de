@@ -67,9 +67,18 @@ export function nextLeagueMatchId(orderedMatches: readonly LeagueMatch[], now: D
   return (timed.findLast(match => match.time! <= time) ?? timed[0] ?? open[0])?.id
 }
 
+function formatBoardPoints(value: string) {
+  return value.replace(/[,.]0+$/u, '').replace('.', ',')
+}
+
 export function splitLeagueScore(result?: string) {
   const match = result?.match(/^\s*(\d+(?:[.,]\d+)?)\s*:\s*(\d+(?:[.,]\d+)?)\s*$/u)
-  return match ? { home: match[1]!, away: match[2]! } : null
+  return match ? { home: formatBoardPoints(match[1]!), away: formatBoardPoints(match[2]!) } : null
+}
+
+export function formatLeagueScore(result?: string) {
+  const score = splitLeagueScore(result)
+  return score ? `${score.home}:${score.away}` : result
 }
 
 export function ownScoreSide(match: Pick<LeagueMatch, 'home' | 'away' | 'result'>, own: string) {

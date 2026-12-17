@@ -162,7 +162,7 @@ const events = computed(() => games.value.map((game) => {
     id: [game.path, game.date, game.time, game.home, game.away].join('|'),
     date: game.date,
     label: title.replace(/^(\d+)\. Jugendmannschaft$/u, 'Jugend $1'),
-    description: [title, game.result || (game.time && `${game.time} Uhr`)].filter(Boolean).join(', '),
+    description: [title, formatLeagueScore(game.result) || (game.time && `${game.time} Uhr`)].filter(Boolean).join(', '),
     confirmed: Boolean(game.result?.trim()) && game.date <= now.value.date,
   }
 }))

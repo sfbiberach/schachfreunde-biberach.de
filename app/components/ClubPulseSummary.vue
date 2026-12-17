@@ -67,7 +67,7 @@ const day = new Intl.DateTimeFormat('de-DE', {
         aria-label="Zum Spielplan"
         variant="subtle"
         :ui="cardUi"
-        class="min-w-0 border-x border-transparent wrap-anywhere"
+        class="@container/match-day min-w-0 border-x border-transparent wrap-anywhere"
       >
         <h2 class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-chart-line-up-duotone" class="size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -79,7 +79,7 @@ const day = new Intl.DateTimeFormat('de-DE', {
             {{ matchDay.label }}
           </time>
         </h2>
-        <ul v-if="matchDay" class="mt-3 space-y-1 text-sm text-toned">
+        <ul v-if="matchDay" class="mt-3 space-y-1 text-xs leading-5 text-toned @2xs/match-day:text-sm">
           <li v-for="(row, index) in matchDay.rows" :key="index" class="flex items-baseline gap-2">
             <span class="flex min-w-0 flex-1 gap-1">
               <span class="truncate" :class="{ 'shrink-0': row.homeTeam, 'font-semibold text-highlighted': row.own === 'home' }">{{ row.home }}</span>
