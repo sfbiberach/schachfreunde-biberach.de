@@ -1,9 +1,9 @@
-import sources, { weeklyFixturesEnabled } from '#team-league-sources'
+import sources from '#team-league-sources'
 import { clubSeasonDirectory, teamSeasonDirectory } from '../../utils/league/scheduleSeasons'
 
 export default defineEventHandler(async (event) => {
   const { team } = getQuery(event)
-  if (weeklyFixturesEnabled && team === 'all') {
+  if (team === 'all') {
     const directory = await clubSeasonDirectory(event, sources)
     return {
       seasons: [...new Set(directory.flatMap(entry => entry.seasons))].sort().reverse(),

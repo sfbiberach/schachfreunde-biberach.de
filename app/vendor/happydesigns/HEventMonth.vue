@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Item extends { id: string, date: string, label: string, description?: string }">
-// Temporary HEventMonth snapshot for the staging-only Spielplan.
+// Temporary HEventMonth snapshot for the Spielplan.
 // Source: happydesigns/ui demo Kalender.html (scope 295b5905). The reviewed
 // compiled module was restored to typed Vue template form, including scoped styles.
 // Local styling for the Spielplan uses compact controls and a soft marker for today.

@@ -1,5 +1,4 @@
 import { createError, defineHandler } from 'nuxt/server'
-import { weeklyFixturesEnabled } from '#team-league-sources'
 import { isClubTraining } from '../../shared/constants/homeCalendar'
 import { CalendarCooldown, createHomeCalendarCache } from '../utils/homeCalendarCache'
 
@@ -24,7 +23,7 @@ export default defineHandler(async ({ req, res }) => {
         req.waitUntil(work)
       }
     }, query.get('recheck') === '1')
-    if (weeklyFixturesEnabled && query.get('view') === 'training') {
+    if (query.get('view') === 'training') {
       return {
         ...agenda,
         events: agenda.stale ? [] : agenda.events.filter(isClubTraining).map(({ title, start, allDay }) => ({ title, start, allDay })),

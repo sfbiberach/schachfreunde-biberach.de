@@ -5,7 +5,7 @@ import { scheduleSeason } from '../utils/scheduleList'
 
 definePageMeta({ heroWash: 'overview', key: route => route.path })
 const description = 'Termine und Ergebnisse unserer Mannschaften.'
-useSeoMeta({ title: 'Spielplan', description, robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Spielplan', description })
 useSiteOgImage(ref({ title: 'Spielplan', description }), { kind: 'page', eyebrow: 'Spielbetrieb' })
 const overviewHero = useTeamOverviewHero()
 

@@ -31,8 +31,8 @@ export function useSiteOgImage<T extends SiteSocialSource>(
   const dimensions = siteSocialDimensions[format]
   const alt = createSiteSocialAlt(source)
 
-  if (import.meta.server && useAppConfig().staging) {
-    // The staging worker swaps only WhatsApp's image. Keep the static crest ahead of og:image.
+  if (import.meta.server) {
+    // The worker swaps only WhatsApp's image. Keep the static crest ahead of og:image.
     useServerHead({
       meta: [{ name: 'sfb:whatsapp', content: '/_og/silhouette-5512c584.png', tagPriority: 1 }],
     })

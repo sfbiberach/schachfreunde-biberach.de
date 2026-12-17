@@ -11,11 +11,9 @@ interface TournamentHighlight {
 
 const props = defineProps<{
   pulse?: LandingPulse | null
-  teams: { title: string, path: string }[]
   tournament?: TournamentHighlight | null
   today: string
   refreshing?: boolean
-  unavailable?: boolean
 }>()
 
 const calendarDateFormatter = new Intl.DateTimeFormat('de-DE', {
@@ -64,8 +62,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
 
 <template>
   <section
-    class="type-functional club-pulse relative isolate overflow-hidden rounded-2xl border border-default p-4 sm:p-7"
-    :class="{ 'standalone-mobile': $slots.results }"
+    class="type-functional club-pulse standalone-mobile relative isolate overflow-hidden rounded-2xl border border-default p-4 sm:p-7"
     aria-labelledby="club-pulse-title"
     :aria-busy="refreshing"
   >
@@ -107,7 +104,6 @@ function formatFixture(match: ClubPulseTeamMatch) {
       <p
         v-if="tournament.description"
         class="mt-3 max-w-lg text-sm leading-6 text-muted"
-        :class="{ 'line-clamp-2': !$slots.results }"
       >
         {{ tournament.description }}
       </p>
@@ -143,16 +139,7 @@ function formatFixture(match: ClubPulseTeamMatch) {
       </span>
     </UPageCard>
 
-    <slot name="results">
-      <ClubPulseResults
-        layout="desktop"
-        :teams="teams"
-        :week="pulse?.week"
-        :pending="refreshing"
-        :unavailable="unavailable"
-        class="mt-5"
-      />
-    </slot>
+    <slot name="results" />
   </section>
 </template>
 

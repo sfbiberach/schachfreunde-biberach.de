@@ -3,7 +3,7 @@ import type { HomeCalendarPreview } from '../../shared/types/homeCalendar'
 import { useIntersectionObserver } from '@vueuse/core'
 import { displayedCalendarAge, HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
 
-const props = defineProps<{ today: string, now: number, showTraining: boolean }>()
+const props = defineProps<{ today: string, now: number }>()
 
 // With scripting enabled the HTML parser keeps noscript contents as raw text.
 const fallbackLink = `<a href="${HOME_CALENDAR_EMBED.replaceAll('&', '&amp;')}" class="text-sm text-primary underline">Vereinskalender in Google öffnen</a>`
@@ -80,7 +80,7 @@ onMounted(() => {
     stop()
     loadAgenda()
   }
-  else if (props.showTraining) {
+  else {
     void loadCalendar('training')
   }
 })

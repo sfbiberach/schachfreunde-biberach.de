@@ -60,7 +60,7 @@ function sourceCacheKey(source: LeagueSource) {
 
 const readTeam = createLeagueTeamCache()
 
-// Only the staging agenda opts in. Share a refresh with team details and
+// Share a refresh with team details and
 // Club Pulse, even on a direct visit with a cold or stale team cache.
 const scheduleReads = new Map<string, Promise<LeagueTeamSnapshot | undefined>>()
 

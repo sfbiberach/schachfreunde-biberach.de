@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { siteSocialDimensions } from '../shared/utils/siteSocialCard'
 import { archiveRoutes, isArchiveBuild } from './historical-archive'
+import { socialPreviewHandler } from './social-preview'
 
 const stageOrigin = 'https://schachfreunde-biberach-de-staging.sf-hnbiberach.workers.dev'
 const stageWorker = 'schachfreunde-biberach-de-staging'
@@ -79,6 +79,7 @@ export async function assertStagingWorker(staging: NonNullable<ReturnType<typeof
   // Enforce the canonical origin before Nitro can dispatch even a static asset.
   // Wrangler's run_worker_first ensures every public request passes this entry.
   const entry = `import worker from './index.mjs'
+${socialPreviewHandler}
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url)
@@ -108,40 +109,7 @@ export default {
     }
     const headers = new Headers(response.headers)
     headers.set('X-Robots-Tag', 'noindex, nofollow')
-    // Prerendered pages share one HTML asset. Adapt only the outgoing preview.
-    if (response.status === 200 && headers.get('Content-Type')?.startsWith('text/html')) {
-      headers.append('Vary', 'User-Agent')
-      if (request.method === 'GET' && request.headers.get('User-Agent')?.startsWith('WhatsApp/')) {
-        headers.set('Cache-Control', 'private, no-store')
-        headers.delete('Content-Length')
-        headers.delete('ETag')
-        headers.delete('Last-Modified')
-        let thumbnail
-        return new HTMLRewriter()
-          .on('meta[name="sfb:whatsapp"]', {
-            element(tag) {
-              const path = tag.getAttribute('content')
-              if (path?.startsWith('/_og/')) thumbnail = origin + path
-              tag.remove()
-            },
-          })
-          .on('meta[property^="og:image"]', {
-            element(tag) {
-              if (!thumbnail) return
-              const property = tag.getAttribute('property')
-              if (property === 'og:image') tag.setAttribute('content', thumbnail)
-              if (property === 'og:image:width' || property === 'og:image:height')
-                tag.setAttribute('content', '${siteSocialDimensions.square.width}')
-            },
-          })
-          .transform(new Response(response.body, { headers }))
-      }
-    }
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    })
+    return withSocialPreview(request, response, headers)
   },
 }
 `

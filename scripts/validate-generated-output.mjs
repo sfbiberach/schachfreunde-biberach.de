@@ -146,6 +146,8 @@ async function assertSearchIndex() {
 }
 
 await assertRoute('', ['<header', '<main', '<footer', 'SF HN-Biberach'])
+await assertRoute('spielplan', ['<h1', 'Spielplan', 'sfb:whatsapp'])
+await assertRoute('mannschaften', ['href="/spielplan"'])
 await assertRoute('impressum', ['Impressum'])
 await assertRoute('datenschutz', ['Datenschutz'])
 
@@ -240,6 +242,15 @@ if (process.env.SFB_BUILD_TARGET === 'staging') {
     await access(resolve(publicDir, route.slice(1), '_payload.json'))
   }
   console.log(`Validated ${total} default archive entries and ${payloadRoutes.length} detail pages, matching payload routes and representative noindex pages.`)
+}
+
+if (process.env.WORKERS_CI_BRANCH === 'main') {
+  const plan = load(await readRoute('spielplan'))
+  const routes = await readdir(publicDir)
+  if (routes.some(file => /^(?:chronik(?:\.html)?|dump\.archive.*\.sql)$/.test(file))
+    || plan('a[href^="/chronik"]').length || plan('meta[name="robots"]').attr('content')?.includes('noindex')) {
+    throw new Error('Public build must exclude the Chronicle and allow indexing the schedule')
+  }
 }
 
 await assertSearchIndex()

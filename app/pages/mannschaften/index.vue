@@ -26,7 +26,6 @@ if (import.meta.prerender && teams.value) {
 }
 
 // Hydrate the prerendered cards first, even when a warm Worker responds immediately.
-const weeklyFixturesEnabled = useAppConfig().staging
 const { data: positions, execute: loadPositions } = await useFetch('/api/league/positions', {
   server: false,
   immediate: false,
@@ -40,8 +39,8 @@ onMounted(() => loadPositions())
 const cardUi = {
   container: 'gap-y-1 p-4 sm:p-5',
   description: 'line-clamp-3',
-  wrapper: weeklyFixturesEnabled ? '@container' : undefined,
-  footer: weeklyFixturesEnabled ? 'min-h-9 @max-[7rem]:min-h-14' : 'min-h-9',
+  wrapper: '@container',
+  footer: 'min-h-9 @max-[7rem]:min-h-14',
 }
 const cards = computed(() => (teams.value ?? []).map((team) => {
   const position = positions.value?.[team.path]
@@ -63,7 +62,7 @@ const header = computed(() => resolvePageHeader(page.value))
     <UPageHero
       v-if="header"
       v-bind="(header as any)"
-      :links="weeklyFixturesEnabled ? [{ ...overviewAction, label: 'Spielplan', to: '/spielplan', icon: 'i-lucide-calendar-days' }] : header.links"
+      :links="[{ ...overviewAction, label: 'Spielplan', to: '/spielplan', icon: 'i-lucide-calendar-days' }]"
       :ui="{ ...header.ui, ...overviewHero }"
     />
 

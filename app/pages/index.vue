@@ -3,12 +3,9 @@ import type { PageSectionProps } from '@nuxt/ui'
 import type { LandingPulse } from '~~/shared/types/clubPulse'
 import { useEventListener, useIntervalFn } from '@vueuse/core'
 
-const weeklyFixturesEnabled = useAppConfig().staging
 const calendar = useTemplateRef('calendar')
-const pulseUrl = weeklyFixturesEnabled ? '/api/club-pulse?view=summary' : '/api/club-pulse'
-if (weeklyFixturesEnabled) {
-  useHead({ link: [{ rel: 'preload', as: 'fetch', href: pulseUrl, crossorigin: 'anonymous' }] })
-}
+const pulseUrl = '/api/club-pulse?view=summary'
+useHead({ link: [{ rel: 'preload', as: 'fetch', href: pulseUrl, crossorigin: 'anonymous' }] })
 
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
@@ -27,7 +24,7 @@ const heroProps = computed(() => page.value?.hero as PageSectionProps | undefine
 const sectionTitleClass = 'type-display text-3xl sm:text-4xl lg:text-5xl'
 const recentArticleLimit = 7
 const { data: currentContent } = await useAsyncData('landing-current-content', async () => {
-  const [tournaments, articles, teams] = await Promise.all([
+  const [tournaments, articles] = await Promise.all([
     queryCollection('tournament')
       .where('published', '=', true)
       .select('title', 'description', 'path', 'date', 'dateEnd')
@@ -38,18 +35,11 @@ const { data: currentContent } = await useAsyncData('landing-current-content', a
       .select('title', 'description', 'path', 'date', 'readingMinutes')
       .limit(recentArticleLimit + (page.value?.highlights?.length ?? 0) + 1)
       .all(),
-    // Keep all published teams in directory order even if the live API fails.
-    queryCollection('team')
-      .where('published', '=', true)
-      .order('teamOrder', 'ASC')
-      .select('title', 'path')
-      .all(),
   ])
 
   return {
     tournaments,
     articles,
-    teams,
   }
 })
 
@@ -64,7 +54,7 @@ const {
   immediate: false,
   watch: false,
   retry: 0,
-  cache: weeklyFixturesEnabled ? 'default' : 'no-store',
+  cache: 'default',
 })
 
 const pulse = useState<LandingPulse | null>('club-pulse-last-result', () => null)
@@ -113,7 +103,6 @@ const recentArticles = computed(() => {
 
 const pulseRefreshStarted = ref(false)
 const pulseRefreshing = computed(() => !pulseRefreshStarted.value || pulseStatus.value === 'pending')
-const pageScope = getCurrentScope()
 function refreshTrainingClock() {
   landingNow.value = Date.now()
 }
@@ -145,18 +134,8 @@ const summaryProps = computed(() => ({
 
 onMounted(() => {
   updateTrainingClockVisibility()
-  if (weeklyFixturesEnabled) {
-    pulseRefreshStarted.value = true
-    void refreshPulse()
-    return
-  }
-  onNuxtReady(() => {
-    if (pageScope?.active) {
-      const request = refreshPulse()
-      pulseRefreshStarted.value = true
-      void request
-    }
-  })
+  pulseRefreshStarted.value = true
+  void refreshPulse()
 })
 
 useSeoMeta({
@@ -236,9 +215,8 @@ function formatContentDate(date?: string | Date) {
       }"
       class="relative overflow-hidden"
     >
-      <template v-if="!weeklyFixturesEnabled || tournamentHighlight" #headline>
+      <template v-if="tournamentHighlight" #headline>
         <UButton
-          v-if="tournamentHighlight"
           id="mobile-tournament-highlight"
           :to="tournamentHighlight.path"
           :prefetch="false"
@@ -270,15 +248,12 @@ function formatContentDate(date?: string | Date) {
       </template>
 
       <ClubPulse
-        :class="{ 'hidden lg:block': !weeklyFixturesEnabled }"
         :today="today"
         :pulse="pulse"
-        :teams="currentContent?.teams ?? []"
         :tournament="tournamentHighlight"
         :refreshing="pulseRefreshing"
-        :unavailable="pulseStatus === 'error'"
       >
-        <template v-if="weeklyFixturesEnabled" #results>
+        <template #results>
           <ClubPulseSummary
             v-bind="summaryProps"
             :class="tournamentHighlight ? 'lg:mt-4' : 'mt-4'"
@@ -289,15 +264,6 @@ function formatContentDate(date?: string | Date) {
       <Chessboard class="-z-10" />
       <template #bottom>
         <UContainer id="vereinsleben" class="pb-14 sm:pb-16 lg:pb-18">
-          <ClubPulseResults
-            v-if="!weeklyFixturesEnabled"
-            layout="mobile"
-            :teams="currentContent?.teams ?? []"
-            :week="pulse?.week"
-            :pending="pulseRefreshing"
-            :unavailable="pulseStatus === 'error'"
-            class="mb-8 lg:hidden"
-          />
           <div v-if="activeHighlights.length" class="mb-8">
             <h2 class="type-section mb-3 text-xl font-semibold text-highlighted">
               Im Fokus
@@ -422,7 +388,7 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <HomeCalendarPreview ref="calendar" :today="today" :now="landingNow" :show-training="weeklyFixturesEnabled" />
+      <HomeCalendarPreview ref="calendar" :today="today" :now="landingNow" />
     </UPageSection>
 
     <USeparator />

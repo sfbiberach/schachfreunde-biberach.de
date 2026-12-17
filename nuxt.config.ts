@@ -5,6 +5,7 @@ import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
 import { teamOrderKey } from './app/utils/compareTeamStems'
 import { archiveEnabled, archivePrerenderRoutes, archiveRoutes, stagingCiBranch } from './scripts/historical-archive'
 import { assertReviewWorker, isolatedReview, reviewWorkerName } from './scripts/review-build'
+import { installSocialPreview } from './scripts/social-preview'
 import { assertStagingWorker, readStagingConfig } from './scripts/staging-build'
 import { readTeamLeagueSources } from './scripts/team-league-sources'
 
@@ -28,7 +29,7 @@ const prerender = {
   autoSubfolderIndex: false,
   failOnError: true,
   // A landing-page preload is a runtime read, never a static copy of the match week.
-  ...(staging && { ignore: ['/api/club-pulse'] }),
+  ignore: ['/api/club-pulse'],
   routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json', ...(archiveEnabled ? archivePrerenderRoutes() : [])],
 } satisfies NonNullable<NitroConfig['prerender']>
 
@@ -84,7 +85,7 @@ const nitro = {
   virtual: {
     '#team-league-sources': async () => {
       const sources = await readTeamLeagueSources(fileURLToPath(new URL('./content/mannschaften', import.meta.url)))
-      return `export const weeklyFixturesEnabled = ${Boolean(staging)}; export const useBuildTeamRoster = ${isolatedReview}; export default ${JSON.stringify(sources)}`
+      return `export const useBuildTeamRoster = ${isolatedReview}; export default ${JSON.stringify(sources)}`
     },
     'sharp': 'export default function sharp() { return {} }',
   },
@@ -136,7 +137,7 @@ export default defineNuxtConfig({
     '/blog/rss.xml': { prerender: true },
     '/kontakt': { prerender: true },
     '/mannschaften': { prerender: true },
-    ...(staging && { '/spielplan': { prerender: true } }),
+    '/spielplan': { prerender: true },
   },
 
   experimental: {
@@ -154,6 +155,9 @@ export default defineNuxtConfig({
           throw new Error('Staging requires the Cloudflare Worker preset')
         }
         nitro.hooks.hook('compiled', () => assertStagingWorker(staging, nitro.options.output.serverDir))
+      }
+      if (!staging && !isolatedReview && nitro.options.preset === 'cloudflare-module') {
+        nitro.hooks.hook('compiled', () => installSocialPreview(nitro.options.output.serverDir))
       }
       if (isolatedReview) {
         if (nitro.options.preset !== 'cloudflare-module') {
@@ -194,10 +198,6 @@ export default defineNuxtConfig({
       }
     },
     'pages:extend': (pages) => {
-      const schedule = pages.findIndex(page => page.path === '/spielplan')
-      if (!staging && schedule !== -1) {
-        pages.splice(schedule, 1)
-      }
       if (!archiveEnabled) {
         for (let index = pages.length - 1; index >= 0; index--) {
           if (pages[index]?.path.startsWith(archiveRoutes.index)) {

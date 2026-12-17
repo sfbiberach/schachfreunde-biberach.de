@@ -1,7 +1,7 @@
 import type { LeagueSource } from '~~/shared/types/league'
 import type { ClubPulseTeamInput } from '../utils/clubPulse'
 import { queryCollection } from '@nuxt/content/server'
-import sources, { useBuildTeamRoster, weeklyFixturesEnabled } from '#team-league-sources'
+import sources, { useBuildTeamRoster } from '#team-league-sources'
 import { berlinLeagueTime, currentLeagueSeason, isLeagueSnapshotStale } from '../../shared/constants/league'
 import { buildClubPulseResponse, canCacheClubPulse } from '../utils/clubPulse'
 import { currentLeagueSource } from '../utils/league/discoverSeasons'
@@ -10,8 +10,8 @@ const cacheSeconds = 300
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  // The prerendered staging homepage already uses the published build roster.
-  const summary = weeklyFixturesEnabled && getQuery(event).view === 'summary'
+  // The prerendered homepage already uses the published build roster.
+  const summary = getQuery(event).view === 'summary'
   const configuredPages = useBuildTeamRoster || summary
     ? Object.entries(sources).map(([path, league]) => ({ path, title: league.title, league }))
     : (await queryCollection(event, 'team')
@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
     configuredTeams: configuredPages.length,
     today: berlinLeagueTime(now).date,
     generatedAt: new Date(now).toISOString(),
-    includeFixtures: summary || (weeklyFixturesEnabled && getQuery(event).fixtures === '1'),
+    includeFixtures: summary || getQuery(event).fixtures === '1',
   })
   if (summary) {
     const { week, generatedAt, availableTeams, upcomingMatches } = response
