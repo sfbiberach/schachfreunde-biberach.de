@@ -114,7 +114,7 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
         base: 'w-full min-w-72 table-fixed',
         separator: 'bg-(--ui-border)',
         tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
-        th: 'px-2 py-3 text-xs sm:px-4 sm:text-sm',
+        th: 'bg-elevated/50 px-2 py-3 text-xs sm:px-4 sm:text-sm',
         td: 'px-2 py-3 align-top whitespace-normal sm:px-4 md:align-middle',
       }"
       :caption="`Spielplan der Saison ${season}`"
