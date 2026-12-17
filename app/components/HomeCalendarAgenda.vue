@@ -278,9 +278,6 @@ const months = computed(() => {
     </UModal>
     <Teleport :to="expandedTarget || 'body'" :disabled="!(expanded && expandedTarget)">
       <div class="flex h-full min-h-0 flex-col">
-        <p v-if="stale" role="status" class="px-3 py-2 text-sm text-muted sm:px-4">
-          Kalender nicht aktuell. Stand <time :datetime="fetchedAt">{{ calendarStamp(fetchedAt) }}</time>
-        </p>
         <UScrollArea
           ref="scrollArea"
           as="section"
@@ -291,7 +288,7 @@ const months = computed(() => {
         >
           <div ref="content">
             <p v-if="!months.size" class="px-3 py-6 text-sm text-muted">
-              {{ stale ? 'Keine aktuellen Termine bestätigt.' : 'Keine anstehenden Termine.' }}
+              {{ stale ? 'Weitere Termine findest du im Google Kalender.' : 'Keine anstehenden Termine.' }}
             </p>
             <div v-for="[key, days] in months" :key="key">
               <h3 class="sticky top-0 z-10 border-b border-default bg-default px-3 py-2.5 font-sans! text-sm font-semibold text-highlighted sm:px-4">
@@ -340,7 +337,9 @@ const months = computed(() => {
           </div>
         </UScrollArea>
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-default px-3 py-1 sm:px-4">
-          <span v-if="!stale" class="me-auto text-xs text-muted">Stand <time :datetime="fetchedAt">{{ calendarStamp(fetchedAt) }}</time></span>
+          <span class="me-auto text-xs text-muted">
+            Stand <time :datetime="fetchedAt" :title="calendarStamp(fetchedAt)">{{ time.format(new Date(fetchedAt)) }} Uhr</time>
+          </span>
           <ULink
             :to="HOME_CALENDAR_EMBED"
             class="inline-flex min-h-6 items-center rounded-sm text-xs text-muted underline-offset-4 hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

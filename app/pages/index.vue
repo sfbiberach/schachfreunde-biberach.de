@@ -10,18 +10,6 @@ if (weeklyFixturesEnabled) {
   useHead({ link: [{ rel: 'preload', as: 'fetch', href: pulseUrl, crossorigin: 'anonymous' }] })
 }
 
-// Start independently of the league. Direct agenda entries already need the full response.
-const training = useFetch('/api/calendar-preview', {
-  key: 'landing-training',
-  method: 'POST',
-  query: { view: 'training' },
-  server: false,
-  immediate: false,
-  timeout: 5000,
-  retry: 0,
-  deep: false,
-})
-
 // Reuse the server timestamp through hydration, then follow the visitor's clock.
 const landingNow = useState('landing-clock-now', () => Date.now())
 const today = computed(() => getBerlinDateKey(new Date(landingNow.value)))
@@ -151,8 +139,8 @@ const summaryProps = computed(() => ({
     : undefined,
   pending: pulseRefreshing.value,
   now: landingNow.value,
-  status: calendar.value?.agenda || training.status.value === 'idle' ? calendar.value?.status : training.status.value,
-  calendar: calendar.value?.agenda ?? training.data.value ?? undefined,
+  regular: page.value?.training,
+  calendar: calendar.value?.summary,
 }))
 
 onMounted(() => {
@@ -434,7 +422,7 @@ function formatContentDate(date?: string | Date) {
         </div>
       </template>
 
-      <HomeCalendarPreview ref="calendar" :today="today" :now="landingNow" @deferred="weeklyFixturesEnabled && training.execute()" />
+      <HomeCalendarPreview ref="calendar" :today="today" :now="landingNow" :show-training="weeklyFixturesEnabled" />
     </UPageSection>
 
     <USeparator />

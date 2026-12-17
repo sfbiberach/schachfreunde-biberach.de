@@ -101,8 +101,10 @@ The same-origin calendar POST and the training projection share one parsed
 Google ICS snapshot, stored as `home-calendar:v1` under the environment's
 existing Nitro cache mount (`NULIGA_CACHE`). Responses stay `no-store`.
 A successful read remains fresh for 15 minutes. For the rest of the first
-24 hours the agenda can show the dated, visibly stale copy while the Worker
-refreshes it via waitUntil. Stale data never confirms a training session.
+24 hours the agenda can show the last successful snapshot with its timestamp
+in the footer while the Worker refreshes it via waitUntil. A single cache-only
+recheck per stale response joins the refresh or reads its result from KV.
+The training card shows general hours until a fresh event is available.
 After 24 hours the request needs a successful fetch or shows an error with
 the Google Calendar link. A valid empty calendar replaces earlier data.
 

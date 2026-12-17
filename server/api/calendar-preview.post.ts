@@ -13,6 +13,7 @@ export default defineHandler(async ({ req, res }) => {
     throw createError({ status: 404 })
   }
 
+  const query = new URL(req.url).searchParams
   const cache = useStorage('cache')
   try {
     const agenda = await readCalendar({
@@ -22,8 +23,8 @@ export default defineHandler(async ({ req, res }) => {
       if ('waitUntil' in req && typeof req.waitUntil === 'function') {
         req.waitUntil(work)
       }
-    })
-    if (weeklyFixturesEnabled && new URL(req.url).searchParams.get('view') === 'training') {
+    }, query.get('recheck') === '1')
+    if (weeklyFixturesEnabled && query.get('view') === 'training') {
       return {
         ...agenda,
         events: agenda.stale ? [] : agenda.events.filter(isClubTraining).map(({ title, start, allDay }) => ({ title, start, allDay })),

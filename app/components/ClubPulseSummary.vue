@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import type { ClubPulseWeek } from '~~/shared/types/clubPulse'
 import type { HomeCalendarEvent, HomeCalendarPreview } from '~~/shared/types/homeCalendar'
-import { calendarStamp, displayedCalendarAge } from '../../shared/constants/homeCalendar'
+import type { TrainingSchedule } from '~~/shared/types/training'
+import { displayedCalendarAge } from '../../shared/constants/homeCalendar'
 import { formatMatchWeek, nextClubTraining, summarizeFixtures } from '../utils/clubWeek'
 
 const props = defineProps<{
   week?: ClubPulseWeek
   pending: boolean
   now: number
-  status?: string
+  regular?: TrainingSchedule
   calendar?: Pick<HomeCalendarPreview, 'fetchedAt' | 'stale'> & {
     events: Pick<HomeCalendarEvent, 'title' | 'start' | 'allDay'>[]
   }
@@ -41,7 +42,7 @@ const day = new Intl.DateTimeFormat('de-DE', {
       >
         <h2 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
           <UIcon name="i-ph-clock-duotone" class="size-4 text-primary" aria-hidden="true" />
-          Nächstes Training
+          {{ training ? 'Nächstes Training' : 'Reguläres Training' }}
         </h2>
         <template v-if="training">
           <p class="mt-3 font-semibold text-highlighted">
@@ -52,14 +53,11 @@ const day = new Intl.DateTimeFormat('de-DE', {
           </p>
         </template>
         <template v-else>
-          <p class="mt-3 font-semibold text-highlighted">
-            Training und Termine
+          <p v-if="regular" class="mt-3 font-semibold text-highlighted">
+            {{ trainingWeekday(regular.weekday) }}s · {{ regular.youthTime }} / {{ regular.adultTime }} Uhr
           </p>
-          <p v-if="age === 'stale' && calendar" class="mt-1 text-sm text-muted">
-            Training nicht bestätigt. Stand <time :datetime="calendar.fetchedAt">{{ calendarStamp(calendar.fetchedAt) }}</time>
-          </p>
-          <p v-else class="mt-1 text-sm text-muted">
-            {{ status === 'error' || age === 'expired' ? 'Kalender derzeit nicht verfügbar.' : status === 'success' ? 'Kein Training im Kalender eingetragen.' : 'Kalender wird geladen …' }}
+          <p class="mt-1 text-sm text-muted">
+            Zum Vereinskalender <UIcon name="i-lucide-arrow-right" class="size-4 align-middle" aria-hidden="true" />
           </p>
         </template>
       </UPageCard>

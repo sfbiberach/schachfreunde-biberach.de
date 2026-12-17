@@ -28,7 +28,7 @@ function fixture() {
   const load = () => fetchHomeCalendar(async () => new Response(await fetcher(), { headers: { 'content-type': 'text/calendar' } }))
   function worker() {
     const read = createHomeCalendarCache(load)
-    return () => read(store, work => pending.push(work))
+    return (recheck = false) => read(store, work => pending.push(work), recheck)
   }
   return { worker, read: worker(), kv, fetcher, store, drain: () => Promise.all(pending) }
 }
@@ -69,6 +69,38 @@ describe('calendar snapshot', () => {
     await drain()
     expect(fetcher).toHaveBeenCalledTimes(2)
     expect(await worker()()).toMatchObject({ stale: false, events: [], fetchedAt: new Date().toISOString() })
+  })
+
+  it('lets an open page pick up the replacement without starting another feed read', async () => {
+    const { read, worker, fetcher } = fixture()
+    const old = await read()
+    vi.setSystemTime(start + 17 * minute)
+    const feed = Promise.withResolvers<string>()
+    fetcher.mockReturnValueOnce(feed.promise)
+    expect(await read()).toMatchObject({ stale: true, fetchedAt: old.fetchedAt })
+    const update = read(true)
+    const other = worker()
+    expect(await other(true)).toMatchObject({ stale: true, fetchedAt: old.fetchedAt })
+    feed.resolve(valid.replace('170000Z', '180000Z'))
+    const updated = await update
+    expect(updated.stale).toBe(false)
+    expect(updated.events[0]?.start).toBe('2026-12-18T18:00:00.000Z')
+    expect(await other(true)).toEqual(updated)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+  })
+
+  it('never triggers a feed on a cache-only miss, failed refresh or expired fallback', async () => {
+    const { read, fetcher } = fixture()
+    await expect(read(true)).rejects.toThrow()
+    expect(fetcher).not.toHaveBeenCalled()
+    const old = await read()
+    vi.setSystemTime(start + 17 * minute)
+    fetcher.mockRejectedValueOnce(new Error('offline'))
+    await read()
+    expect(await read(true)).toMatchObject({ stale: true, events: old.events, fetchedAt: old.fetchedAt })
+    vi.setSystemTime(start + CALENDAR_MAX_AGE)
+    await expect(read(true)).rejects.toThrow()
+    expect(fetcher).toHaveBeenCalledTimes(2)
   })
 
   it.each(['timeout', 'invalid', 'incomplete', 'missing start'])('preserves success on %s and backs off across restarts', async (reason) => {

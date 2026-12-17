@@ -81,7 +81,23 @@ export function createHomeCalendarCache(load: () => Promise<HomeCalendarEvent[]>
     return snapshot
   }
 
-  return async (store: CalendarStorage, waitUntil: (work: Promise<void>) => void): Promise<HomeCalendarPreview> => {
+  return async (store: CalendarStorage, waitUntil: (work: Promise<void>) => void, recheck = false): Promise<HomeCalendarPreview> => {
+    // A follow-up can join the original refresh or read its result from KV.
+    // It must never start another Google request, even on a different Worker.
+    if (recheck) {
+      if (refreshing) {
+        await refreshing.catch(() => {})
+      }
+      else if (!saved || calendarAge(saved.fetchedAt, Date.now()) !== 'fresh') {
+        await restore(store)
+      }
+      const age = saved && calendarAge(saved.fetchedAt, Date.now())
+      if (!saved || age === 'expired') {
+        throw new Error('No calendar snapshot available')
+      }
+      return { ...saved, source: 'cache', stale: age === 'stale' }
+    }
+
     const hasMemory = saved && calendarAge(saved.fetchedAt, Date.now()) !== 'expired'
     if (!refreshing && Date.now() >= retryAt && !hasMemory) {
       reading ??= restore(store).finally(() => {
