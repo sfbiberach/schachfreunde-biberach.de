@@ -54,15 +54,15 @@ watch(track, (list) => {
       </UFieldGroup>
     </div>
     <ol v-if="rows.length" id="team-fixtures" ref="track" :class="trackClass" class="relative type-functional" @scroll.passive="updateDirections">
-      <li v-for="(game, index) in rows" :key="game.id" class="flex w-full min-w-0 shrink-0 snap-start flex-col min-[23rem]:w-1/2 lg:w-1/3 xl:w-1/4">
-        <div class="relative flex h-2.5 items-center ps-2 sm:ps-3" aria-hidden="true">
+      <li v-for="(game, index) in rows" :key="game.id" class="flex w-[85%] min-w-0 shrink-0 snap-start flex-col sm:w-1/2 lg:w-1/3 xl:w-1/4">
+        <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
           <span class="absolute inset-x-0 border-t border-default" />
           <span class="relative size-2.5 rounded-full ring-4 ring-(--ui-bg)" :class="index === nextIndex ? 'bg-primary' : 'bg-accented'" />
         </div>
         <ULink
           :to="game.teamPath"
           :prefetch="false"
-          class="mt-2 flex-1 rounded-lg px-2 py-3 text-sm sm:me-3 sm:px-3 text-toned hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          class="me-3 mt-3 flex-1 rounded-lg p-3 text-sm sm:mt-2 text-toned hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           @focus="revealLink"
         >
           <time :datetime="game.date" class="mb-1 block text-muted">
@@ -81,8 +81,8 @@ watch(track, (list) => {
         </ULink>
       </li>
     </ol>
-    <div v-else-if="pending" class="flex gap-4 py-4" aria-hidden="true">
-      <USkeleton v-for="n in 4" :key="n" class="h-20 flex-1" :class="['', 'hidden min-[23rem]:block', 'hidden lg:block', 'hidden xl:block'][n - 1]" />
+    <div v-else-if="pending" class="flex gap-4 overflow-hidden py-4" aria-hidden="true">
+      <USkeleton v-for="n in 4" :key="n" class="h-20 w-[85%] shrink-0 sm:flex-1" :class="{ 'hidden lg:block': n === 3, 'hidden xl:block': n === 4 }" />
     </div>
   </section>
 </template>
