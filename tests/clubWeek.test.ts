@@ -1,6 +1,6 @@
 import type { LeagueMatch } from '../shared/types/league'
 import { describe, expect, it } from 'vitest'
-import { filterScheduleWeek, formatScheduleMonday, nextClubTraining, scheduleAgenda, scheduleSelection, scheduleSlots, scheduleTeamQuery, summarizeFixtures } from '../app/utils/clubWeek'
+import { filterScheduleWeek, formatScheduleMonday, nextClubTraining, scheduleAgenda, scheduleSelection, scheduleSlots, scheduleTeamQuery, summarizeFixtures, weekResults } from '../app/utils/clubWeek'
 import { formatLeagueDate } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { parseHomeCalendar } from '../server/utils/homeCalendar'
@@ -29,6 +29,16 @@ function plan(name: string, slug: string, matches: LeagueMatch[]) {
 describe('weekly score summary', () => {
   const loss = { path: '/mannschaften/mannschaft-1', date: today, home: 'SC Grunbach 1', away: home, own: home, result: '6,0:2,0' }
   const win = { path: '/mannschaften/mannschaft-3', date: today, home: 'SF HN-Biberach 3', away: 'TSG Öhringen 3', own: 'SF HN-Biberach 3', result: '5,5:2,5' }
+
+  it('previews two actual scores in fixture order and preserves both sides', () => {
+    expect(weekResults([{ ...loss, result: undefined }, loss, win, loss])).toEqual([
+      { home: 'SC Grunbach\u00A01', away: 'Biberach\u00A01', own: 'away', result: '6,0:2,0', points: { home: '6,0', away: '2,0' } },
+      { home: 'Biberach\u00A03', away: 'TSG Öhringen\u00A03', own: 'home', result: '5,5:2,5', points: { home: '5,5', away: '2,5' } },
+    ])
+    expect(weekResults([{ ...game, path: '/mannschaften/mannschaft-jugend-1', otherPath: '/mannschaften/mannschaft-jugend-2', own: home }])[0])
+      .toMatchObject({ home: 'Jugend\u00A01', away: 'Jugend\u00A02', own: undefined })
+    expect(weekResults([{ ...loss, result: 'NA' }])[0]).toMatchObject({ result: 'NA', points: null, own: undefined })
+  })
 
   it('uses the club side for both home and away fixtures', () => {
     expect(summarizeFixtures([loss, win])).toBe('1 Sieg · 1 Niederlage')

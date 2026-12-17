@@ -1,7 +1,7 @@
 import type { ScheduleWeek, WeekFixture } from '../../shared/types/clubPulse'
 import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
 import { isClubTraining } from '../../shared/constants/homeCalendar'
-import { getBerlinDateKey, getMatchOutcome, ownScoreSide } from './league'
+import { getBerlinDateKey, getMatchOutcome, ownScoreSide, splitLeagueScore } from './league'
 
 const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
@@ -82,6 +82,25 @@ export function scheduleSlots(week: ScheduleWeek, teams: { path: string, title: 
     const opponent = derby && teams.find(other => other.path === derby.path)
     const idle = week.partial === false || week.idle?.includes(team.path)
     return { team, games, opponent, bye: !games.length && !opponent && !!idle }
+  })
+}
+
+export function weekResults(games: WeekFixture[]) {
+  return games.filter(game => game.result).slice(0, 2).map((game) => {
+    const points = splitLeagueScore(game.result)
+    const own = ownScoreSide(game, game.own)
+    function label(name: string) {
+      const path = name === game.own ? game.path : game.otherPath
+      const team = path?.startsWith('/mannschaften/mannschaft-jugend-') ? 'Jugend ' : 'Biberach '
+      return (path ? name.replace(/^SF HN-Biberach /u, team) : name).replace(/ (?=\d+$)/u, '\u00A0')
+    }
+    return {
+      home: label(game.home),
+      away: label(game.away),
+      points,
+      own: game.otherPath ? undefined : own,
+      result: game.result,
+    }
   })
 }
 
