@@ -2,6 +2,7 @@
 const props = defineProps({
   accent: { type: String, required: true },
   accentName: { type: String, required: true },
+  board: { type: String, default: undefined },
   description: { type: String, required: true },
   eyebrow: { type: String, required: true },
   format: { type: String, required: true },
@@ -17,8 +18,8 @@ const isSquare = computed(() => props.format === 'square')
 const isTall = computed(() => isPortrait.value || isSquare.value)
 const hasImage = computed(() => Boolean(props.image))
 const boardColumns = 8
-// Chat thumbnails use the square board with the same header and type as wide cards.
-const squareBoard = computed(() => isTall.value || props.format === 'thumbnail')
+// Fall back to the original geometry for previously shared image URLs.
+const squareBoard = computed(() => props.board === 'square' || isTall.value || props.format === 'thumbnail')
 const boardSquareSize = computed(() => squareBoard.value ? 135 : 150)
 const boardRows = computed(() => squareBoard.value ? 8 : 4)
 const tiles = computed(() => Array.from({ length: boardRows.value * boardColumns }, (_, index) => index))
@@ -31,7 +32,14 @@ function boardTileBackground(tile: number) {
   const light = (row + column) % 2 === 0
   const strength = light ? 0.31 : 0.09
   const fade = 0.14 + 0.86 * x ** 1.75
-  const alpha = Math.round(255 * strength * fade).toString(16).padStart(2, '0')
+  // Sample the fade once per rank so each square has one consistent tone.
+  const y = (row + 0.5) / boardRows.value
+  const visibility = y < 0.28
+    ? 1 - 0.24 * y / 0.28
+    : y < 0.73
+      ? 0.76 - 0.63 * (y - 0.28) / 0.45
+      : 0.13 * (1 - y) / 0.27
+  const alpha = Math.round(255 * strength * fade * visibility).toString(16).padStart(2, '0')
   return props.accent + alpha
 }
 
@@ -122,13 +130,6 @@ const titleStyle = computed(() => ({
           width: `${boardSquareSize}px`,
           height: `${boardSquareSize}px`,
           backgroundColor: boardTileBackground(tile),
-        }"
-      />
-      <div
-        :style="{
-          position: 'absolute',
-          inset: '0',
-          backgroundImage: 'linear-gradient(180deg, rgba(24,24,27,0) 0%, rgba(24,24,27,0.24) 28%, rgba(24,24,27,0.87) 73%, #18181b 100%)',
         }"
       />
     </div>

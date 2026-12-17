@@ -178,7 +178,7 @@ try {
   assert.match(image.headers.get('content-type') || '', /^image\/png/)
   await image.arrayBuffer()
   assert.equal((await request(foreignKey)).status, 403)
-  // Check generated and prebuilt wide cards, including a normal request after WhatsApp.
+  // Both pages use generated images, including a normal request after WhatsApp.
   for (const path of ['/spielplan', '/mannschaften']) {
     for (const agent of ['WhatsApp/2.22.20.72 A', 'Discordbot/2.0']) {
       const square = agent.startsWith('WhatsApp/')
@@ -192,6 +192,7 @@ try {
       assert.equal(preview.length, 1)
       const url = new URL(preview.attr('content'))
       assert.equal(url.origin, origin)
+      assert(url.pathname.startsWith('/_og/d/'))
       const png = await request(url.pathname + url.search)
       assert.equal(png.status, 200)
       assert.match(png.headers.get('content-type') || '', /^image\/png/)

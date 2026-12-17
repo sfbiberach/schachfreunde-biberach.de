@@ -10,7 +10,6 @@ import {
 interface UseSiteOgImageOptions {
   kind: SiteSocialKind
   eyebrow?: string
-  url?: string
 }
 
 export function useSiteOgImage<T extends SiteSocialSource>(
@@ -25,14 +24,17 @@ export function useSiteOgImage<T extends SiteSocialSource>(
     : undefined
   const format = resolveSiteSocialFormat(requestedFormat)
   const source = page.value
-  const card = createSiteCardProps(source, { ...options, format })
+  const card = {
+    ...createSiteCardProps(source, { ...options, format }),
+    board: format === 'og' ? 'wide' : 'square',
+  }
   const dimensions = siteSocialDimensions[format]
   const alt = createSiteSocialAlt(source)
 
   if (import.meta.server && useAppConfig().staging) {
     // Capture a signed thumbnail before the normal card replaces the same OG slot.
     // Use the board instead of a photo to keep even article PNGs small.
-    const [thumbnail] = defineOgImage('SiteCard', { ...card, format: 'thumbnail', image: undefined }, {
+    const [thumbnail] = defineOgImage('SiteCard', { ...card, board: 'square', image: undefined }, {
       ...siteSocialDimensions.square,
       alt,
       extension: 'png',
@@ -47,7 +49,6 @@ export function useSiteOgImage<T extends SiteSocialSource>(
     ...dimensions,
     alt,
     extension: 'png',
-    url: format === 'og' ? options.url : undefined,
     key: format,
   })
 
