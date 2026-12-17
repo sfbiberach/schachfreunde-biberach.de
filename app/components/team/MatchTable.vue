@@ -110,9 +110,9 @@ const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
       :meta="{ class: { tr: row => rowClass(row.original.id) } }"
       :ui="{
         root: teamName ? undefined : pageScroll ? 'overflow-visible [overflow-anchor:none]' : 'max-h-[60svh] scroll-pt-12 scroll-mt-(--ui-header-height) focus-visible:-outline-offset-3',
-        thead: teamName ? undefined : 'bg-default backdrop-blur-none max-md:top-[calc(var(--ui-header-height)+var(--schedule-toolbar))]',
+        thead: ['bg-default', !teamName && 'backdrop-blur-none max-md:top-[calc(var(--ui-header-height)+var(--schedule-toolbar))]'],
         base: 'w-full min-w-72 table-fixed',
-        separator: teamName ? undefined : 'bg-(--ui-border)',
+        separator: 'bg-(--ui-border)',
         tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
         th: 'px-2 py-3 text-xs sm:px-4 sm:text-sm',
         td: 'px-2 py-3 align-top whitespace-normal sm:px-4 md:align-middle',
