@@ -23,7 +23,7 @@ const columns: TableColumn<LeagueStanding>[] = [
       :data="rows"
       :columns="columns"
       :caption="`Offizielle Staffeltabelle der Saison ${season}`"
-      :meta="{ class: { tr: row => row.original.teamName === teamName ? 'bg-primary/8 font-semibold [&>td]:text-highlighted' : '' } }"
+      :meta="{ class: { tr: row => row.original.teamName === teamName ? currentLeagueRowClass : '' } }"
       :ui="{
         base: 'w-full tabular-nums',
         th: 'px-1.5 py-3 text-right text-xs sm:px-4 sm:text-sm',
@@ -31,7 +31,12 @@ const columns: TableColumn<LeagueStanding>[] = [
       }"
     >
       <template #teamName-cell="{ row }">
-        <span v-if="row.original.teamName === teamName" class="sr-only">Eigene Mannschaft: </span>{{ row.original.teamName }}
+        <span v-if="row.original.teamName === teamName" class="font-semibold text-highlighted">
+          <span class="sr-only">Eigene Mannschaft: </span>{{ row.original.teamName }}
+        </span>
+        <template v-else>
+          {{ row.original.teamName }}
+        </template>
       </template>
     </UTable>
     <template #footer>

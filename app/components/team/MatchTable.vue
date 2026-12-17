@@ -40,7 +40,7 @@ function rowClass(id: string) {
   if (id === props.selectedId) {
     return 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-primary)]'
   }
-  return id === nextMatchId.value ? 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-border-accented)]' : ''
+  return id === nextMatchId.value ? currentLeagueRowClass : ''
 }
 
 const compactDateFormatter = new Intl.DateTimeFormat('de-DE', {
