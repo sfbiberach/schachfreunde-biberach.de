@@ -63,7 +63,7 @@ const header = computed(() => resolvePageHeader(page.value))
     <UPageHero
       v-if="header"
       v-bind="(header as any)"
-      :links="weeklyFixturesEnabled ? [{ ...overviewAction, label: 'Zum Spielplan', to: '/spielplan', icon: 'i-lucide-calendar-days' }] : header.links"
+      :links="weeklyFixturesEnabled ? [{ ...overviewAction, label: 'Spielplan', to: '/spielplan', icon: 'i-lucide-calendar-days' }] : header.links"
       :ui="{ ...header.ui, ...overviewHero }"
     />
 

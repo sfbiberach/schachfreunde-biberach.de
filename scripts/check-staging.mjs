@@ -138,7 +138,7 @@ try {
   assert.equal(html('#mobile-tournament-highlight').length, html('.pulse-tournament').length)
   assert.equal(html('#mobile-match-results, #desktop-match-results').length, 0)
   const directory = load(await (await request('/mannschaften')).text())
-  assert.equal(directory('a[href="/spielplan"]').text().trim(), 'Zum Spielplan')
+  assert.equal(directory('a[href="/spielplan"]').text().trim(), 'Spielplan')
   assert.equal(directory('#schedule-title').length, 0)
   const schedule = await request('/spielplan?week=2026-12-07')
   assert.equal(schedule.status, 200)
