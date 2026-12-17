@@ -1,6 +1,6 @@
 import type { LeagueMatch } from '../shared/types/league'
 import { describe, expect, it } from 'vitest'
-import { filterScheduleWeek, formatScheduleMonday, nextClubTraining, scheduleAgenda, scheduleSelection, scheduleSlots, scheduleTeamQuery } from '../app/utils/clubWeek'
+import { filterScheduleWeek, formatScheduleMonday, nextClubTraining, scheduleAgenda, scheduleSelection, scheduleSlots, scheduleTeamQuery, summarizeFixtures } from '../app/utils/clubWeek'
 import { formatLeagueDate } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { parseHomeCalendar } from '../server/utils/homeCalendar'
@@ -25,6 +25,25 @@ function plan(name: string, slug: string, matches: LeagueMatch[]) {
     },
   }
 }
+
+describe('weekly score summary', () => {
+  const loss = { path: '/mannschaften/mannschaft-1', date: today, home: 'SC Grunbach 1', away: home, own: home, result: '6,0:2,0' }
+  const win = { path: '/mannschaften/mannschaft-3', date: today, home: 'SF HN-Biberach 3', away: 'TSG Öhringen 3', own: 'SF HN-Biberach 3', result: '5,5:2,5' }
+
+  it('uses the club side for both home and away fixtures', () => {
+    expect(summarizeFixtures([loss, win])).toBe('1 Sieg · 1 Niederlage')
+    expect(summarizeFixtures([win, { ...loss, result: '1:7' }, { ...loss, result: '4:4' }])).toBe('2 Siege · 1 Remis')
+  })
+
+  it('avoids a misleading club record for open games, derbies and ambiguous scores', () => {
+    const pending = { ...win, result: undefined }
+    expect(summarizeFixtures([pending])).toBe('1 Spiel')
+    expect(summarizeFixtures([pending, loss])).toBe('2 Spiele · 1 Ergebnis')
+    expect(summarizeFixtures([{ ...loss, otherPath: win.path }])).toBe('1 Spiel')
+    expect(summarizeFixtures([{ ...loss, result: 'NA' }])).toBe('1 Spiel')
+    expect(summarizeFixtures([{ ...loss, own: 'SF HN' }])).toBe('1 Spiel')
+  })
+})
 
 describe('club week and training', () => {
   it('keeps the same week, includes multiple games, counts a derby once and keeps youth separate', () => {

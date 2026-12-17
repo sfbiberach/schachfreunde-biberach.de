@@ -79,7 +79,7 @@ export function ownScoreSide(match: Pick<LeagueMatch, 'home' | 'away' | 'result'
   return match.home === own ? 'home' : 'away'
 }
 
-export function getMatchOutcome(match: LeagueMatch, teamName: string) {
+export function getMatchOutcome(match: Pick<LeagueMatch, 'home' | 'away' | 'result'>, teamName: string) {
   if (!match.result) {
     return null
   }

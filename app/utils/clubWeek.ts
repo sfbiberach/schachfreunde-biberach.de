@@ -1,7 +1,7 @@
 import type { ScheduleWeek, WeekFixture } from '../../shared/types/clubPulse'
 import type { HomeCalendarEvent } from '../../shared/types/homeCalendar'
 import { isClubTraining } from '../../shared/constants/homeCalendar'
-import { getBerlinDateKey } from './league'
+import { getBerlinDateKey, getMatchOutcome, ownScoreSide } from './league'
 
 const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
@@ -83,6 +83,34 @@ export function scheduleSlots(week: ScheduleWeek, teams: { path: string, title: 
     const idle = week.partial === false || week.idle?.includes(team.path)
     return { team, games, opponent, bye: !games.length && !opponent && !!idle }
   })
+}
+
+export function summarizeFixtures(games: WeekFixture[]) {
+  const counts = { win: 0, draw: 0, loss: 0 }
+  let remaining = games.length
+  for (const game of games) {
+    // An internal derby has no single club outcome.
+    if (game.otherPath || !ownScoreSide(game, game.own)) {
+      continue
+    }
+    const outcome = getMatchOutcome(game, game.own)
+    if (outcome) {
+      counts[outcome]++
+      remaining--
+    }
+  }
+
+  const total = games.length
+  if (remaining) {
+    const finished = games.filter(game => game.result).length
+    const results = finished === 1 ? '1 Ergebnis' : `${finished} Ergebnisse`
+    return `${total} ${total === 1 ? 'Spiel' : 'Spiele'}${finished && finished < total ? ` · ${results}` : ''}`
+  }
+  return [
+    counts.win && (counts.win === 1 ? '1 Sieg' : `${counts.win} Siege`),
+    counts.draw && `${counts.draw} Remis`,
+    counts.loss && (counts.loss === 1 ? '1 Niederlage' : `${counts.loss} Niederlagen`),
+  ].filter(Boolean).join(' · ')
 }
 
 export function formatFixtureTeam(name: string, game: WeekFixture) {

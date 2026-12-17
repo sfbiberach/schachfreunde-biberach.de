@@ -209,11 +209,15 @@ const upcomingTournamentDate = computed(() => {
     : mobileDateFormatter.format(start)
 })
 
-function scrollToTraining() {
+function scrollToTraining(event: MouseEvent) {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+    return
+  }
   const section = document.getElementById('training')
   if (!section) {
     return
   }
+  event.preventDefault()
   section.focus({ preventScroll: true })
   section.scrollIntoView({
     block: 'start',
@@ -272,8 +276,8 @@ function formatContentDate(date?: string | Date) {
           :key="index"
           size="lg"
           v-bind="link"
-          :to="link.to === '#training' ? undefined : link.to"
-          @click="link.to === '#training' && scrollToTraining()"
+          :external="link.to === '#training' || link.external"
+          @click="link.to === '#training' && scrollToTraining($event)"
         />
       </template>
 
@@ -287,7 +291,11 @@ function formatContentDate(date?: string | Date) {
         :unavailable="pulseStatus === 'error'"
       >
         <template v-if="weeklyFixturesEnabled" #results>
-          <ClubPulseSummary v-bind="summaryProps" :class="tournamentHighlight ? 'lg:mt-4' : 'mt-4'" />
+          <ClubPulseSummary
+            v-bind="summaryProps"
+            :class="tournamentHighlight ? 'lg:mt-4' : 'mt-4'"
+            @training="scrollToTraining"
+          />
         </template>
       </ClubPulse>
       <Chessboard class="-z-10" />

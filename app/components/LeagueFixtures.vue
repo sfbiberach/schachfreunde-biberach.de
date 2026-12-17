@@ -1,36 +1,46 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
 import type { WeekFixture } from '~~/shared/types/clubPulse'
 import { formatFixtureTeam } from '../utils/clubWeek'
 
-defineProps<{ games: WeekFixture[], overview?: boolean }>()
+const props = defineProps<{ games: WeekFixture[], schedule: RouteLocationRaw }>()
 
-function scoreParts(game: WeekFixture) {
-  const side = ownScoreSide(game, game.own)
-  const ownIndex = side === 'home' ? 0 : side === 'away' ? 2 : -1
-  return game.result?.split(/(:)/u).map((text, index) => ({ text, own: index === ownIndex }))
-}
+// Fixtures arrive in chronological order. Keep the date and time once per start.
+const rows = computed(() => props.games.map((game, index) => {
+  const previous = props.games[index - 1]
+  return {
+    game,
+    showStart: previous?.date !== game.date || previous.time !== game.time,
+    score: splitLeagueScore(game.result),
+    ownSide: ownScoreSide(game, game.own),
+  }
+}))
 </script>
 
 <template>
-  <ul class="text-sm" :class="{ 'divide-y divide-default': !overview }">
-    <li v-for="(game, index) in games" :key="index">
-      <ULink
-        :to="game.path"
-        :prefetch="false"
-        class="flex gap-x-4 gap-y-1"
-        :class="overview
-          ? 'items-end px-4 py-2 hover:bg-elevated focus-visible:-outline-offset-2'
-          : 'flex-wrap items-center justify-between py-3'"
-      >
-        <span class="min-w-0 wrap-anywhere" :class="{ 'flex-1': !overview && game.result }">
-          <time :datetime="game.date" class="block text-xs text-muted">{{ formatLeagueDate(game.date) }}{{ game.time ? ` · ${game.time} Uhr` : '' }}</time>
-          <span :class="{ 'font-semibold text-highlighted': game.home === game.own }">{{ formatFixtureTeam(game.home, game) }}</span> –
-          <span :class="{ 'font-semibold text-highlighted': game.away === game.own }">{{ formatFixtureTeam(game.away, game) }}</span>
-        </span>
-        <span v-if="game.result" class="shrink-0 text-highlighted tabular-nums">
-          <span v-for="(part, i) in scoreParts(game)" :key="i" :class="{ 'font-semibold': part.own }">{{ part.text }}</span>
-        </span>
-      </ULink>
-    </li>
-  </ul>
+  <div class="py-2 text-sm">
+    <ul class="space-y-3">
+      <li v-for="({ game, showStart, score, ownSide }, index) in rows" :key="index">
+        <time v-if="showStart" :datetime="game.date" class="mb-1 block text-xs text-muted">
+          {{ formatLeagueDate(game.date) }}{{ game.time && game.time !== '00:00' ? ` · ${game.time} Uhr` : '' }}
+        </time>
+        <ULink
+          :to="game.path"
+          :prefetch="false"
+          class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 rounded-sm tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <template v-for="side in (['home', 'away'] as const)" :key="side">
+            <span class="wrap-anywhere" :class="{ 'font-semibold text-highlighted': game[side] === game.own }">
+              {{ formatFixtureTeam(game[side], game) }}
+            </span>
+            <span class="text-end" :class="{ 'font-semibold text-highlighted': side === ownSide }">{{ score?.[side] }}</span>
+          </template>
+          <span v-if="game.result && !score" class="col-span-2">{{ game.result }}</span>
+        </ULink>
+      </li>
+    </ul>
+    <UButton :to="schedule" color="neutral" variant="link" size="sm" trailing-icon="i-lucide-arrow-right" class="mt-2 px-0">
+      Zum Spielplan
+    </UButton>
+  </div>
 </template>
