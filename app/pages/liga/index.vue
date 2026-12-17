@@ -135,9 +135,9 @@ const header = computed(() => resolvePageHeader(page.value))
                             v-for="(result, index) in team.summary.recent"
                             :key="index"
                             :color="outcomes[result].color"
-                            :title="outcomes[result].label"
+                            :title="index === team.summary.recent.length - 1 ? `Letztes Spiel – ${outcomes[result].label}` : outcomes[result].label"
                             :variant="outcomes[result].variant"
-                            class="size-5 justify-center rounded-sm p-0"
+                            class="relative size-5 justify-center rounded-sm p-0 last:after:absolute last:after:inset-x-1 last:after:-bottom-1.5 last:after:h-0.5 last:after:rounded-full last:after:bg-(--ui-text-muted)"
                             :class="outcomes[result].text"
                           >
                             {{ outcomes[result].label[0] }}
