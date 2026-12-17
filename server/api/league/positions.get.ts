@@ -14,5 +14,9 @@ export default defineEventHandler(async (event) => {
   if (season !== undefined) {
     return { schedule: await archivedSchedule(event, sources, season) }
   }
-  return currentSchedule(event, sources)
+  const { cacheSeconds, ...result } = await currentSchedule(event, sources)
+  if (cacheSeconds) {
+    setResponseHeader(event, 'Cache-Control', `private, max-age=${cacheSeconds}, must-revalidate`)
+  }
+  return result
 })

@@ -28,8 +28,8 @@ const prerender = {
   crawlLinks: true,
   autoSubfolderIndex: false,
   failOnError: true,
-  // A landing-page preload is a runtime read, never a static copy of the match week.
-  ignore: ['/api/club-pulse'],
+  // Preload live fixtures at runtime only. Never bake scores into static assets.
+  ignore: ['/api/club-pulse', '/api/league/positions'],
   routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json', ...(archiveEnabled ? archivePrerenderRoutes() : [])],
 } satisfies NonNullable<NitroConfig['prerender']>
 

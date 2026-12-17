@@ -9,6 +9,19 @@ useSeoMeta({ title: 'Spielplan', description })
 useSiteOgImage(ref({ title: 'Spielplan', description }), { kind: 'page', eyebrow: 'Liga' })
 const overviewHero = useTeamOverviewHero()
 
+// The prerendered HTML is shared by every season. Check the actual URL before
+// preloading, so an archive link only requests the chosen season.
+onPrehydrate(() => {
+  if (!new URLSearchParams(location.search).has('saison')) {
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'fetch'
+    link.crossOrigin = 'anonymous'
+    link.href = '/api/league/positions?fixtures=1'
+    document.head.append(link)
+  }
+})
+
 const { data: teams } = await useAsyncData('schedule-teams', () =>
   queryCollection('team').where('published', '=', true).select('stem', 'path', 'title').all().then(entries => entries.sort(compareTeamStems)))
 
@@ -17,11 +30,11 @@ const current = currentLeagueSeason()
 const season = computed(() => scheduleSeason(route.query.saison, current))
 const schedule = shallowRef<LeagueSchedule>()
 const status = ref('pending')
-const loaded = new Map<string, LeagueSchedule>()
+const archives = new Map<string, LeagueSchedule>()
 
 // Load only the requested season. Team, date and calendar changes are local.
 onMounted(() => watch(season, async (value, _, onCleanup) => {
-  schedule.value = loaded.get(value)
+  schedule.value = archives.get(value)
   if (schedule.value) {
     status.value = 'success'
     return
@@ -37,8 +50,8 @@ onMounted(() => watch(season, async (value, _, onCleanup) => {
     })
     if (!controller.signal.aborted) {
       schedule.value = response.schedule
-      if (!response.schedule.incomplete) {
-        loaded.set(value, response.schedule)
+      if (value !== current && !response.schedule.incomplete) {
+        archives.set(value, response.schedule)
       }
       status.value = 'success'
     }

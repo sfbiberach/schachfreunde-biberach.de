@@ -13,6 +13,7 @@ const props = defineProps<{
   current: string
   seasonName: string
 }>()
+const showScheduleLoading = useDelayedPending(() => props.status === 'pending')
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -387,7 +388,7 @@ onMounted(() => {
       Spielplan derzeit nicht verfügbar.
     </p>
     <p v-else-if="!schedule" role="status" class="min-h-[50svh] text-muted">
-      Spielplan wird geladen …
+      <span v-if="showScheduleLoading">Spielplan wird geladen …</span>
     </p>
     <HEventMonth
       v-else-if="calendar"

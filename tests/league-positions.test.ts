@@ -136,13 +136,31 @@ describe('team positions', () => {
     const sources = { '/liga/mannschaft-1': source }
     const load = () => directoryPreview(sources, event)
     for (const reads of [2, 4]) {
-      const [directory] = await Promise.all([load(), currentSchedule(event, sources)])
+      const [directory, full] = await Promise.all([load(), currentSchedule(event, sources)])
+      expect(full).toMatchObject(directory)
+      expect(full.schedule.incomplete).toBe(false)
+      expect(full.cacheSeconds).toBe(120)
       expect(directory.positions['/liga/mannschaft-1']?.summary).toEqual({ played: 1, matchPoints: '2', recent: ['win'] })
       expect(directory.games.some(game => game.result)).toBe(true)
       expect(await load()).toEqual(directory)
       expect(fetch).toHaveBeenCalledTimes(reads)
       vi.advanceTimersByTime(LEAGUE_CACHE_MAX_AGE_MS)
     }
+  })
+
+  it('does not cache the combined response past a source expiry or Berlin midnight', async () => {
+    vi.useFakeTimers({ now })
+    const sources = { adult: { ...adult, title: 'Adult' } }
+    let value = snapshot
+    vi.stubGlobal('useStorage', () => ({ getItem: async () => ({ value }) }))
+    const { currentSchedule } = await import('../server/utils/league/scheduleSeasons')
+    const load = () => currentSchedule(undefined, sources)
+    expect((await load()).cacheSeconds).toBe(120)
+    vi.setSystemTime(now + LEAGUE_CACHE_MAX_AGE_MS - 60_000)
+    expect((await load()).cacheSeconds).toBe(0)
+    value = { ...snapshot, fetchedAt: '2026-12-12T22:59:00Z' }
+    vi.setSystemTime(Date.parse(value.fetchedAt))
+    expect((await load()).cacheSeconds).toBe(0)
   })
 
   it('switches league seasons at local midnight on July 1 in Berlin', () => {
@@ -270,11 +288,12 @@ describe('team positions', () => {
     vi.stubGlobal('defineCachedFunction', (fn: unknown) => fn)
     const { currentSchedule } = await import('../server/utils/league/scheduleSeasons')
     async function load() {
-      const { positions, schedule } = await currentSchedule(event, {
+      const { positions, schedule, cacheSeconds } = await currentSchedule(event, {
         adult: { ...adult, title: 'Adult' },
         youth: { ...youth, title: 'Youth' },
       })
       expect(positions).toEqual({})
+      expect(cacheSeconds).toBe(schedule.incomplete ? 0 : 120)
       return schedule
     }
     const [a, b] = await Promise.all([load(), load()])

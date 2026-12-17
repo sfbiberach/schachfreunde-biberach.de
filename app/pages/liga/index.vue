@@ -12,6 +12,9 @@ definePageMeta({
   },
 })
 
+const fixturesUrl = '/api/league/positions?fixtures=1'
+useHead({ link: [{ rel: 'preload', as: 'fetch', href: fixturesUrl, crossorigin: 'anonymous' }] })
+
 const { teamLink } = useTeamLink()
 const { data: page } = await usePageContent({
   collection: 'page',
@@ -26,8 +29,8 @@ if (import.meta.prerender && teams.value) {
 }
 
 // Hydrate the prerendered team links first, even when a warm Worker responds immediately.
-const { data: directory, execute: loadDirectory, status } = await useFetch('/api/league/positions', {
-  query: { fixtures: 'preview' },
+const { data: directory, execute: loadDirectory, status } = await useFetch(fixturesUrl, {
+  deep: false,
   server: false,
   immediate: false,
   retry: 0,
