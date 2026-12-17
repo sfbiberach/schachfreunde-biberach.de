@@ -49,7 +49,7 @@ const heroBackgroundClass = computed(() => heroTier.value?.wash ?? (route.meta.h
 </template>
 
 <style>
-.page-header .club-silhouette {
+.club-silhouette {
   mask: url('/club-silhouette.svg') center / contain no-repeat;
 }
 
