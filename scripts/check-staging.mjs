@@ -138,6 +138,8 @@ try {
   assert.equal(html('#mobile-tournament-highlight').length, html('.pulse-tournament').length)
   assert.equal(html('#mobile-match-results, #desktop-match-results').length, 0)
   const directory = load(await (await request('/mannschaften')).text())
+  assert.equal(directory('main h1').text().trim(), 'Liga')
+  assert.equal(directory('footer a[href="/mannschaften"]').text().trim(), 'Liga')
   assert.equal(directory('main a[href="/spielplan"]').text().trim(), 'Spielplan')
   assert.equal(directory('footer a[href="/spielplan"]').length, 1)
   const beforePreview = leagueReads

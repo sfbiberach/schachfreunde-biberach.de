@@ -19,13 +19,13 @@ const { data: page } = await usePageContent({
 })
 
 const { data: teams } = await useAsyncData('team-directory', () =>
-  queryCollection('team').where('published', '=', true).select('stem', 'path', 'title', 'description', 'league').all().then(entries => entries.sort(compareTeamStems)))
+  queryCollection('team').where('published', '=', true).select('stem', 'path', 'title', 'league').all().then(entries => entries.sort(compareTeamStems)))
 
 if (import.meta.prerender && teams.value) {
   prerenderRoutes(teams.value.map(team => team.path))
 }
 
-// Hydrate the prerendered cards first, even when a warm Worker responds immediately.
+// Hydrate the prerendered team links first, even when a warm Worker responds immediately.
 const { data: directory, execute: loadDirectory, status } = await useFetch('/api/league/positions', {
   query: { fixtures: 'preview' },
   server: false,
@@ -35,21 +35,13 @@ const { data: directory, execute: loadDirectory, status } = await useFetch('/api
 })
 onMounted(() => loadDirectory())
 
-// Keep the rank slot stable while loading, including a second line if
-// a two-digit position no longer fits at the reader's text size.
-const cardUi = {
-  container: 'gap-y-1 p-4 sm:p-5',
-  description: 'line-clamp-3',
-  wrapper: '@container',
-  footer: 'min-h-9 @max-[7rem]:min-h-14',
-}
-const cards = computed(() => (teams.value ?? []).map((team) => {
+const rankedTeams = computed(() => (teams.value ?? []).map((team) => {
   const position = directory.value?.positions[team.path]
   return { ...team, position: position?.season === team.league?.season ? position : undefined }
 }))
 const teamGroups = computed(() => [
-  { label: 'Erwachsene', entries: cards.value.filter(team => !team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
-  { label: 'Jugend', entries: cards.value.filter(team => team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
+  { label: 'Erwachsene', wide: true, entries: rankedTeams.value.filter(team => !team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
+  { label: 'Jugend', wide: false, entries: rankedTeams.value.filter(team => team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
 ].filter(group => group.entries.length))
 
 usePageSeo(page)
@@ -74,36 +66,53 @@ const header = computed(() => resolvePageHeader(page.value))
           :pending="status === 'idle' || status === 'pending'"
           class="mb-12 sm:mb-16"
         />
-        <section v-for="group in teamGroups" :key="group.label" :aria-label="group.label">
-          <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
-            {{ group.label }}
-          </h2>
-          <UPageGrid as="ul">
-            <li v-for="team in group.entries" :key="team.path" class="min-w-0">
-              <UPageCard
-                :to="teamLink(team.path)"
-                :aria-describedby="team.position ? `position-${team.stem}` : undefined"
-                :title="team.title"
-                :description="team.description"
-                variant="subtle"
-                class="h-full"
-                :ui="cardUi"
-              >
-                <template v-if="team.league?.competition" #header>
-                  <p class="text-sm text-muted">
-                    {{ team.league.competition }}
-                  </p>
-                </template>
-                <template v-if="team.league" #footer>
-                  <p v-if="team.position" :id="`position-${team.stem}`" class="text-sm font-medium text-toned tabular-nums">
-                    <span>{{ formatLeaguePosition(team.position) }}</span>
-                    <span class="sr-only"> · nuLiga · Stand: {{ formatLeagueDateTime(team.position.fetchedAt) }}</span>
-                  </p>
-                </template>
-              </UPageCard>
-            </li>
-          </UPageGrid>
-        </section>
+        <div class="grid gap-8 lg:grid-cols-3">
+          <section
+            v-for="group in teamGroups"
+            :key="group.label"
+            :aria-label="group.label"
+            class="flex min-w-0 flex-col"
+            :class="{ 'lg:col-span-2': group.wide }"
+          >
+            <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
+              {{ group.label }}
+            </h2>
+            <UCard variant="subtle" class="flex flex-1 flex-col" :ui="{ body: 'flex flex-1 p-0 sm:p-0' }">
+              <ul class="grid flex-1 auto-rows-fr sm:grid-cols-2" :class="{ 'lg:grid-cols-1': !group.wide }">
+                <li
+                  v-for="team in group.entries"
+                  :key="team.path"
+                  class="@container min-w-0 border-default not-first:border-t sm:even:border-s sm:nth-2:border-t-0"
+                  :class="{ 'lg:even:border-s-0 lg:nth-2:border-t': !group.wide }"
+                >
+                  <ULink
+                    :to="teamLink(team.path)"
+                    :aria-labelledby="team.stem"
+                    :aria-describedby="`league-${team.stem}`"
+                    class="group flex h-full items-center gap-2 px-3 py-4 text-start hover:bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary @max-[17rem]:flex-wrap @xs:gap-3 @xs:p-5"
+                  >
+                    <span class="min-w-0 flex-1 wrap-anywhere @max-[17rem]:basis-full">
+                      <span :id="team.stem" class="block font-semibold text-highlighted group-hover:text-primary">{{ team.title }}</span>
+                      <span :id="`league-${team.stem}`" class="mt-1 block text-sm text-muted">
+                        {{ team.league?.competition }}
+                        <span v-if="team.position" class="sr-only">
+                          · {{ formatLeaguePosition(team.position) }} · nuLiga · Stand: {{ formatLeagueDateTime(team.position.fetchedAt) }}
+                        </span>
+                      </span>
+                    </span>
+                    <span v-if="team.league" aria-hidden="true" class="w-14 shrink-0 text-end text-sm text-muted tabular-nums @max-[17rem]:me-auto @max-[17rem]:text-start">
+                      <template v-if="team.position">
+                        <span class="block text-xs">Platz</span>
+                        <span class="text-xl font-semibold text-highlighted">{{ team.position.rank }}</span> / {{ team.position.total }}
+                      </template>
+                    </span>
+                    <UIcon name="i-lucide-chevron-right" aria-hidden="true" class="size-4 shrink-0 text-muted group-hover:text-primary" />
+                  </ULink>
+                </li>
+              </ul>
+            </UCard>
+          </section>
+        </div>
       </UPageBody>
     </UContainer>
   </NuxtLayout>

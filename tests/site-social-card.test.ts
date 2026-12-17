@@ -76,7 +76,7 @@ describe('site social cards', () => {
 
   it('uses distinct context labels for landing and top-level pages', () => {
     const landing = createSiteCardProps({ title: 'Schachfreunde Heilbronn-Biberach' }, { kind: 'landing' })
-    const overview = createSiteCardProps({ title: 'Mannschaften' }, { kind: 'page', eyebrow: 'Spielbetrieb' })
+    const overview = createSiteCardProps({ title: 'Liga' }, { kind: 'page', eyebrow: 'Spielbetrieb' })
 
     expect(createSiteSocialAlt(landing)).toBe('Schachfreunde Heilbronn-Biberach')
     expect(createSiteSocialAlt(null)).toBe('Schachfreunde Heilbronn-Biberach')

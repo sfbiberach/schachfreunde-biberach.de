@@ -71,7 +71,7 @@ export default defineAppConfig({
           to: '/blog',
         },
         {
-          label: 'Mannschaften',
+          label: 'Liga',
           icon: 'i-ph-castle-turret-duotone',
           to: '/mannschaften',
         },
@@ -101,7 +101,7 @@ export default defineAppConfig({
               icon: 'i-ph-newspaper',
             },
             {
-              label: 'Mannschaften',
+              label: 'Liga',
               to: '/mannschaften',
               icon: 'i-ph-castle-turret-duotone',
             },
@@ -203,7 +203,8 @@ export default defineAppConfig({
           icon: 'i-ph-newspaper',
         },
         {
-          label: 'Mannschaften',
+          label: 'Liga',
+          description: 'Mannschaften und Tabellen',
           to: '/mannschaften',
           icon: 'i-ph-castle-turret-duotone',
         },
@@ -338,13 +339,13 @@ export default defineAppConfig({
         query: { order: { field: 'teamOrder', direction: 'ASC' } },
         breadcrumbs: [
           {
-            label: 'Mannschaften',
+            label: 'Liga',
             to: '/mannschaften',
             icon: 'i-ph-castle-turret',
           },
         ],
         backButton: {
-          label: 'Zurück zur Übersicht',
+          label: 'Zurück zur Liga',
           icon: 'i-ph-arrow-left',
         },
         list: {
