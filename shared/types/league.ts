@@ -65,7 +65,8 @@ export interface LeagueTeamSnapshot {
     competition?: string
   }
   lineupRestricted?: boolean
-  completeSchedule?: true
+  // False means an explicit conflict. Missing means unverified or a legacy snapshot.
+  completeSchedule?: boolean
   players: LeaguePlayer[]
   matches: LeagueMatch[]
   standings?: LeagueStanding[] | null

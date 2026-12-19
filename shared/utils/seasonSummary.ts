@@ -1,5 +1,6 @@
 import type { LeagueSeasonSummary, LeagueTeamSnapshot } from '../types/league'
 import { getMatchOutcome } from './matchOutcome'
+import { reviewedScheduleTotal } from './reviewedSchedule'
 
 // Use the selected season’s validated standings. Points are official totals,
 // not a calculation from board scores (which may omit administrative decisions).
@@ -33,16 +34,24 @@ export function seasonSummary(snapshot: LeagueTeamSnapshot, today: string): Leag
     if (played > 0 && pairings.size === played && wins * 2 + draws === Number(summary.matchPoints.replace(',', '.'))) {
       summary.record = { wins, draws, losses: played - wins - draws }
     }
-    // An unscored past fixture may have been postponed or cancelled.
-    if (snapshot.completeSchedule && (summary.record || played === 0)
-      && snapshot.matches.every(game => game.status === 'finished' ? game.date <= today : game.date >= today)
-      && snapshot.matches.filter(game => game.status === 'finished').length === played) {
-      summary.totalGames = snapshot.matches.length
-    }
     summary.recent = results
       .sort(({ game: a }, { game: b }) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
       .slice(-5)
       .map(entry => entry.outcome)
+  }
+  // Sp can be more complete than a temporarily truncated portrait. Keep
+  // the official count, but never invent the missing results or their order.
+  const total = snapshot.completeSchedule ? snapshot.matches.length : reviewedScheduleTotal(snapshot)
+  if (total && played <= total && results.length <= played
+    && new Set(snapshot.matches.map(game => game.id)).size === snapshot.matches.length
+    && snapshot.matches.every(game => game.status === 'finished' ? game.date <= today : game.date >= today && !game.result)
+    && snapshot.matches.filter(game => game.status === 'finished').length === results.length
+    && snapshot.matches.length - results.length <= total - played) {
+    const points = Number(summary.matchPoints.replace(',', '.'))
+    const known = results.reduce((sum, { outcome }) => sum + (outcome === 'win' ? 2 : outcome === 'draw' ? 1 : 0), 0)
+    if (known <= points && points <= known + 2 * (played - results.length)) {
+      summary.totalGames = total
+    }
   }
   return summary
 }

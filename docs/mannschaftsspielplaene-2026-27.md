@@ -27,4 +27,6 @@ Die sechs Mannschaftsspielpläne in nuLiga und die zugehörigen PDFs enthalten d
 
 Die Übersicht nutzt die bereits abgerufene Gruppenseite und das verlinkte Mannschaftsporträt. Die PDFs dienen dem manuellen Abgleich. Die Gesamtzahl stammt aus den konkreten Begegnungen. Der Abgleich mit der Runde und der Gegnerliste sichert sie ab. Platz und Staffelgröße dienen nicht als Rechengrundlage.
 
-Bei Lücken, ungeklärten Ausfällen, uneindeutigen Phasen, mehrfachen Gegnern, spielfrei, Rückzug, fehlender Wertung nach dem Spieltag oder Widersprüchen zur offiziellen Bilanz bleibt es bei der Zahl der gespielten Begegnungen. Das gilt auch für ältere Cache-Einträge bis zum nächsten erfolgreichen Abruf. Eine später neu veröffentlichte Phase lässt sich vor ihrer Bekanntgabe nicht vorhersagen.
+Bei älteren Cache-Einträgen oder vorübergehend unvollständigen Terminlisten gibt es für die sechs oben dokumentierten Mannschaften eine zusätzliche Prüfung in `shared/utils/reviewedSchedule.ts`. Sie vergleicht die Saison, Staffel, Mannschafts-ID und die vorliegenden Begegnungen mit den 48 geprüften Paarungen. Ein bestätigter vollständiger neuer Spielplan hat Vorrang. Die Zahl der gespielten Partien stammt immer aus der aktuellen Spalte Sp. Ergebnisse werden nie ergänzt.
+
+Bei Rückzug, Absage, weiteren Phasen, widersprüchlichen Paarungen, ungeklärten vergangenen Spielen oder einer unmöglichen Punktebilanz entfällt der Nenner. Die zusätzliche Prüfung endet mit der Saison 2026/27. Für andere Spielzeiten gilt ausschließlich die automatische Prüfung der jeweiligen nuLiga-Quellen.

@@ -254,7 +254,7 @@ function publishedRounds($: Document, source: LeagueSource, teamUrl: string) {
       continue
     }
     if (!sameGroup(url) || url.searchParams.get('displayTyp') !== 'vorrunde') {
-      return
+      return null
     }
     const label = normalizeText($(link).text())
     if (detail === 'meetings') {
@@ -275,6 +275,27 @@ function publishedRounds($: Document, source: LeagueSource, teamUrl: string) {
   }
 }
 
+// Preserve disqualifying source markers that the compact match rows omit.
+// They must still veto a reviewed plan when the round index is missing.
+function hasScheduleConflict($: Document) {
+  return findMatchTable($).find('tr').toArray().some((row) => {
+    const cells = $(row).find('td')
+    if (cells.length < 9) {
+      return false
+    }
+    const annotations = cells.find('[title], [alt]').map((_, tag) => [$(tag).attr('title'), $(tag).attr('alt')]).get().join(' ')
+    if (/spielfrei|zurückgezogen|rückzug|abgesagt|annulliert|ausgefallen|verschoben|gestrichen|unbekannte[nr]? termin|\bZ[HG]\b/iu.test(`${cells.text()} ${annotations}`)) {
+      return true
+    }
+    const marker = normalizeText(cells.eq(2).text()).replace(/^\d{2}:\d{2}/u, '').trim()
+    const flags = cells.slice(9).map((_, cell) => normalizeText($(cell).text())).get().filter(Boolean)
+    // v/h/t confirm a new date, venue or home side. Unknown dates (u),
+    // withdrawals (ZH/ZG) and unscored no-shows are not confirmed games.
+    return (!!marker && !/^[vht](?:\/[vht])*$/u.test(marker))
+      || flags.some(flag => !normalizeText(cells.eq(8).text()) || !/^(?:N[AHG2]|W[HG2]|U)$/u.test(flag))
+  })
+}
+
 function hasFullSchedule($: Document, snapshot: LeagueTeamSnapshot, group: ReturnType<typeof parseNuLigaGroupPage>) {
   const { rounds, standings } = group
   const { matches, team, season } = snapshot
@@ -291,20 +312,7 @@ function hasFullSchedule($: Document, snapshot: LeagueTeamSnapshot, group: Retur
   const year = Number(season.slice(0, 4))
   const table = findMatchTable($)
   const rows = table.find('tr').filter((_, row) => !$(row).find('th').length && !!normalizeText($(row).text())).toArray()
-  return rows.length === matches.length && matches.every((game, index) => {
-    const cells = $(rows[index]!).find('td')
-    const annotations = cells.find('[title], [alt]').map((_, tag) => [$(tag).attr('title'), $(tag).attr('alt')]).get().join(' ')
-    if (/spielfrei|zurückgezogen|rückzug|abgesagt|annulliert|ausgefallen|verschoben|gestrichen|unbekannte[nr]? termin|\bZ[HG]\b/iu.test(`${cells.text()} ${annotations}`)) {
-      return false
-    }
-    const marker = normalizeText(cells.eq(2).text()).replace(/^\d{2}:\d{2}/u, '').trim()
-    const flags = cells.slice(9).map((_, cell) => normalizeText($(cell).text())).get().filter(Boolean)
-    // v/h/t confirm a new date, venue or home side. Unknown dates (u),
-    // withdrawals (ZH/ZG) and unscored no-shows are not confirmed games.
-    if ((marker && !/^[vht](?:\/[vht])*$/u.test(marker))
-      || flags.some(flag => !game.result || !/^(?:N[AHG2]|W[HG2]|U)$/u.test(flag))) {
-      return false
-    }
+  return rows.length === matches.length && matches.every((game) => {
     const opponent = game.home === team.name ? game.away : game.away === team.name ? game.home : ''
     return !!game.round && remaining.delete(game.round) && opponents.delete(opponent)
       && game.date >= `${year}-07-01` && game.date < `${year + 1}-07-01`
@@ -356,8 +364,13 @@ export function parseNuLigaTeamPage(
     matches: parseMatches($, sourceUrl),
   }
 
-  if (typeof portrait !== 'string' && hasFullSchedule($, snapshot, portrait)) {
-    snapshot.completeSchedule = true
+  if (typeof portrait !== 'string') {
+    if (portrait.rounds === null || hasScheduleConflict($)) {
+      snapshot.completeSchedule = false
+    }
+    else if (hasFullSchedule($, snapshot, portrait)) {
+      snapshot.completeSchedule = true
+    }
   }
   return leagueTeamSnapshotSchema.parse(snapshot)
 }
