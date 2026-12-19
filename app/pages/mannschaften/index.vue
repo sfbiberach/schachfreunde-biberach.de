@@ -141,7 +141,7 @@ const header = computed(() => resolvePageHeader(page.value))
                       </span>
                     </span>
                     <span aria-hidden="true" class="min-w-18 shrink-0 self-start text-end tabular-nums @max-[17rem]:me-auto @max-[17rem]:text-start">
-                      <span v-if="team.position" class="block text-lg leading-6 font-semibold text-highlighted">{{ team.position.rank }}. Platz</span>
+                      <span v-if="team.position" class="block text-base leading-6 font-semibold text-highlighted">{{ team.position.rank }}. Platz</span>
                       <span v-if="team.position" class="block text-xs text-muted">von {{ team.position.total }}</span>
                     </span>
                     <UIcon name="i-lucide-chevron-right" aria-hidden="true" class="size-4 shrink-0 text-muted group-hover:text-primary" />
