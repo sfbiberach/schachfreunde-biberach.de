@@ -74,10 +74,11 @@ describe('team positions', () => {
       { ...game, id: 'future', date: '2026-12-13' },
       { ...game, id: 'pending', status: 'scheduled', result: undefined },
     ]
-    const standings = [first, { ...own, played: '6', matchPoints: '4' }]
+    const standings = [first, { ...own, played: '6', matchPoints: '5' }]
     expect(seasonSummary({ ...snapshot, standings, matches }, '2026-12-12')).toEqual({
       played: 6,
-      matchPoints: '4',
+      matchPoints: '5',
+      record: { wins: 2, draws: 1, losses: 3 },
       recent: ['win', 'win', 'loss', 'draw', 'loss'],
     })
   })
@@ -94,6 +95,27 @@ describe('team positions', () => {
       expect(seasonSummary({ ...snapshot, standings, matches }, '2026-12-12')).toEqual({ played: 2, matchPoints: '0', recent: [] })
     }
     expect(seasonSummary({ ...snapshot, standings: null }, '2026-12-12')).toBeUndefined()
+  })
+
+  it('omits uncertain season records without losing the official games played', () => {
+    const match = { id: '1', date: '2026-11-10', status: 'finished', home: own.teamName, away: 'Gast', result: '6:2' } as const
+    const standings = [first, { ...own, played: '1', matchPoints: '2' }]
+    for (const game of [
+      { ...match, away: 'spielfrei' },
+      { ...match, date: '2027-07-01' },
+      { ...match, result: 'abgesagt' },
+      { ...match, result: 'verlegt' },
+      { ...match, result: 'verschoben' },
+      { ...match, result: '2:6' },
+    ]) {
+      const summary = seasonSummary({ ...snapshot, standings, matches: [game] }, '2027-07-02')
+      expect(summary?.played).toBe(1)
+      expect(summary?.record).toBeUndefined()
+    }
+    const duplicate = { ...snapshot, standings: [first, { ...own, played: '2', matchPoints: '4' }], matches: [match, { ...match, id: '2' }] }
+    expect(seasonSummary(duplicate, '2026-11-12')?.record).toBeUndefined()
+    const unplayed = { ...snapshot, standings: [first, { ...own, played: '0', matchPoints: '0' }] }
+    expect(seasonSummary(unplayed, '2026-11-12')?.record).toBeUndefined()
   })
 
   it('serves form only for fresh positions from the same directory cache read', async () => {
@@ -140,7 +162,7 @@ describe('team positions', () => {
       expect(full).toMatchObject(directory)
       expect(full.schedule.incomplete).toBe(false)
       expect(full.cacheSeconds).toBe(120)
-      expect(directory.positions['/mannschaften/mannschaft-1']?.summary).toEqual({ played: 1, matchPoints: '2', recent: ['win'] })
+      expect(directory.positions['/mannschaften/mannschaft-1']?.summary).toEqual({ played: 1, matchPoints: '2', recent: ['win'], record: { wins: 1, draws: 0, losses: 0 } })
       expect(directory.games.some(game => game.result)).toBe(true)
       expect(await load()).toEqual(directory)
       expect(fetch).toHaveBeenCalledTimes(reads)

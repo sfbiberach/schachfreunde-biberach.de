@@ -12,8 +12,10 @@ export function seasonSummary(snapshot: LeagueTeamSnapshot, today: string): Leag
   const played = Number(row.played)
   const summary: LeagueSeasonSummary = { played, matchPoints: row.matchPoints.replace('.', ','), recent: [] }
   const start = `${snapshot.season.slice(0, 4)}-07-01`
+  const end = `${Number(snapshot.season.slice(0, 4)) + 1}-07-01`
   const results = snapshot.matches.flatMap((game) => {
-    if (game.status !== 'finished' || game.date < start || game.date > today
+    if (game.status !== 'finished' || game.date < start || game.date >= end || game.date > today
+      || /^spielfrei\b/iu.test(game.home.trim()) || /^spielfrei\b/iu.test(game.away.trim())
       || !Number.isFinite(Date.parse(game.date)) || new Date(game.date).toISOString().slice(0, 10) !== game.date) {
       return []
     }
@@ -23,6 +25,14 @@ export function seasonSummary(snapshot: LeagueTeamSnapshot, today: string): Leag
 
   // Only present a sequence when it accounts for every official game.
   if (results.length === played && new Set(results.map(({ game }) => game.id)).size === played) {
+    // Sum the entire season before reducing the legacy form for older clients.
+    // A ruling can override a board score. Never infer a record from points alone.
+    const wins = results.filter(entry => entry.outcome === 'win').length
+    const draws = results.filter(entry => entry.outcome === 'draw').length
+    const pairings = new Set(results.map(({ game }) => JSON.stringify([game.date, game.time, game.home, game.away])))
+    if (played > 0 && pairings.size === played && wins * 2 + draws === Number(summary.matchPoints.replace(',', '.'))) {
+      summary.record = { wins, draws, losses: played - wins - draws }
+    }
     summary.recent = results
       .sort(({ game: a }, { game: b }) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
       .slice(-5)

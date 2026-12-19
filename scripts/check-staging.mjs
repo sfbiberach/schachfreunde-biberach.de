@@ -103,7 +103,7 @@ async function checkTeamTables(page, width) {
   assert.equal(await links.getByText('1. Platz', { exact: true }).count(), 1)
   const description = await links.first().evaluate(link => link.ariaDescribedByElements.map(el => el.textContent).join(' '))
   assert.equal(description.split('10. Platz von 10 Teams').length, 2)
-  assert.match(description, /4 Spiele/)
+  assert.match(description, /4 Spiele gespielt/)
   assert.doesNotMatch(description, /\bMP\b|Mannschaftspunkt/)
   assert.equal(await page.locator('main').getByText(/\bMP\b|Mannschaftspunkt/).count(), 0)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)

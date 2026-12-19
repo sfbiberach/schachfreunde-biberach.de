@@ -40,6 +40,7 @@ export interface LeagueSeasonSummary {
   played: number
   matchPoints: string
   recent: LeagueOutcome[]
+  record?: { wins: number, draws: number, losses: number }
 }
 
 export interface LeaguePosition {
