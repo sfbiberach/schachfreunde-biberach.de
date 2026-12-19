@@ -150,7 +150,7 @@ const header = computed(() => resolvePageHeader(page.value))
                         <span class="block text-toned">{{ formatLeagueProgress(team.summary) }}</span>
                         <span v-if="team.summary.record" class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-toned @max-[21rem]:gap-x-2 @min-[22rem]:text-sm">
                           <span class="flex min-w-[5.5em] items-center gap-1.5">
-                            <strong class="inline-grid min-w-6 place-items-center rounded px-1 text-sm leading-6 font-semibold" :class="team.summary.record.wins ? 'bg-primary/10 text-primary-800 dark:text-primary-300' : 'bg-elevated text-toned'">{{ team.summary.record.wins }}</strong>
+                            <strong class="inline-grid min-w-6 place-items-center rounded bg-primary/10 px-1 text-sm leading-6 font-semibold text-primary-800 dark:text-primary-300">{{ team.summary.record.wins }}</strong>
                             {{ team.summary.record.wins === 1 ? 'Sieg' : 'Siege' }}
                           </span>
                           <span class="flex min-w-[5.5em] items-center gap-1.5">

@@ -2,7 +2,6 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { LeagueMatch } from '~~/shared/types/league'
 import { useDocumentVisibility } from '@vueuse/core'
-import { getMatchOutcome } from '~~/shared/utils/matchOutcome'
 
 type MatchRow = LeagueMatch & {
   own?: string
@@ -81,10 +80,8 @@ const matchScores = computed(() => new Map(matches.value.flatMap((match) => {
   return [[match.id, { ...points, label: match.result, own: ownScoreSide(match, owner(match)) }] as const]
 })))
 
-const matchOutcomes = computed(() => new Map(matches.value.map((match) => {
-  const outcome = getMatchOutcome(match, owner(match))
-  return [match.id, outcome && leagueOutcomeBadges[outcome]]
-})))
+const matchOutcomes = computed(() => new Map(matches.value.map(match =>
+  [match.id, leagueOutcomeBadge(match, owner(match))] as const)))
 
 // Paint one rounded surface across the relative header row. The sticky thead
 // underneath stays opaque so scrolling rows cannot show through the corners.
@@ -178,7 +175,7 @@ const mobileHeaderSurface = [
 
       <template #result-cell="{ row }">
         <div
-          class="grid justify-items-center gap-x-3 gap-y-1 md:grid-cols-[3.5rem_4.25rem] md:items-center md:justify-items-start"
+          class="grid justify-items-center gap-x-3 gap-y-1 md:grid-cols-[3.5rem_auto] md:items-center md:justify-items-start"
         >
           <span class="inline-grid grid-cols-[2.75ch_1ch_2.75ch] items-baseline text-center text-sm leading-5 font-normal whitespace-nowrap text-highlighted tabular-nums">
             <span v-if="!row.original.result" class="col-start-2 text-muted">
@@ -196,7 +193,7 @@ const mobileHeaderSurface = [
             v-if="matchOutcomes.get(row.original.id)"
             v-bind="matchOutcomes.get(row.original.id)"
             size="sm"
-            class="md:col-start-2 md:justify-self-start"
+            class="px-1 text-xs font-semibold md:col-start-2 md:justify-self-start"
           />
         </div>
       </template>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatLeagueScore, ownScoreSide, splitLeagueScore } from '../app/utils/league'
+import { formatLeagueScore, leagueOutcomeBadge, ownScoreSide, splitLeagueScore } from '../app/utils/league'
 
 describe('splitLeagueScore', () => {
   it.each([
@@ -36,5 +36,23 @@ describe('ownScoreSide', () => {
     [club, youth, '4:4', 'SF HN-Biberach', undefined],
   ] as const)('identifies %s – %s (%s) by exact team identity', (home, away, result, own, expected) => {
     expect(ownScoreSide({ home, away, result }, own)).toBe(expected)
+  })
+})
+
+describe('club outcome in the fixture strip and match table', () => {
+  it.each([
+    ['Biberach', 'Gast', '5,5:2,5', 'Sieg'],
+    ['Heim', 'Biberach', '2:4', 'Sieg'],
+    ['Heim', 'Biberach', '4,0:4,0', 'Remis'],
+    ['Heim', 'Biberach', '6:2', 'Niederlage'],
+    ['Biberach', 'Gast', '2:6', 'Niederlage'],
+    ['Biberach', 'Gast', undefined, undefined],
+    ['Biberach', 'Gast', 'verlegt', undefined],
+    ['Heim', 'Gast', '1:0', undefined],
+    ['Biberach', 'Biberach', '1:0', undefined],
+  ] as const)('%s – %s (%s) uses the club perspective', (home, away, result, expected) => {
+    const badge = leagueOutcomeBadge({ home, away, result }, 'Biberach')
+    expect(badge?.label).toBe(expected)
+    expect(badge?.color === 'primary').toBe(expected === 'Sieg')
   })
 })

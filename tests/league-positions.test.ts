@@ -98,6 +98,16 @@ describe('team positions', () => {
     })
   })
 
+  it('retains both zero categories when every game is a win', () => {
+    const matches: LeagueMatch[] = [
+      { id: '1', date: '2026-09-27', status: 'finished', home: 'Gast A', away: own.teamName, result: '2,5:5,5' },
+      { id: '2', date: '2026-10-11', status: 'finished', home: own.teamName, away: 'Gast B', result: '4,5:3,5' },
+    ]
+    const standings = [first, { ...own, played: '2', matchPoints: '4' }]
+    expect(seasonSummary({ ...snapshot, standings, matches }, '2026-10-12')?.record)
+      .toEqual({ wins: 2, draws: 0, losses: 0 })
+  })
+
   it('keeps official points without inventing a streak for partial or ambiguous results', () => {
     const match = { id: '1', date: '2026-11-10', status: 'finished', home: own.teamName, away: 'Gast', result: '4:4' } as const
     const standings = [first, { ...own, played: '2', matchPoints: '0' }]

@@ -9,6 +9,7 @@ const rows = computed(() => props.season
       ...game,
       points: splitLeagueScore(game.result),
       side: ownScoreSide(game, game.own),
+      outcome: leagueOutcomeBadge(game, game.own),
     }))
   : [])
 const nextIndex = computed(() => rows.value.findIndex(game => !game.result))
@@ -89,12 +90,16 @@ watch(track, (list) => {
             </span>
           </span>
           <span
-            class="min-w-17 max-w-24 rounded-md px-1.5 py-1.5 text-center text-base leading-6 font-semibold wrap-anywhere tabular-nums"
-            :class="index === nextIndex ? 'bg-primary/10 text-primary-700 dark:text-primary-300' : 'bg-elevated text-highlighted'"
+            class="min-w-17 max-w-24 rounded-md px-1.5 text-center text-base font-semibold wrap-anywhere tabular-nums"
+            :class="[
+              game.outcome ? 'py-1 leading-5' : 'py-1.5 leading-6',
+              index === nextIndex || game.outcome?.color === 'primary' ? 'bg-primary/10 text-primary-700 dark:text-primary-300' : 'bg-elevated text-highlighted',
+            ]"
           >
             <template v-if="game.points">
               <span class="sr-only">Ergebnis </span>
               <span :class="{ 'font-normal text-toned': game.side === 'away' }">{{ game.points.home }}</span><span class="mx-0.5 text-muted">:</span><span :class="{ 'font-normal text-toned': game.side === 'home' }">{{ game.points.away }}</span>
+              <span v-if="game.outcome" class="block text-xs" :class="game.outcome.class">{{ game.outcome.label }}</span>
             </template>
             <template v-else-if="game.result">{{ game.result }}</template>
             <span v-else-if="game.time && game.time !== '00:00'" class="flex items-center justify-center gap-1">
