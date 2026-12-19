@@ -82,9 +82,9 @@ const day = new Intl.DateTimeFormat('de-DE', {
         <ul v-if="matchDay" class="mt-3 space-y-1 text-xs leading-5 text-toned @2xs/match-day:text-sm">
           <li v-for="(row, index) in matchDay.rows" :key="index" class="flex items-baseline gap-2">
             <span class="flex min-w-0 flex-1 gap-1">
-              <span class="truncate" :class="{ 'shrink-0': row.homeTeam, 'font-semibold text-highlighted': row.own === 'home' }">{{ row.home }}</span>
+              <span class="truncate" :class="{ 'shrink-0 font-semibold text-highlighted': row.homeTeam }">{{ row.home }}</span>
               –
-              <span class="truncate" :class="{ 'shrink-0': row.awayTeam, 'font-semibold text-highlighted': row.own === 'away' }">{{ row.away }}</span>
+              <span class="truncate" :class="{ 'shrink-0 font-semibold text-highlighted': row.awayTeam }">{{ row.away }}</span>
             </span>
             <span v-if="row.points" class="shrink-0 tabular-nums">
               <span :class="{ 'font-semibold text-highlighted': row.own === 'home' }">{{ row.points.home }}</span>:<span :class="{ 'font-semibold text-highlighted': row.own === 'away' }">{{ row.points.away }}</span>
