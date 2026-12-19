@@ -103,6 +103,9 @@ async function checkTeamTables(page, width) {
   assert.equal(await links.getByText('1. Platz', { exact: true }).count(), 1)
   const description = await links.first().evaluate(link => link.ariaDescribedByElements.map(el => el.textContent).join(' '))
   assert.equal(description.split('10. Platz von 10 Teams').length, 2)
+  assert.match(description, /4 Spiele/)
+  assert.doesNotMatch(description, /\bMP\b|Mannschaftspunkt/)
+  assert.equal(await page.locator('main').getByText(/\bMP\b|Mannschaftspunkt/).count(), 0)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
   for (const path of paths) {
     await page.locator(`main a[href="${path}"]`).click()
@@ -126,6 +129,7 @@ async function checkTeamTables(page, width) {
           assert(!await explanation.isVisible())
           await question.tap()
           await explanation.waitFor()
+          assert.match(await explanation.textContent(), /2 Mannschaftspunkte für einen Sieg, 1 für ein Remis und 0 für eine Niederlage/)
           assert.equal(await page.locator('dd:visible').filter({ hasText: 'Brettpunkte' }).count(), 0)
         }
       }

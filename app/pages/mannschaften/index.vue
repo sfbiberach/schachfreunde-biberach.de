@@ -105,7 +105,6 @@ const header = computed(() => resolvePageHeader(page.value))
                           · {{ team.position.rank }}. Platz von {{ team.position.total }} Teams
                           <template v-if="team.summary">
                             · {{ team.summary.played }} {{ team.summary.played === 1 ? 'Spiel' : 'Spiele' }}
-                            · {{ team.summary.matchPoints }} {{ team.summary.matchPoints === '1' ? 'Mannschaftspunkt' : 'Mannschaftspunkte' }}
                             <template v-if="team.summary.recent.length">
                               · Zuletzt, ältestes Spiel zuerst: {{ team.summary.recent.map(result => leagueOutcomeBadges[result].label).join(', ') }}
                             </template>
@@ -125,11 +124,7 @@ const header = computed(() => resolvePageHeader(page.value))
                       class="flex min-h-5 basis-full flex-wrap items-center justify-between gap-2 text-sm text-toned tabular-nums"
                     >
                       <template v-if="team.summary">
-                        <span>
-                          {{ team.summary.played }} {{ team.summary.played === 1 ? 'Spiel' : 'Spiele' }} · {{ team.summary.matchPoints }}
-                          <span v-if="!hasRecentResults" class="sm:hidden">{{ team.summary.matchPoints === '1' ? 'Mannschaftspunkt' : 'Mannschaftspunkte' }}</span>
-                          <span :class="{ 'hidden sm:inline': !hasRecentResults }">MP</span>
-                        </span>
+                        <span>{{ team.summary.played }} {{ team.summary.played === 1 ? 'Spiel' : 'Spiele' }}</span>
                         <span v-if="team.summary.recent.length" class="flex gap-1">
                           <UBadge
                             v-for="(result, index) in team.summary.recent"
@@ -150,15 +145,8 @@ const header = computed(() => resolvePageHeader(page.value))
               </ul>
             </UCard>
           </section>
-          <p
-            v-if="rankedTeams.some(team => team.summary)"
-            class="-mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted lg:col-span-3"
-            :class="{ 'max-sm:hidden': !hasRecentResults }"
-          >
-            <span><strong>MP</strong> Mannschaftspunkte</span>
-            <template v-if="hasRecentResults">
-              <span v-for="outcome in leagueOutcomeBadges" :key="outcome.label"><strong>{{ outcome.label[0] }}</strong> {{ outcome.label }}</span>
-            </template>
+          <p v-if="hasRecentResults" class="-mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted lg:col-span-3">
+            <span v-for="outcome in leagueOutcomeBadges" :key="outcome.label"><strong>{{ outcome.label[0] }}</strong> {{ outcome.label }}</span>
           </p>
         </div>
       </UPageBody>

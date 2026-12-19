@@ -20,6 +20,7 @@ const columns: TableColumn<LeagueStanding>[] = [
 <template>
   <TeamAbbreviations question="Was bedeuten MP und BP?" class="-mt-5 mb-2">
     <strong>MP</strong> steht für Mannschaftspunkte, <strong>BP</strong> für Brettpunkte.
+    Im Mannschaftskampf gibt es 2 Mannschaftspunkte für einen Sieg, 1 für ein Remis und 0 für eine Niederlage.
   </TeamAbbreviations>
   <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0', footer: 'hidden sm:block sm:py-3' }">
     <UTable
