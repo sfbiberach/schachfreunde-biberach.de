@@ -37,26 +37,18 @@ const matches = computed(() => props.team.matches.toSorted((left, right) =>
   || left.id.localeCompare(right.id),
 ))
 
-function countBadge(count: number | string) {
-  return { label: String(count), color: 'neutral', variant: 'soft' } as const
-}
-
-const tabItems = computed<TabsItem[]>(() => [
+const tabItems: TabsItem[] = [
   {
     label: 'Spiele',
     icon: 'i-ph-calendar-duotone',
     value: 'matches',
     slot: 'matches',
-    badge: progress.value?.totalGames
-      ? countBadge(`${progress.value.played}/${progress.value.totalGames}`)
-      : undefined,
   },
   {
     label: 'Aufstellung',
     icon: 'i-ph-users-three-duotone',
     value: 'lineup',
     slot: 'lineup',
-    badge: props.team.lineupRestricted ? undefined : countBadge(props.team.players.length),
   },
   {
     label: 'Tabelle',
@@ -64,7 +56,7 @@ const tabItems = computed<TabsItem[]>(() => [
     value: 'standings',
     slot: 'standings',
   },
-])
+]
 </script>
 
 <template>

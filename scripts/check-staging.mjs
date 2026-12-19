@@ -117,7 +117,7 @@ async function checkTeamTables(page, width) {
       ['Aufstellung', 'lineup', 'Brettpunkte'],
       ['Tabelle', 'standings', 'BP'],
     ]) {
-      await page.getByRole('tab', { name: tab }).click()
+      await page.getByRole('tab', { name: tab, exact: true }).click()
       const region = page.locator(`[role="region"][aria-labelledby="${heading}-heading"]`)
       await region.getByRole('columnheader', { name: last, exact: true }).waitFor()
       assert.equal(await region.getAttribute('tabindex'), '0')
