@@ -75,7 +75,7 @@ watch(track, (list) => {
         <ULink
           :to="game.teamPath"
           :prefetch="false"
-          class="me-3 mt-3 grid flex-1 grid-cols-[1fr_auto] content-start items-center gap-x-2 gap-y-1 rounded-lg p-3 text-sm text-toned sm:mt-2 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          class="me-3 mt-3 grid flex-1 grid-cols-[1fr_auto] content-start items-center gap-x-2 gap-y-1 rounded-lg p-3 text-sm text-toned max-[22.5rem]:pe-2 sm:mt-2 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           @focus="revealLink"
         >
           <time :datetime="game.date" class="col-span-2" :class="index === nextIndex ? 'text-primary-700 dark:text-primary-300' : 'text-muted'">
@@ -90,9 +90,9 @@ watch(track, (list) => {
             </span>
           </span>
           <span
-            class="min-w-17 max-w-24 rounded-md px-1.5 text-center text-base font-semibold wrap-anywhere tabular-nums"
+            class="min-w-20 max-w-24 rounded-md px-2 text-center text-base font-semibold wrap-anywhere tabular-nums min-[22.5rem]:min-w-22 min-[22.5rem]:px-3"
             :class="[
-              game.outcome ? 'py-1 leading-5' : 'py-1.5 leading-6',
+              game.outcome ? 'py-1.5 leading-5' : 'py-2.5 leading-6',
               index === nextIndex || game.outcome?.color === 'primary' ? 'bg-primary/10 text-primary-700 dark:text-primary-300' : 'bg-elevated text-highlighted',
             ]"
           >

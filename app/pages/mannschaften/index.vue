@@ -150,15 +150,15 @@ const header = computed(() => resolvePageHeader(page.value))
                         <span class="block text-toned">{{ formatLeagueProgress(team.summary) }}</span>
                         <span v-if="team.summary.record" class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-toned @max-[21rem]:gap-x-2 @min-[22rem]:text-sm">
                           <span class="flex min-w-[5.5em] items-center gap-1.5">
-                            <strong class="inline-grid min-w-6 place-items-center rounded bg-primary/10 px-1 text-sm leading-6 font-semibold text-primary-800 dark:text-primary-300">{{ team.summary.record.wins }}</strong>
+                            <strong class="inline-grid min-w-6 place-items-center rounded bg-primary/10 px-1 text-sm leading-6 font-semibold text-primary-800 ring-1 ring-primary/25 ring-inset dark:text-primary-300">{{ team.summary.record.wins }}</strong>
                             {{ team.summary.record.wins === 1 ? 'Sieg' : 'Siege' }}
                           </span>
                           <span class="flex min-w-[5.5em] items-center gap-1.5">
-                            <strong class="inline-grid min-w-6 place-items-center rounded bg-elevated px-1 text-sm leading-6 font-semibold text-highlighted">{{ team.summary.record.draws }}</strong>
+                            <strong class="inline-grid min-w-6 place-items-center rounded bg-elevated px-1 text-sm leading-6 font-semibold text-highlighted ring-1 ring-accented ring-inset">{{ team.summary.record.draws }}</strong>
                             Remis
                           </span>
                           <span class="flex items-center gap-1.5">
-                            <strong class="inline-grid min-w-6 place-items-center rounded bg-default px-1 text-sm leading-6 font-semibold text-toned">{{ team.summary.record.losses }}</strong>
+                            <strong class="inline-grid min-w-6 place-items-center rounded bg-default px-1 text-sm leading-6 font-semibold text-toned ring-1 ring-accented ring-inset">{{ team.summary.record.losses }}</strong>
                             {{ team.summary.record.losses === 1 ? 'Niederlage' : 'Niederlagen' }}
                           </span>
                         </span>
