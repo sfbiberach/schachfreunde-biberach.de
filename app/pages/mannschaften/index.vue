@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import type { WeekFixture } from '~~/shared/types/clubPulse'
 import type { LeagueDirectoryEntry } from '~~/shared/types/league'
+import { currentLeagueSeason } from '~~/shared/constants/league'
+
+interface Directory {
+  positions: Record<string, LeagueDirectoryEntry>
+  games: WeekFixture[]
+  season: string
+  complete?: boolean
+}
 
 definePageMeta({
   heroWash: 'overview',
@@ -13,30 +21,56 @@ definePageMeta({
 })
 
 const fixturesUrl = '/api/league/positions?fixtures=1'
-useHead({ link: [{ rel: 'preload', as: 'fetch', href: fixturesUrl, crossorigin: 'anonymous' }] })
 
+// Start the cache-only read alongside Nuxt Content. Static builds stay score-free.
+const initial = useState<Directory | null>('team-directory-preview', () => null)
+const preview = import.meta.server && !import.meta.prerender
+  ? $fetch<Directory>('/api/league/positions?fixtures=cached', { retry: 0 }).catch(() => null)
+  : null
 const { teamLink } = useTeamLink()
-const { data: page } = await usePageContent({
-  collection: 'page',
-  path: '/mannschaften',
-})
-
-const { data: teams } = await useAsyncData('team-directory', () =>
-  queryCollection('team').where('published', '=', true).select('stem', 'path', 'title', 'league').all().then(entries => entries.sort(compareTeamStems)))
+const [{ data: page }, { data: teams }] = await Promise.all([
+  usePageContent({ collection: 'page', path: '/mannschaften' }),
+  useAsyncData('team-directory', () =>
+    queryCollection('team').where('published', '=', true).select('stem', 'path', 'title', 'league').all().then(entries => entries.sort(compareTeamStems))),
+])
 
 if (import.meta.prerender && teams.value) {
   prerenderRoutes(teams.value.map(team => team.path))
 }
 
-// Hydrate the prerendered team links first, even when a warm Worker responds immediately.
-const { data: directory, execute: loadDirectory, status } = await useFetch(fixturesUrl, {
+if (preview) {
+  // Limit the additional wait even when the KV binding is slow.
+  initial.value = await Promise.race([preview, new Promise<null>(resolve => setTimeout(resolve, 15, null))])
+  useResponseHeader('Cache-Control').value = 'private, no-store'
+}
+
+// Hydrate exactly the HTML snapshot, then refresh without clearing it on error.
+const directory = shallowRef(initial.value)
+const needsRefresh = !directory.value?.complete
+if (needsRefresh) {
+  useHead({ link: [{ rel: 'preload', as: 'fetch', href: fixturesUrl, crossorigin: 'anonymous' }] })
+}
+const { data: fresh, execute: loadDirectory, status } = await useFetch<Directory>(fixturesUrl, {
   deep: false,
   server: false,
   immediate: false,
   retry: 0,
-  transform: response => response as { positions: Record<string, LeagueDirectoryEntry>, games: WeekFixture[], season: string },
 })
-onMounted(() => loadDirectory())
+onMounted(async () => {
+  initial.value = null
+  if (!needsRefresh && directory.value?.season === currentLeagueSeason()) {
+    return
+  }
+  await loadDirectory()
+  const response = fresh.value
+  const season = currentLeagueSeason()
+  if (directory.value?.season !== season) {
+    directory.value = null
+  }
+  if (response?.season === season && (response.games.length || Object.keys(response.positions).length)) {
+    directory.value = { season, positions: response.positions, games: response.games }
+  }
+})
 
 const rankedTeams = computed(() => (teams.value ?? []).map((team) => {
   const position = directory.value?.positions[team.path]
@@ -69,7 +103,7 @@ const header = computed(() => resolvePageHeader(page.value))
         <TeamFixtureTimeline
           :games="directory?.games ?? []"
           :season="directory?.season"
-          :pending="status === 'idle' || status === 'pending'"
+          :pending="needsRefresh && (status === 'idle' || status === 'pending')"
           class="mb-12 sm:mb-16"
         />
         <div class="grid gap-8 lg:grid-cols-3">
@@ -113,13 +147,12 @@ const header = computed(() => resolvePageHeader(page.value))
                         </span>
                       </span>
                     </span>
-                    <span v-if="team.position" aria-hidden="true" class="shrink-0 text-end tabular-nums @max-[17rem]:me-auto @max-[17rem]:text-start">
-                      <span class="block font-semibold text-highlighted">{{ team.position.rank }}. Platz</span>
-                      <span class="block text-xs text-muted">von {{ team.position.total }}</span>
+                    <span aria-hidden="true" class="min-w-18 shrink-0 text-end tabular-nums @max-[17rem]:me-auto @max-[17rem]:text-start">
+                      <span v-if="team.position" class="block font-semibold text-highlighted">{{ team.position.rank }}. Platz</span>
+                      <span v-if="team.position" class="block text-xs text-muted">von {{ team.position.total }}</span>
                     </span>
                     <UIcon name="i-lucide-chevron-right" aria-hidden="true" class="size-4 shrink-0 text-muted group-hover:text-primary" />
                     <span
-                      v-if="team.summary || status === 'idle' || status === 'pending'"
                       aria-hidden="true"
                       class="flex min-h-5 basis-full flex-wrap items-center justify-between gap-2 text-sm text-toned tabular-nums"
                     >

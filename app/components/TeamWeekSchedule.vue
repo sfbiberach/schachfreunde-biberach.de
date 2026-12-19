@@ -384,7 +384,7 @@ onMounted(() => {
         {{ partial ? 'Die Saisonliste ist unvollständig.' : 'Einzelne historische Spielpläne sind nicht verfügbar.' }}
       </template>
     </p>
-    <p v-if="status === 'error'" role="status" class="text-muted">
+    <p v-if="status === 'error'" role="status" class="min-h-[50svh] text-muted">
       Spielplan derzeit nicht verfügbar.
     </p>
     <p v-else-if="!schedule" role="status" class="min-h-[50svh] text-muted">
@@ -453,7 +453,7 @@ onMounted(() => {
         </section>
       </template>
     </HEventMonth>
-    <p v-else-if="!games.length" role="status" class="text-muted">
+    <p v-else-if="!games.length" role="status" class="min-h-[50svh] text-muted">
       {{ weeks.length && weeks.every(week => week.partial === false) ? 'Keine Begegnungen im erfassten Zeitraum.' : 'Für diese Auswahl liegen keine gesicherten Begegnungen vor.' }}
     </p>
     <TeamMatchTable

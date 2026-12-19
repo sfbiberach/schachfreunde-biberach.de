@@ -3,6 +3,7 @@ import type { WeekFixture } from '~~/shared/types/clubPulse'
 import { scheduleRows } from '../utils/scheduleList'
 
 const props = defineProps<{ games: WeekFixture[], season?: string, pending: boolean }>()
+const showLoading = useDelayedPending(() => props.pending && !props.games.length)
 const rows = computed(() => props.season
   ? scheduleRows(props.games, props.season).map(game => ({
       ...game,
@@ -71,7 +72,7 @@ watch(track, (list) => {
             <span class="hidden sm:inline">{{ formatLeagueDate(game.date) }}<template v-if="!game.result && game.time"> · {{ game.time }} Uhr</template></span>
           </time>
           <span v-for="side in (['home', 'away'] as const)" :key="side" class="flex max-w-64 justify-between gap-2 leading-6">
-            <span class="min-w-0 wrap-anywhere" :class="{ 'font-semibold text-highlighted': game[side] === game.own }">
+            <span class="min-w-0 truncate" :title="game[side]" :class="{ 'font-semibold text-highlighted': game[side] === game.own }">
               <span class="sr-only">{{ side === 'home' ? 'Heim' : 'Gast' }}</span>
               {{ side === 'home' ? game.homeLabel : game.awayLabel }}
             </span>
@@ -81,8 +82,13 @@ watch(track, (list) => {
         </ULink>
       </li>
     </ol>
-    <div v-else-if="pending" class="flex gap-4 overflow-hidden py-4" aria-hidden="true">
-      <USkeleton v-for="n in 4" :key="n" class="h-20 w-[85%] shrink-0 sm:flex-1" :class="{ 'hidden lg:block': n === 3, 'hidden xl:block': n === 4 }" />
+    <div v-else class="flex min-h-[7.375rem] items-center gap-4 overflow-hidden sm:min-h-[7.125rem]" :aria-busy="pending">
+      <template v-if="showLoading">
+        <USkeleton v-for="n in 4" :key="n" class="h-20 w-[85%] shrink-0 sm:flex-1" :class="{ 'hidden lg:block': n === 3, 'hidden xl:block': n === 4 }" />
+      </template>
+      <p v-else-if="!pending" class="text-sm text-muted">
+        Derzeit sind keine Begegnungen verfügbar.
+      </p>
     </div>
   </section>
 </template>
