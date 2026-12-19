@@ -15,17 +15,28 @@ const nextIndex = computed(() => rows.value.findIndex(game => !game.result))
 const track = useTemplateRef<HTMLOListElement>('track')
 const { trackClass, directions, updateDirections, scroll, revealLink } = useHorizontalTimeline(track, rows)
 
-// On narrow screens, open the strip at the transition between results and fixtures.
-// Only set its initial horizontal position. Leave page scroll and later swipes alone.
+// End the opening view with the next fixture (or the last result).
+// The HTML already contains the full strip. Position it before hydration,
+// while keeping earlier results accessible by swipe, keyboard and buttons.
+const openingEnd = computed(() => nextIndex.value < 0 ? rows.value.length : nextIndex.value + 1)
+onPrehydrate((section) => {
+  const list = section.querySelector<HTMLOListElement>('#team-fixtures')
+  const width = list?.firstElementChild?.clientWidth
+  if (list && width) {
+    const slots = Math.round(list.clientWidth / width)
+    list.scrollLeft = Math.max(0, Number(list.dataset.openingEnd) - slots) * width
+    list.dataset.positioned = 'true'
+  }
+})
+
+// A client navigation or an empty server cache creates the strip later.
+// Never reset a strip the visitor could already have swiped.
 watch(track, (list) => {
   const width = list?.firstElementChild?.clientWidth
-  if (!list || !width) {
-    return
-  }
-  const slots = Math.round(list.clientWidth / width)
-  const start = nextIndex.value < 0 ? rows.value.length - slots : nextIndex.value - slots + 1
-  if (start > 0) {
-    list.scrollLeft = start * width
+  if (list && width && !list.dataset.positioned) {
+    const slots = Math.round(list.clientWidth / width)
+    list.scrollLeft = Math.max(0, openingEnd.value - slots) * width
+    list.dataset.positioned = 'true'
     updateDirections()
   }
 }, { flush: 'post' })
@@ -54,7 +65,7 @@ watch(track, (list) => {
         />
       </UFieldGroup>
     </div>
-    <ol v-if="rows.length" id="team-fixtures" ref="track" :class="trackClass" class="relative type-functional" @scroll.passive="updateDirections">
+    <ol v-if="rows.length" id="team-fixtures" ref="track" :data-opening-end="openingEnd" :class="trackClass" class="relative type-functional" @scroll.passive="updateDirections">
       <li v-for="(game, index) in rows" :key="game.id" class="flex w-[85%] min-w-0 shrink-0 snap-start flex-col sm:w-1/2 lg:w-1/3 xl:w-1/4">
         <div class="relative flex h-2.5 items-center ps-3" aria-hidden="true">
           <span class="absolute inset-x-0 border-t border-default" />
@@ -92,3 +103,13 @@ watch(track, (list) => {
     </div>
   </section>
 </template>
+
+<style scoped>
+/* A streamed document can paint before Nuxt's inline positioning script.
+   Keep the measured space reserved until that script has set the offset. */
+@media (scripting: enabled) and (width < 80rem) {
+  #team-fixtures:not([data-positioned]):not([data-opening-end="1"]) {
+    visibility: hidden;
+  }
+}
+</style>
