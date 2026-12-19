@@ -83,14 +83,6 @@ const header = computed(() => resolvePageHeader(page.value))
             <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
               {{ group.label }}
             </h2>
-            <TeamAbbreviations
-              v-if="group === teamGroups[0] && hasRecentResults"
-              question="Was bedeuten die Kürzel?"
-              class="-mt-4 mb-2"
-            >
-              <strong>MP</strong> steht für Mannschaftspunkte. Bei den Ergebnissen steht <strong>S</strong> für Sieg,
-              <strong>R</strong> für Remis und <strong>N</strong> für Niederlage. Das neueste Ergebnis steht rechts.
-            </TeamAbbreviations>
             <UCard variant="subtle" class="flex flex-1 flex-col" :ui="{ body: 'flex flex-1 p-0 sm:p-0' }">
               <ul class="grid flex-1 auto-rows-fr sm:grid-cols-2" :class="{ 'lg:grid-cols-1': !group.wide }">
                 <li
@@ -158,7 +150,11 @@ const header = computed(() => resolvePageHeader(page.value))
               </ul>
             </UCard>
           </section>
-          <p v-if="rankedTeams.some(team => team.summary)" class="-mt-4 hidden flex-wrap gap-x-4 gap-y-1 text-xs text-muted sm:flex lg:col-span-3">
+          <p
+            v-if="rankedTeams.some(team => team.summary)"
+            class="-mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted lg:col-span-3"
+            :class="{ 'max-sm:hidden': !hasRecentResults }"
+          >
             <span><strong>MP</strong> Mannschaftspunkte</span>
             <template v-if="hasRecentResults">
               <span v-for="outcome in leagueOutcomeBadges" :key="outcome.label"><strong>{{ outcome.label[0] }}</strong> {{ outcome.label }}</span>
