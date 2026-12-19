@@ -71,9 +71,9 @@ export default defineAppConfig({
           to: '/blog',
         },
         {
-          label: 'Liga',
+          label: 'Mannschaften',
           icon: 'i-ph-castle-turret-duotone',
-          to: '/liga',
+          to: '/mannschaften',
         },
         {
           label: 'Turniere',
@@ -101,8 +101,8 @@ export default defineAppConfig({
               icon: 'i-ph-newspaper',
             },
             {
-              label: 'Liga',
-              to: '/liga',
+              label: 'Mannschaften',
+              to: '/mannschaften',
               icon: 'i-ph-castle-turret-duotone',
             },
             {
@@ -205,9 +205,9 @@ export default defineAppConfig({
           icon: 'i-ph-newspaper',
         },
         {
-          label: 'Liga',
-          description: 'Mannschaften und Tabellen',
-          to: '/liga',
+          label: 'Mannschaften',
+          description: 'Spielplan und Tabellen',
+          to: '/mannschaften',
           icon: 'i-ph-castle-turret-duotone',
         },
         {
@@ -344,13 +344,13 @@ export default defineAppConfig({
         query: { order: { field: 'teamOrder', direction: 'ASC' } },
         breadcrumbs: [
           {
-            label: 'Liga',
-            to: '/liga',
+            label: 'Mannschaften',
+            to: '/mannschaften',
             icon: 'i-ph-castle-turret',
           },
         ],
         backButton: {
-          label: 'Zurück zur Liga',
+          label: 'Zurück zu den Mannschaften',
           icon: 'i-ph-arrow-left',
         },
         list: {

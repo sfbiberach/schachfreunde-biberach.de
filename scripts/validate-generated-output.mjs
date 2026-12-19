@@ -75,7 +75,7 @@ async function assertRoute(route, expected) {
 
 const searchableCollections = [
   { directory: 'blog/article', routePrefix: '/blog/article' },
-  { directory: 'mannschaften', routePrefix: '/liga' },
+  { directory: 'mannschaften', routePrefix: '/mannschaften' },
   { directory: 'turniere', routePrefix: '/turniere' },
 ]
 
@@ -147,7 +147,7 @@ async function assertSearchIndex() {
 
 await assertRoute('', ['<header', '<main', '<footer', 'SF HN-Biberach'])
 await assertRoute('spielplan', ['<h1', 'Spielplan', 'sfb:whatsapp'])
-await assertRoute('liga', ['href="/spielplan"'])
+await assertRoute('mannschaften', ['href="/spielplan"'])
 await assertRoute('impressum', ['Impressum'])
 await assertRoute('datenschutz', ['Datenschutz'])
 

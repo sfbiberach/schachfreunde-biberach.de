@@ -18,19 +18,27 @@ const columns: TableColumn<LeagueStanding>[] = [
 </script>
 
 <template>
-  <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0', footer: 'py-3 sm:py-3' }">
+  <TeamAbbreviations question="Was bedeuten MP und BP?" class="-mt-5 mb-2">
+    <strong>MP</strong> steht für Mannschaftspunkte, <strong>BP</strong> für Brettpunkte.
+  </TeamAbbreviations>
+  <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0', footer: 'hidden sm:block sm:py-3' }">
     <UTable
+      v-bind="teamTableRegion('standings-heading')"
       :data="rows"
       :columns="columns"
       :caption="`Offizielle Staffeltabelle der Saison ${season}`"
       :meta="{ class: { tr: row => row.original.teamName === teamName ? currentLeagueRowClass : '' } }"
       :ui="{
-        base: 'w-full tabular-nums',
+        base: 'w-full min-w-[22rem] tabular-nums',
         separator: leagueTableSeparator,
         th: 'px-1.5 py-3 text-right text-xs sm:px-4 sm:text-sm',
         td: 'px-1.5 py-3 text-right sm:px-4',
       }"
     >
+      <template #played-header>
+        <span class="sm:hidden">Spiele</span>
+        <span class="hidden sm:inline">Sp</span>
+      </template>
       <template #teamName-cell="{ row }">
         <span v-if="row.original.teamName === teamName" class="font-semibold text-highlighted">
           <span class="sr-only">Eigene Mannschaft: </span>{{ row.original.teamName }}

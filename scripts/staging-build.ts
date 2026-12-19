@@ -91,7 +91,7 @@ export default {
     }
     else if ((request.method === 'GET' || request.method === 'HEAD')
       && (path === '/vergleich/startseite' || path === '/vergleich/mannschaften')) {
-      url.pathname = path === '/vergleich/startseite' ? '/' : '/liga'
+      url.pathname = path === '/vergleich/startseite' ? '/' : '/mannschaften'
       response = Response.redirect(url, 308)
     }
     else if ((request.method === 'GET' || request.method === 'HEAD')

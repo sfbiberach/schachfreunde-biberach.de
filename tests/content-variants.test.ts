@@ -54,7 +54,7 @@ describe('content variant collections', () => {
     expect(readFrontmatter(`content/legal/${slug}.md`).toc).toBe(true)
   })
 
-  it.each(['blog', 'kontakt', 'liga', 'turniere'])('disables toc explicitly for the %s interface page', (slug) => {
+  it.each(['blog', 'kontakt', 'mannschaften', 'turniere'])('disables toc explicitly for the %s interface page', (slug) => {
     expect(readYaml(`content/pages/${slug}.yaml`).toc).toBe(false)
   })
 

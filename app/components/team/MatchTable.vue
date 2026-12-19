@@ -97,7 +97,7 @@ const mobileHeaderSurface = [
 <template>
   <UCard variant="subtle" :class="{ 'overflow-clip': !teamName, 'ring-inset': pageScroll }" :ui="{ body: 'p-0 sm:p-0' }">
     <UTable
-      v-bind="teamName ? {} : { 'id': 'schedule-list', 'role': 'region', 'aria-label': 'Begegnungen im Spielplan', 'tabindex': pageScroll ? undefined : 0 }"
+      v-bind="teamName ? teamTableRegion('matches-heading') : { 'id': 'schedule-list', 'role': 'region', 'aria-label': 'Begegnungen im Spielplan', 'tabindex': pageScroll ? undefined : 0 }"
       :sticky="teamName ? false : 'header'"
       :data="matches"
       :columns="matchColumns"
@@ -106,7 +106,7 @@ const mobileHeaderSurface = [
       :ui="{
         root: teamName ? undefined : pageScroll ? 'overflow-visible [overflow-anchor:none]' : 'max-h-[60svh] scroll-pt-12 scroll-mt-(--ui-header-height) focus-visible:-outline-offset-3',
         thead: ['bg-default', !teamName && 'backdrop-blur-none max-md:top-[calc(var(--ui-header-height)+var(--schedule-toolbar))]'],
-        base: 'w-full min-w-72 table-fixed',
+        base: teamName ? 'w-full min-w-[22rem] table-fixed' : 'w-full min-w-72 table-fixed',
         separator: leagueTableSeparator,
         tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
         th: ['px-2 py-3 text-xs sm:px-4 sm:text-sm', pageScroll ? mobileHeaderSurface : 'bg-elevated/50'],

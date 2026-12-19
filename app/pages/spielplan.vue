@@ -6,7 +6,7 @@ import { scheduleSeason } from '../utils/scheduleList'
 definePageMeta({ heroWash: 'overview', key: route => route.path })
 const description = 'Termine und Ergebnisse unserer Mannschaften.'
 useSeoMeta({ title: 'Spielplan', description })
-useSiteOgImage(ref({ title: 'Spielplan', description }), { kind: 'page', eyebrow: 'Liga' })
+useSiteOgImage(ref({ title: 'Spielplan', description }), { kind: 'page', eyebrow: 'Mannschaften' })
 const overviewHero = useTeamOverviewHero()
 
 // The prerendered HTML is shared by every season. Check the actual URL before

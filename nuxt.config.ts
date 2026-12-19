@@ -136,9 +136,7 @@ export default defineNuxtConfig({
     '/': { prerender: true },
     '/blog/rss.xml': { prerender: true },
     '/kontakt': { prerender: true },
-    '/liga': { prerender: true },
-    '/mannschaften': { redirect: { to: '/liga', statusCode: 308 } },
-    '/mannschaften/**': { redirect: { to: '/liga/**', statusCode: 308 } },
+    '/mannschaften': { prerender: true },
     '/spielplan': { prerender: true },
   },
 

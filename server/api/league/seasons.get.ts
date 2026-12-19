@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     }
   }
   const slug = typeof team === 'string' ? team : ''
-  const path = `/liga/${slug}`
+  const path = `/mannschaften/${slug}`
   const source = Object.hasOwn(sources, path) ? sources[path] : undefined
   if (!source) {
     throw createError({ statusCode: 404, statusMessage: 'Team not found' })

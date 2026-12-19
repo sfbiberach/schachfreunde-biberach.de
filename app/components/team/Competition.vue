@@ -132,7 +132,7 @@ const tabItems = computed<TabsItem[]>(() => [
         list: 'w-full border-b border-default',
         trigger: 'flex-auto scroll-mt-24 px-2 sm:flex-none sm:px-3',
         leadingIcon: 'max-sm:hidden',
-        content: 'pt-8',
+        content: 'min-w-0 pt-8',
       }"
     >
       <template #matches>

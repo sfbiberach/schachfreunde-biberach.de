@@ -100,7 +100,7 @@ for (const injected of [false, true]) {
     await db?.exec('INSERT INTO review_canary VALUES (\'must stay local\');')
     await kv?.put('review-canary', 'must stay local')
 
-    for (const path of ['/', '/kontakt', '/blog', '/liga/mannschaft-1', '/blog/rss.xml', '/api/search.json']) {
+    for (const path of ['/', '/kontakt', '/blog', '/mannschaften/mannschaft-1', '/blog/rss.xml', '/api/search.json']) {
       const response = await request(path)
       assert.equal(response.status, 200, path)
       if (path === '/') {
@@ -149,7 +149,7 @@ for (const injected of [false, true]) {
     assert.equal(results.configuredTeams, 6)
     assert.equal(results.availableTeams, 6)
     assert(results.recentMatches.some(({ team, match }) =>
-      team.path === '/liga/mannschaft-1' && team.title === '1. Mannschaft' && match.result === '3,5 : 4,5'))
+      team.path === '/mannschaften/mannschaft-1' && team.title === '1. Mannschaft' && match.result === '3,5 : 4,5'))
     assert.equal(leagueReads, 12)
     const warmPulse = await request('/api/club-pulse')
     assert.equal(warmPulse.status, 200)

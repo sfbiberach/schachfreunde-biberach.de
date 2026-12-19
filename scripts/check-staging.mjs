@@ -20,10 +20,15 @@ assert.equal(config.routes, undefined)
 const require = createRequire(import.meta.url)
 const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve('wrangler/package.json'))('miniflare')
 const leagueBase = '/cgi-bin/WebObjects/nuLigaSCHACHDE.woa/wa'
-const group = await readFile('tests/fixtures/nuliga-group.html', 'utf8')
 const team = await readFile('tests/fixtures/nuliga-team.html', 'utf8')
-const groupWithClubTeams = group.replace(/^.+SF HN-Biberach 1.+$/m, row =>
-  [1, 2, 3, 4].map(n => row.replace('teamtable=101', `teamtable=${100 + n}`).replace('SF HN-Biberach 1', `SF HN-Biberach ${n}`)).join('\n'))
+const groupWithClubTeams = `<h1>Württemberg 2026/27</h1><table>
+  <tr><th>Rang</th><th>Mannschaft</th><th>Sp</th><th>MP</th><th>BP</th></tr>
+  ${[3, 5, 6, 7, 2, 8, 9, 4, 10, 1].map((n, index) => {
+    const name = n <= 4 ? `SF HN-Biberach ${n}` : `Beispielverein ${n}`
+    return `<tr><td>${index + 1}</td><td><a title="Mannschaftsportrait" href="${leagueBase}/teamPortrait?teamtable=${100 + n}&amp;group=4211">${name}</a></td>
+      <td>4</td><td>4</td><td>16,0</td></tr>`
+  }).join('')}
+</table>`
 const calendar = [
   'BEGIN:VCALENDAR',
   'VERSION:2.0',
@@ -87,6 +92,71 @@ const worker = new Miniflare(convertV4MiniflareOptions({
     })
   },
 }))
+async function checkTeamTables(page, width) {
+  const touch = width < 640 ? await page.context().newCDPSession(page) : null
+  await page.goto(`${origin}/mannschaften`)
+  const links = page.locator('main a[href^="/mannschaften/"]')
+  await links.first().getByText('10. Platz', { exact: true }).waitFor()
+  const paths = await links.evaluateAll(items => items.map(item => item.pathname))
+  assert.equal(new Set(paths).size, 6)
+  assert.equal(await links.getByText('von 10', { exact: true }).count(), 6)
+  assert.equal(await links.getByText('1. Platz', { exact: true }).count(), 1)
+  const description = await links.first().evaluate(link => link.ariaDescribedByElements.map(el => el.textContent).join(' '))
+  assert.equal(description.split('10. Platz von 10 Teams').length, 2)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+  for (const path of paths) {
+    await page.locator(`main a[href="${path}"]`).click()
+    await page.waitForURL(origin + path)
+    for (const [tab, heading, last] of [
+      ['Spiele', 'matches', 'Ergebnis'],
+      ['Aufstellung', 'lineup', 'Brettpunkte'],
+      ['Tabelle', 'standings', 'BP'],
+    ]) {
+      await page.getByRole('tab', { name: tab }).click()
+      const region = page.locator(`[role="region"][aria-labelledby="${heading}-heading"]`)
+      await region.getByRole('columnheader', { name: last, exact: true }).waitFor()
+      assert.equal(await region.getAttribute('tabindex'), '0')
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path)
+      if (heading === 'standings') {
+        const question = page.getByText('Was bedeuten MP und BP?', { exact: true })
+        assert.equal(await question.isVisible(), Boolean(touch))
+        if (touch) {
+          await region.getByRole('columnheader', { name: 'Spiele', exact: true }).waitFor()
+          const explanation = page.locator('details > p').filter({ hasText: 'Mannschaftspunkte' })
+          assert(!await explanation.isVisible())
+          await question.tap()
+          await explanation.waitFor()
+          assert.equal(await page.locator('dd:visible').filter({ hasText: 'Brettpunkte' }).count(), 0)
+        }
+      }
+      const overflow = await region.evaluate(el => el.scrollWidth - el.clientWidth)
+      if (!touch) {
+        assert.equal(overflow, 0)
+        continue
+      }
+      assert(overflow > 0)
+      await region.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      const rect = await region.boundingBox()
+      const y = Math.round(rect.y + 64)
+      // Dispatch a swipe through Chromium's gesture recognizer.
+      for (let step = 0; step <= 8; step++) {
+        const x = Math.round(rect.x + rect.width * (0.9 - step / 10))
+        await touch.send('Input.dispatchTouchEvent', { type: step ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] })
+      }
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await page.waitForFunction(el => el.scrollLeft + el.clientWidth >= el.scrollWidth - 1, await region.elementHandle())
+      assert.equal(await page.evaluate(() => window.scrollX), 0)
+      if (heading === 'standings') {
+        await page.getByText('Was bedeuten MP und BP?', { exact: true }).tap()
+        assert.equal(await page.locator('details[open]').count(), 0)
+      }
+    }
+    await page.goto(`${origin}/mannschaften`)
+  }
+  await touch?.detach()
+  console.log(`PASS ${width}px: six team pages, schedule, lineup and standings`)
+}
+
 const request = (path, init) => worker.dispatchFetch(`${origin}${path}`, { redirect: 'manual', ...init })
 
 try {
@@ -106,7 +176,7 @@ try {
   assert.equal((await db.prepare('SELECT name FROM sqlite_master WHERE name LIKE \'_content_%\'').all()).results.length, 0)
   const firstPreview = await request('/api/league/positions?fixtures=preview')
   assert.equal(firstPreview.status, 200)
-  assert(leagueReads > 0, 'A direct Liga visit must fill an empty cache')
+  assert(leagueReads > 0, 'A direct team directory visit must fill an empty cache')
   const pulse = await request('/api/club-pulse')
   assert.equal(pulse.status, 200, (await pulse.clone().text()).slice(0, 220))
   assert.equal((await pulse.json()).availableTeams, 6)
@@ -140,15 +210,15 @@ try {
   assert.equal(new URL(html('link[rel="canonical"]').attr('href')).origin, origin)
   assert.equal(html('#mobile-tournament-highlight').length, html('.pulse-tournament').length)
   assert.equal(html('#mobile-match-results, #desktop-match-results').length, 0)
-  const directory = load(await (await request('/liga')).text())
-  assert.equal(directory('main h1').text().trim(), 'Liga')
-  assert.equal(directory('footer a[href="/liga"]').text().trim(), 'Liga')
+  const directory = load(await (await request('/mannschaften')).text())
+  assert.equal(directory('main h1').text().trim(), 'Mannschaften')
+  assert.equal(directory('footer a[href="/mannschaften"]').text().trim(), 'Mannschaften')
   assert.equal(directory('main a[href="/spielplan"]').text().trim(), 'Spielplan')
   assert.equal(directory('footer a[href="/spielplan"]').length, 1)
   const beforePreview = leagueReads
   const preview = await (await request('/api/league/positions?fixtures=preview')).json()
   assert(Array.isArray(preview.games))
-  assert.equal(leagueReads, beforePreview, 'A warm Liga visit must reuse cached league data')
+  assert.equal(leagueReads, beforePreview, 'A warm team directory visit must reuse cached league data')
   assert.equal(directory('#schedule-title').length, 0)
   const schedule = await request('/spielplan?week=2026-12-07')
   assert.equal(schedule.status, 200)
@@ -189,7 +259,7 @@ try {
   await image.arrayBuffer()
   assert.equal((await request(foreignKey)).status, 403)
   // Both pages share the crest on WhatsApp and keep their signed wide preview for other clients.
-  for (const path of ['/spielplan', '/liga']) {
+  for (const path of ['/spielplan', '/mannschaften']) {
     for (const agent of ['WhatsApp/2.22.20.72 A', 'Discordbot/2.0']) {
       const square = agent.startsWith('WhatsApp/')
       const response = await request(path, { headers: { 'User-Agent': agent } })
@@ -203,7 +273,8 @@ try {
       const url = new URL(preview.attr('content'))
       assert.equal(url.origin, origin)
       if (square) {
-        assert.equal(url.pathname, '/_og/silhouette-5512c584.png')
+        assert.equal(url.pathname, '/_og/verein-e58ec5fe.png')
+        assert.equal(page('meta[property="og:image:alt"]').attr('content'), 'Vereinslogo der Schachfreunde Heilbronn-Biberach')
       }
       else {
         assert(url.pathname.startsWith('/_og/d/'))
@@ -227,9 +298,7 @@ try {
 
   for (const [legacy, canonical] of [
     ['/vergleich/startseite', '/'],
-    ['/vergleich/mannschaften/?tab=standings', '/liga?tab=standings'],
-    ['/mannschaften?tab=standings', '/liga?tab=standings'],
-    ['/mannschaften/mannschaft-1?saison=2024-25&tab=lineup', '/liga/mannschaft-1?saison=2024-25&tab=lineup'],
+    ['/vergleich/mannschaften/?tab=standings', '/mannschaften?tab=standings'],
     ['/blog/archiv?year=2013', '/chronik?year=2013'],
     ['/blog/archiv/quellen/ausgabe-2013-04-22', '/chronik/quellen/ausgabe-2013-04-22'],
     ['/blog/archiv/berichte/ergebnisse-7-biber-jugend-cup', '/chronik/berichte/ergebnisse-7-biber-jugend-cup'],
@@ -286,7 +355,7 @@ try {
   })
   try {
     for (const width of [390, 1440]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 } })
+      const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 640 })
       await page.route('**/*', async (route) => {
         const url = new URL(route.request().url())
         if (url.origin !== origin) {
@@ -356,7 +425,7 @@ try {
         }
 
         if (process.env.SFB_TEST_ARCHIVE_EDITORIAL === '1') {
-          const teamPath = '/liga/mannschaft-1'
+          const teamPath = '/mannschaften/mannschaft-1'
           const blogPath = '/blog/article/sf-hn-biberach-4-sk-lauffen-4'
           const archivePath = '/chronik/quellen/stegstreckerpokal-2025-entschieden'
           const distance = (start, end) => page.evaluate(([start, end]) => {
@@ -420,10 +489,22 @@ try {
           console.log(`PASS browser ${width}px: shared detail spacing and bounded source links`)
         }
 
-        // USelect mounts its options in a portal only when opened.
+        // Narrow enough to exercise all three local scroll areas, even the compact schedule.
+        const teamWidth = width === 390 ? 360 : width
+        await page.setViewportSize({ width: teamWidth, height: 900 })
+        await checkTeamTables(page, teamWidth)
+        await page.setViewportSize({ width, height: 900 })
+
+        // Wait for the hydrated schedule before opening the filter portal.
         assert.equal((await page.goto(`${origin}/spielplan`)).status(), 200)
-        await page.getByText('Spielplan wird geladen …', { exact: true }).waitFor({ state: 'hidden' })
-        await page.getByRole('combobox', { name: 'Mannschaft filtern' }).click()
+        await page.locator('#schedule-list').or(page.getByText(/Keine Begegnungen im erfassten Zeitraum|Für diese Auswahl liegen keine gesicherten Begegnungen vor/)).waitFor()
+        const filter = page.getByRole('combobox', { name: 'Mannschaft filtern' })
+        if (width === 390) {
+          await filter.tap()
+        }
+        else {
+          await filter.click()
+        }
         const options = page.getByRole('option')
         await options.first().waitFor()
         assert.deepEqual((await options.allInnerTexts()).map(label => label.trim()), [

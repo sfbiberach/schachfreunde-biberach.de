@@ -279,7 +279,7 @@ const copyUrl = computed(() => {
 const { config } = useVariant('team')
 const breadcrumbs = computed(() => config.value.breadcrumbs?.map(item => ({
   ...item,
-  to: item.to === '/liga' ? teamLink(item.to) : item.to,
+  to: item.to === '/mannschaften' ? teamLink(item.to) : item.to,
 })))
 const copyBody = useTemplateRef<HTMLElement>('copyBody')
 </script>
@@ -299,7 +299,7 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
 
     <section
       v-if="page.league"
-      class="min-h-[38rem] sm:min-h-[33rem]"
+      class="min-h-[38rem] min-w-0 sm:min-h-[33rem]"
       :class="{ 'mt-12': page.body?.value?.length }"
       aria-label="Mannschaftsdaten"
       :aria-busy="archiveSeason ? archiveLoading : leaguePending || leagueRefreshing"

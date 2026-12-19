@@ -5,8 +5,8 @@ import { calendarEventsIcs } from '../app/utils/calendarEventIcs'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
 import { scheduleEvents } from '../app/utils/scheduleIcs'
 
-const path = '/liga/mannschaft-jugend-1'
-const otherPath = '/liga/mannschaft-jugend-2'
+const path = '/mannschaften/mannschaft-jugend-1'
+const otherPath = '/mannschaften/mannschaft-jugend-2'
 const game: WeekFixture = { path, otherPath, own: 'SF 1', home: 'SF 1', away: 'SF 2', date: '2026-12-13', time: '10:00', round: '2' }
 const events = (games: WeekFixture[]) => scheduleEvents(games, '2026/27')
 
@@ -25,7 +25,7 @@ describe('season export', () => {
   })
 
   it('keeps one derby UID across selections, score changes and a rescheduled round', async () => {
-    const adult = { ...game, path: '/liga/mannschaft-1', otherPath: undefined }
+    const adult = { ...game, path: '/mannschaften/mannschaft-1', otherPath: undefined }
     const week = { from: '2026-12-07', to: game.date, fixtures: [game, adult] }
     const all = await imported(week.fixtures)
     expect(all[0]?.uid).not.toBe(all[1]?.uid)

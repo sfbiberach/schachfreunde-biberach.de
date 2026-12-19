@@ -1,11 +1,11 @@
-title: Liga
+title: Mannschaften
 description: Spielplan, Ergebnisse und Tabellen unserer Mannschaften.
 header:
   links: []
   ui: {}
 layout: default
 sitemap:
-  loc: /liga
+  loc: /mannschaften
   videos: []
   images: []
 toc: false

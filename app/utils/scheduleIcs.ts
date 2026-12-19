@@ -27,7 +27,7 @@ export function scheduleEvents(games: WeekFixture[], season: string) {
     }
 
     // Identical for a derby in either team's view, independent of results.
-    const youth = game.path.startsWith('/liga/mannschaft-jugend-')
+    const youth = game.path.startsWith('/mannschaften/mannschaft-jugend-')
     const uidKey = JSON.stringify(['nuLiga', season, youth, game.home, game.away, game.round || start])
     const title = `${youth ? 'Jugend: ' : ''}${game.home} – ${game.away}`
     return [{ title: allDay ? `${title} (ohne Uhrzeit)` : title, start, end, allDay, transparent: allDay, uidKey }]

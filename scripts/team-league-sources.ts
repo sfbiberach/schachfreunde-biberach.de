@@ -24,8 +24,8 @@ export async function readTeamLeagueSources(directory: string) {
 
     // Team routes use numbered content filenames with lower-case ASCII slugs.
     const route = file.slice(0, -extension.length).split('/').map(part => part.replace(/^\d+\./, '')).join('/')
-    const path = team.path ?? `/liga/${route}`
-    if (typeof path !== 'string' || !/^\/liga\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) || sources[path]) {
+    const path = team.path ?? `/mannschaften/${route}`
+    if (typeof path !== 'string' || !/^\/mannschaften\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) || sources[path]) {
       throw new Error(`Invalid or duplicate league team route for ${file}`)
     }
     const league = leagueSourceSchema.parse(team.league)

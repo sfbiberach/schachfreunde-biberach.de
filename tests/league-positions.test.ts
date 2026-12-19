@@ -133,14 +133,14 @@ describe('team positions', () => {
     vi.stubGlobal('fetch', fetch)
     const event = { waitUntil: vi.fn() } as unknown as NonNullable<Parameters<typeof readLeaguePositions>[3]>
     const { directoryPreview, currentSchedule } = await import('../server/utils/league/scheduleSeasons')
-    const sources = { '/liga/mannschaft-1': source }
+    const sources = { '/mannschaften/mannschaft-1': source }
     const load = () => directoryPreview(sources, event)
     for (const reads of [2, 4]) {
       const [directory, full] = await Promise.all([load(), currentSchedule(event, sources)])
       expect(full).toMatchObject(directory)
       expect(full.schedule.incomplete).toBe(false)
       expect(full.cacheSeconds).toBe(120)
-      expect(directory.positions['/liga/mannschaft-1']?.summary).toEqual({ played: 1, matchPoints: '2', recent: ['win'] })
+      expect(directory.positions['/mannschaften/mannschaft-1']?.summary).toEqual({ played: 1, matchPoints: '2', recent: ['win'] })
       expect(directory.games.some(game => game.result)).toBe(true)
       expect(await load()).toEqual(directory)
       expect(fetch).toHaveBeenCalledTimes(reads)

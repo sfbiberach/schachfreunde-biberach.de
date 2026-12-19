@@ -34,7 +34,7 @@ export function useSiteOgImage<T extends SiteSocialSource>(
   if (import.meta.server) {
     // The worker swaps only WhatsApp's image. Keep the static crest ahead of og:image.
     useServerHead({
-      meta: [{ name: 'sfb:whatsapp', content: '/_og/silhouette-5512c584.png', tagPriority: 1 }],
+      meta: [{ name: 'sfb:whatsapp', content: '/_og/verein-e58ec5fe.png', tagPriority: 1 }],
     })
   }
 

@@ -151,7 +151,7 @@ export default defineContentConfig({
 
     team: defineCollection({
       type: 'page',
-      source: reviewContentSource('mannschaften', '/liga'),
+      source: reviewContentSource('mannschaften'),
       schema: collectionSchemas.event.extend({
         ...seo,
         league: leagueSchema,

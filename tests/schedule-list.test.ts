@@ -5,8 +5,8 @@ import { nextLeagueMatchId, ownScoreSide } from '../app/utils/league'
 import { calendarWeek, fixtureLink, mobileScheduleStart, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
-const first = '/liga/mannschaft-jugend-1'
-const second = '/liga/mannschaft-jugend-2'
+const first = '/mannschaften/mannschaft-jugend-1'
+const second = '/mannschaften/mannschaft-jugend-2'
 const fixture: WeekFixture = { date: '2026-12-13', time: '10:00', path: first, home: 'Gast', away: 'SF HN-Biberach 1', own: 'SF HN-Biberach 1' }
 const tomorrow = { ...fixture, date: '2027-01-01' }
 const later = { ...tomorrow, time: '14:00' }

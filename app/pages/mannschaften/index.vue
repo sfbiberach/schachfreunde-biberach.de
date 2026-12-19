@@ -6,7 +6,7 @@ definePageMeta({
   heroWash: 'overview',
   // A plain header link or browser Back can return here without a query.
   middleware(to, from) {
-    if (from.path.startsWith('/liga/')) {
+    if (from.path.startsWith('/mannschaften/')) {
       to.meta.teamTab = from.query.tab
     }
   },
@@ -18,7 +18,7 @@ useHead({ link: [{ rel: 'preload', as: 'fetch', href: fixturesUrl, crossorigin: 
 const { teamLink } = useTeamLink()
 const { data: page } = await usePageContent({
   collection: 'page',
-  path: '/liga',
+  path: '/mannschaften',
 })
 
 const { data: teams } = await useAsyncData('team-directory', () =>
@@ -44,9 +44,10 @@ const rankedTeams = computed(() => (teams.value ?? []).map((team) => {
     ? { ...team, position, summary: position.summary }
     : { ...team, position: undefined, summary: undefined }
 }))
+const hasRecentResults = computed(() => rankedTeams.value.some(team => team.summary?.recent.length))
 const teamGroups = computed(() => [
-  { label: 'Erwachsene', wide: true, entries: rankedTeams.value.filter(team => !team.path.startsWith('/liga/mannschaft-jugend-')) },
-  { label: 'Jugend', wide: false, entries: rankedTeams.value.filter(team => team.path.startsWith('/liga/mannschaft-jugend-')) },
+  { label: 'Erwachsene', wide: true, entries: rankedTeams.value.filter(team => !team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
+  { label: 'Jugend', wide: false, entries: rankedTeams.value.filter(team => team.path.startsWith('/mannschaften/mannschaft-jugend-')) },
 ].filter(group => group.entries.length))
 
 usePageSeo(page)
@@ -82,6 +83,14 @@ const header = computed(() => resolvePageHeader(page.value))
             <h2 class="type-functional mb-4 text-2xl font-semibold text-highlighted">
               {{ group.label }}
             </h2>
+            <TeamAbbreviations
+              v-if="group === teamGroups[0] && hasRecentResults"
+              question="Was bedeuten die Kürzel?"
+              class="-mt-4 mb-2"
+            >
+              <strong>MP</strong> steht für Mannschaftspunkte. Bei den Ergebnissen steht <strong>S</strong> für Sieg,
+              <strong>R</strong> für Remis und <strong>N</strong> für Niederlage. Das neueste Ergebnis steht rechts.
+            </TeamAbbreviations>
             <UCard variant="subtle" class="flex flex-1 flex-col" :ui="{ body: 'flex flex-1 p-0 sm:p-0' }">
               <ul class="grid flex-1 auto-rows-fr sm:grid-cols-2" :class="{ 'lg:grid-cols-1': !group.wide }">
                 <li
@@ -101,7 +110,7 @@ const header = computed(() => resolvePageHeader(page.value))
                       <span :id="`league-${team.stem}`" class="mt-1 block text-sm text-muted">
                         {{ team.league?.competition }}
                         <span v-if="team.position" class="sr-only">
-                          · {{ formatLeaguePosition(team.position) }}
+                          · {{ team.position.rank }}. Platz von {{ team.position.total }} Teams
                           <template v-if="team.summary">
                             · {{ team.summary.played }} {{ team.summary.played === 1 ? 'Spiel' : 'Spiele' }}
                             · {{ team.summary.matchPoints }} {{ team.summary.matchPoints === '1' ? 'Mannschaftspunkt' : 'Mannschaftspunkte' }}
@@ -113,11 +122,9 @@ const header = computed(() => resolvePageHeader(page.value))
                         </span>
                       </span>
                     </span>
-                    <span v-if="team.league" aria-hidden="true" class="w-14 shrink-0 text-end text-sm text-muted tabular-nums @max-[17rem]:me-auto @max-[17rem]:text-start">
-                      <template v-if="team.position">
-                        <span class="block text-xs">Platz</span>
-                        <span class="text-xl font-semibold text-highlighted">{{ team.position.rank }}</span> / {{ team.position.total }}
-                      </template>
+                    <span v-if="team.position" aria-hidden="true" class="shrink-0 text-end tabular-nums @max-[17rem]:me-auto @max-[17rem]:text-start">
+                      <span class="block font-semibold text-highlighted">{{ team.position.rank }}. Platz</span>
+                      <span class="block text-xs text-muted">von {{ team.position.total }}</span>
                     </span>
                     <UIcon name="i-lucide-chevron-right" aria-hidden="true" class="size-4 shrink-0 text-muted group-hover:text-primary" />
                     <span
@@ -126,7 +133,11 @@ const header = computed(() => resolvePageHeader(page.value))
                       class="flex min-h-5 basis-full flex-wrap items-center justify-between gap-2 text-sm text-toned tabular-nums"
                     >
                       <template v-if="team.summary">
-                        <span>{{ team.summary.played }} {{ team.summary.played === 1 ? 'Spiel' : 'Spiele' }} · {{ team.summary.matchPoints }} MP</span>
+                        <span>
+                          {{ team.summary.played }} {{ team.summary.played === 1 ? 'Spiel' : 'Spiele' }} · {{ team.summary.matchPoints }}
+                          <span v-if="!hasRecentResults" class="sm:hidden">{{ team.summary.matchPoints === '1' ? 'Mannschaftspunkt' : 'Mannschaftspunkte' }}</span>
+                          <span :class="{ 'hidden sm:inline': !hasRecentResults }">MP</span>
+                        </span>
                         <span v-if="team.summary.recent.length" class="flex gap-1">
                           <UBadge
                             v-for="(result, index) in team.summary.recent"
@@ -147,9 +158,9 @@ const header = computed(() => resolvePageHeader(page.value))
               </ul>
             </UCard>
           </section>
-          <p v-if="rankedTeams.some(team => team.summary)" class="-mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted lg:col-span-3">
+          <p v-if="rankedTeams.some(team => team.summary)" class="-mt-4 hidden flex-wrap gap-x-4 gap-y-1 text-xs text-muted sm:flex lg:col-span-3">
             <span><strong>MP</strong> Mannschaftspunkte</span>
-            <template v-if="rankedTeams.some(team => team.summary?.recent.length)">
+            <template v-if="hasRecentResults">
               <span v-for="outcome in leagueOutcomeBadges" :key="outcome.label"><strong>{{ outcome.label[0] }}</strong> {{ outcome.label }}</span>
             </template>
           </p>

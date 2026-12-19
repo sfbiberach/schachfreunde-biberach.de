@@ -149,7 +149,7 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
       if (expected) {
         for (const match of games) {
           // A club derby can appear in both portraits. Never merge adult and youth fixtures.
-          const youth = path.startsWith('/liga/mannschaft-jugend-')
+          const youth = path.startsWith('/mannschaften/mannschaft-jugend-')
           const key = JSON.stringify([youth, match.date, match.home, match.away, match.time])
           const result = confirmed(match) ? match.result : undefined
           const existing = fixtures.get(key)

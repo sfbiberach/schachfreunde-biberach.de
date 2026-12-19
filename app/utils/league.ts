@@ -3,6 +3,16 @@ import type { LeagueMatch, LeaguePosition } from '../../shared/types/league'
 export const leagueTableSeparator = 'bg-(--ui-border)'
 export const currentLeagueRowClass = 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-text-muted)]'
 
+// Use the table's own viewport so a swipe or arrow key never moves the entire page.
+export function teamTableRegion(heading: string) {
+  return {
+    'role': 'region',
+    'aria-labelledby': heading,
+    'tabindex': 0,
+    'class': 'min-w-0 max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
+  }
+}
+
 export const leagueOutcomeBadges = {
   win: { label: 'Sieg', color: 'primary', variant: 'subtle', class: 'text-primary-800 dark:text-primary-300' },
   draw: { label: 'Remis', color: 'neutral', variant: 'subtle', class: 'text-highlighted' },
