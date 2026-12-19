@@ -1,7 +1,7 @@
-import type { LeagueSeasonSummary, LeagueTeamSnapshot } from '../../../shared/types/league'
-import { getMatchOutcome } from '../../../shared/utils/matchOutcome'
+import type { LeagueSeasonSummary, LeagueTeamSnapshot } from '../types/league'
+import { getMatchOutcome } from './matchOutcome'
 
-// Called only for a current, validated standings row. Points are official totals,
+// Use the selected season’s validated standings. Points are official totals,
 // not a calculation from board scores (which may omit administrative decisions).
 export function seasonSummary(snapshot: LeagueTeamSnapshot, today: string): LeagueSeasonSummary | undefined {
   const name = snapshot.team.name

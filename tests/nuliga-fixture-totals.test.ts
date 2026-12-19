@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchNuLigaTeam } from '../server/utils/league/fetchNuLiga'
-import { seasonSummary } from '../server/utils/league/seasonSummary'
+import { seasonSummary } from '../shared/utils/seasonSummary'
 
 const base = 'https://svw-schach.liga.nu/cgi-bin/WebObjects/nuLigaSCHACHDE.woa/wa'
 const params = 'championship=W%C3%9C+Jugend+25%2F26&group=4211'

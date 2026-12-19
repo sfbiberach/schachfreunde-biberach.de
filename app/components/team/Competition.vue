@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { TabsItem } from '@nuxt/ui'
 import type { LeagueTeamSnapshot } from '../../../shared/types/league'
-import { leaguePosition } from '#shared/constants/league'
+import { berlinLeagueTime, leaguePosition } from '#shared/constants/league'
+import { seasonSummary } from '#shared/utils/seasonSummary'
 import { resolveFixture } from '../../utils/scheduleList'
 
 const props = defineProps<{
@@ -28,6 +29,7 @@ onMounted(() => watch(() => props.targetMatch, (target, _, onCleanup) => {
 
 const activeTab = defineModel<string | number>({ required: true })
 const position = computed(() => leaguePosition(props.team))
+const progress = computed(() => seasonSummary(props.team, berlinLeagueTime(Date.now()).date))
 const matches = computed(() => props.team.matches.toSorted((left, right) =>
   left.date.localeCompare(right.date)
   || (left.time ?? '24:00').localeCompare(right.time ?? '24:00')
@@ -35,7 +37,7 @@ const matches = computed(() => props.team.matches.toSorted((left, right) =>
   || left.id.localeCompare(right.id),
 ))
 
-function countBadge(count: number) {
+function countBadge(count: number | string) {
   return { label: String(count), color: 'neutral', variant: 'soft' } as const
 }
 
@@ -45,7 +47,9 @@ const tabItems = computed<TabsItem[]>(() => [
     icon: 'i-ph-calendar-duotone',
     value: 'matches',
     slot: 'matches',
-    badge: countBadge(props.team.matches.length),
+    badge: progress.value?.totalGames
+      ? countBadge(`${progress.value.played}/${progress.value.totalGames}`)
+      : undefined,
   },
   {
     label: 'Aufstellung',
@@ -91,10 +95,10 @@ const tabItems = computed<TabsItem[]>(() => [
         <div class="space-y-1 border-t border-l border-default p-4 sm:border-t-0 sm:p-5">
           <dt class="flex items-center gap-2 text-sm text-muted">
             <UIcon name="i-ph-calendar-check-duotone" class="size-4 shrink-0" />
-            Spiele
+            Spielplan
           </dt>
-          <dd class="font-semibold text-highlighted">
-            {{ team.matches.length }}
+          <dd class="font-semibold text-highlighted max-[22.5rem]:text-sm">
+            {{ progress ? formatLeagueProgress(progress) : 'Keine Angabe' }}
           </dd>
         </div>
       </dl>

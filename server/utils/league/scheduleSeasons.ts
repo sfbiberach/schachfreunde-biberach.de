@@ -2,11 +2,11 @@ import type { RequestEvent } from 'nuxt/server'
 import type { LeagueDirectoryEntry, LeagueSource } from '../../../shared/types/league'
 import type { ClubPulseTeamInput } from '../clubPulse'
 import { berlinLeagueTime, currentLeagueSeason } from '../../../shared/constants/league'
+import { seasonSummary } from '../../../shared/utils/seasonSummary'
 import { canCacheClubPulse, clubSchedule, directoryFixtures } from '../clubPulse'
 import { historicalLeagueSource, isLeagueSeason, listAvailableLeagueSeasons } from './discoverSeasons'
 import { getCachedLeagueTeam, readLeaguePositions } from './fetchNuLiga'
 import { readSeasonAvailability } from './seasonAvailability'
-import { seasonSummary } from './seasonSummary'
 
 type Sources = Record<string, LeagueSource & { title: string }>
 

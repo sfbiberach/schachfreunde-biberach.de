@@ -1,4 +1,4 @@
-import type { LeagueMatch, LeaguePosition } from '../../shared/types/league'
+import type { LeagueMatch, LeaguePosition, LeagueSeasonSummary } from '../../shared/types/league'
 
 export const leagueTableSeparator = 'bg-(--ui-border)'
 export const currentLeagueRowClass = 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-text-muted)]'
@@ -42,6 +42,12 @@ export function formatLeagueDate(date: string) {
 
 export function formatLeagueDateTime(value: string) {
   return dateTimeFormatter.format(new Date(value))
+}
+
+export function formatLeagueProgress({ played, totalGames }: LeagueSeasonSummary) {
+  return totalGames
+    ? `${played} von ${totalGames} Spielen`
+    : `${played} ${played === 1 ? 'Spiel' : 'Spiele'} gespielt`
 }
 
 export function formatLeaguePosition({ rank, total }: LeaguePosition) {

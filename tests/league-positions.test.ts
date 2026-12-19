@@ -1,12 +1,12 @@
 import type { LeagueMatch, LeagueSource, LeagueTeamSnapshot } from '../shared/types/league'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatLeaguePosition } from '../app/utils/league'
+import { formatLeaguePosition, formatLeagueProgress } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { readLeaguePositions } from '../server/utils/league/fetchNuLiga'
-import { seasonSummary } from '../server/utils/league/seasonSummary'
 import { createLeagueTeamCache } from '../server/utils/league/teamCache'
 import { currentLeagueSeason, LEAGUE_CACHE_MAX_AGE_MS, leaguePosition } from '../shared/constants/league'
+import { seasonSummary } from '../shared/utils/seasonSummary'
 
 const fetchedAt = '2026-12-12T12:05:00.000Z'
 const now = Date.parse(fetchedAt)
@@ -36,6 +36,21 @@ describe('team positions', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it('uses the same confirmed season count on overview and detail, including past seasons', () => {
+    const matches: LeagueMatch[] = ['A', 'B', 'C'].map((away, index) => ({
+      id: away,
+      date: `2025-10-0${index + 1}`,
+      status: 'finished',
+      result: index === 0 ? '4:4' : '5:3',
+      home: own.teamName,
+      away,
+    }))
+    const archived = { ...snapshot, season: '2025/26', matches, standings: [first, { ...own, matchPoints: '5' }] }
+    expect(formatLeagueProgress(seasonSummary(archived, '2026-12-12')!)).toBe('3 Spiele gespielt')
+    expect(formatLeagueProgress(seasonSummary({ ...archived, completeSchedule: true }, '2026-12-12')!)).toBe('3 von 3 Spielen')
+    expect(formatLeagueProgress({ played: 1, recent: [], matchPoints: '2' })).toBe('1 Spiel gespielt')
   })
 
   it('uses the reported rank, not the row index, including tied places', () => {
