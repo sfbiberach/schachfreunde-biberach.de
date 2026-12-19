@@ -17,7 +17,9 @@ const isPortrait = computed(() => props.format === 'portrait')
 const isSquare = computed(() => props.format === 'square')
 const isTall = computed(() => isPortrait.value || isSquare.value)
 const hasImage = computed(() => Boolean(props.image))
-const crestSize = computed(() => props.board === 'teams' ? '132px' : '64px')
+// Keep previously signed cards stable when changing the directory layout.
+const teamBoard = computed(() => props.board === 'teams' || props.board === 'teams-v2')
+const crestSize = computed(() => props.board === 'teams' ? '132px' : teamBoard.value ? '98px' : '64px')
 const boardColumns = 8
 // Fall back to the original geometry for previously shared image URLs.
 const squareBoard = computed(() => props.board === 'square' || isTall.value || props.format === 'thumbnail')
@@ -140,8 +142,8 @@ const titleStyle = computed(() => ({
 
     <div :style="contentStyle">
       <div :style="{ display: 'flex', alignItems: 'center', marginBottom: isTall ? '44px' : 'auto' }">
-        <img src="/favicon.svg" alt="" :style="{ width: crestSize, height: crestSize, marginRight: board === 'teams' ? '28px' : '18px' }">
-        <span :style="{ fontSize: board === 'teams' ? '44px' : '32px', fontWeight: 700, letterSpacing: '-0.02em' }">SF HN-Biberach</span>
+        <img src="/favicon.svg" alt="" :style="{ width: crestSize, height: crestSize, marginRight: teamBoard ? '28px' : '18px' }">
+        <span :style="{ fontSize: teamBoard ? '44px' : '32px', fontWeight: 700, letterSpacing: '-0.02em' }">SF HN-Biberach</span>
       </div>
 
       <div :style="{ display: 'flex', alignItems: 'center', marginBottom: '20px' }">

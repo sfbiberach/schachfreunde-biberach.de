@@ -27,7 +27,7 @@ export function useSiteOgImage<T extends SiteSocialSource>(
   const source = page.value
   const card = {
     ...createSiteCardProps(source, { ...options, format }),
-    board: format === 'og' ? (options.teamDirectory ? 'teams' : 'wide') : 'square',
+    board: format === 'og' ? (options.teamDirectory ? 'teams-v2' : 'wide') : 'square',
   }
   const dimensions = siteSocialDimensions[format]
   const alt = createSiteSocialAlt(source)
