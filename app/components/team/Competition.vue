@@ -62,10 +62,10 @@ const tabItems: TabsItem[] = [
 <template>
   <div class="not-prose space-y-8">
     <UCard variant="subtle" :ui="{ body: 'p-0 sm:p-0', footer: 'py-3 sm:py-3' }">
-      <dl class="grid grid-cols-2 sm:grid-cols-3">
+      <dl class="competition-summary relative isolate grid grid-cols-2 sm:grid-cols-3">
         <div class="col-span-2 space-y-1 p-4 sm:col-span-1 sm:p-5">
           <dt class="flex items-center gap-2 text-sm text-muted">
-            <UIcon name="i-ph-trophy-duotone" class="size-4 shrink-0" />
+            <UIcon name="i-ph-trophy-duotone" class="size-4 shrink-0 text-primary" />
             Liga
           </dt>
           <dd class="font-semibold text-highlighted">
@@ -77,7 +77,7 @@ const tabItems: TabsItem[] = [
         </div>
         <div class="space-y-1 border-t border-default p-4 sm:border-t-0 sm:border-l sm:p-5">
           <dt class="flex items-center gap-2 text-sm text-muted">
-            <UIcon name="i-ph-users-three-duotone" class="size-4 shrink-0" />
+            <UIcon name="i-ph-users-three-duotone" class="size-4 shrink-0 text-primary" />
             {{ team.lineupRestricted ? 'Aufstellung' : 'Spieler' }}
           </dt>
           <dd class="font-semibold text-highlighted">
@@ -86,7 +86,7 @@ const tabItems: TabsItem[] = [
         </div>
         <div class="space-y-1 border-t border-l border-default p-4 sm:border-t-0 sm:p-5">
           <dt class="flex items-center gap-2 text-sm text-muted">
-            <UIcon name="i-ph-calendar-check-duotone" class="size-4 shrink-0" />
+            <UIcon name="i-ph-calendar-check-duotone" class="size-4 shrink-0 text-primary" />
             Spielplan
           </dt>
           <dd class="font-semibold text-highlighted max-[22.5rem]:text-sm">
@@ -208,3 +208,30 @@ const tabItems: TabsItem[] = [
     </UTabs>
   </div>
 </template>
+
+<style scoped>
+.competition-summary {
+  background: radial-gradient(
+    ellipse 100% 150px at 100% -12px,
+    color-mix(in srgb, var(--ui-primary) 11%, transparent),
+    color-mix(in srgb, var(--ui-primary) 5%, transparent) 43%,
+    transparent
+  ) top right / min(86%, 520px) 100% no-repeat;
+}
+
+/* Fade the squares before the wider blue glow reaches the text. */
+.competition-summary::before {
+  --tile-pair: clamp(84px, 11vw, 132px);
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: min(48%, 305px);
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--ui-primary) 9%, transparent) 0% 25%,
+    transparent 25% 50%
+  ) top right / var(--tile-pair) var(--tile-pair);
+  mask-image: radial-gradient(ellipse 100% 113px at top right, black 4%, #000b 33%, #0003 63%, transparent 97%);
+}
+</style>

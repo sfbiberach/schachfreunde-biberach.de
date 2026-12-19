@@ -117,7 +117,7 @@ const header = computed(() => resolvePageHeader(page.value))
               {{ group.label }}
             </h2>
             <UCard variant="subtle" class="flex flex-1 flex-col" :ui="{ body: 'flex flex-1 p-0 sm:p-0' }">
-              <ul class="grid flex-1 auto-rows-fr sm:grid-cols-2" :class="{ 'lg:grid-cols-1': !group.wide }">
+              <ul class="team-group grid flex-1 auto-rows-fr sm:grid-cols-2" :class="{ 'lg:grid-cols-1': !group.wide }">
                 <li
                   v-for="team in group.entries"
                   :key="team.path"
@@ -150,7 +150,7 @@ const header = computed(() => resolvePageHeader(page.value))
                         <span class="block text-toned">{{ formatLeagueRecordHeading(team.summary) }}</span>
                         <span v-if="team.summary.record" class="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-muted @max-[20rem]:gap-x-4 @max-[20rem]:text-xs">
                           <span class="flex min-w-[3.75em] items-baseline gap-1.5">
-                            <strong class="text-sm font-semibold text-primary-800 dark:text-primary-300">{{ team.summary.record.wins }}</strong>
+                            <strong class="text-sm font-semibold text-highlighted">{{ team.summary.record.wins }}</strong>
                             {{ team.summary.record.wins === 1 ? 'Sieg' : 'Siege' }}
                           </span>
                           <span class="flex min-w-[3.75em] items-baseline gap-1.5">
@@ -158,7 +158,7 @@ const header = computed(() => resolvePageHeader(page.value))
                             Remis
                           </span>
                           <span class="flex items-baseline gap-1.5">
-                            <strong class="text-sm font-semibold text-toned">{{ team.summary.record.losses }}</strong>
+                            <strong class="text-sm font-semibold text-highlighted">{{ team.summary.record.losses }}</strong>
                             {{ team.summary.record.losses === 1 ? 'Niederlage' : 'Niederlagen' }}
                           </span>
                         </span>
@@ -174,3 +174,13 @@ const header = computed(() => resolvePageHeader(page.value))
     </UContainer>
   </NuxtLayout>
 </template>
+
+<style scoped>
+.team-group {
+  background-image: radial-gradient(
+    ellipse 90% 168px at 85% -25px,
+    color-mix(in srgb, var(--ui-primary) 8%, transparent),
+    transparent 90%
+  );
+}
+</style>
