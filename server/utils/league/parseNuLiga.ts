@@ -232,11 +232,93 @@ function parseStandings($: Document, source: LeagueSource, portrait: string) {
   return leagueStandingsSchema.safeParse(rows).data
 }
 
+// Only accept a single published phase with a complete round index. The
+// number of teams or the last fixture shown alone cannot establish a total.
+function publishedRounds($: Document, source: LeagueSource, teamUrl: string) {
+  const group = new URL(source.groupUrl)
+  const portrait = new URL(teamUrl)
+  const sameGroup = (url: URL) => url.origin === group.origin
+    && ['group', 'championship'].every(key => group.searchParams.has(key) && url.searchParams.get(key) === group.searchParams.get(key))
+  if (!sameGroup(portrait) || portrait.searchParams.get('pageState') !== 'vorrunde') {
+    return
+  }
+  let plans = 0
+  const rounds = new Set<string>()
+  for (const link of $('a[href*="displayDetail"]').toArray()) {
+    const url = URL.parse($(link).attr('href')!, group)
+    if (!url || url.pathname !== group.pathname) {
+      continue
+    }
+    const detail = url.searchParams.get('displayDetail')
+    if (detail !== 'round' && detail !== 'meetings') {
+      continue
+    }
+    if (!sameGroup(url) || url.searchParams.get('displayTyp') !== 'vorrunde') {
+      return
+    }
+    const label = normalizeText($(link).text())
+    if (detail === 'meetings') {
+      if (label !== 'Spielplan (Gesamt)') {
+        return
+      }
+      plans++
+    }
+    else if (url.searchParams.get('round') === label && /^[1-9]\d*$/u.test(label)) {
+      rounds.add(label)
+    }
+    else {
+      return
+    }
+  }
+  if (plans === 1 && rounds.size && [...rounds].every(round => Number(round) <= rounds.size)) {
+    return rounds
+  }
+}
+
+function hasFullSchedule($: Document, snapshot: LeagueTeamSnapshot, group: ReturnType<typeof parseNuLigaGroupPage>) {
+  const { rounds, standings } = group
+  const { matches, team, season } = snapshot
+  if (!rounds || !standings || matches.length !== rounds.size
+    || !$('h1').first().text().includes(season) || new Set(matches.map(game => game.id)).size !== matches.length) {
+    return false
+  }
+
+  // Require a real fixture for each round and every named opponent exactly
+  // once. Byes, withdrawals, split schedules and partial publications fall back.
+  const remaining = new Set(rounds)
+  const opponents = new Set(standings.map(row => row.teamName))
+  opponents.delete(team.name)
+  const year = Number(season.slice(0, 4))
+  const table = findMatchTable($)
+  const rows = table.find('tr').filter((_, row) => !$(row).find('th').length && !!normalizeText($(row).text())).toArray()
+  return rows.length === matches.length && matches.every((game, index) => {
+    const cells = $(rows[index]!).find('td')
+    const annotations = cells.find('[title], [alt]').map((_, tag) => [$(tag).attr('title'), $(tag).attr('alt')]).get().join(' ')
+    if (/spielfrei|zurückgezogen|rückzug|abgesagt|annulliert|ausgefallen|verschoben|gestrichen|unbekannte[nr]? termin|\bZ[HG]\b/iu.test(`${cells.text()} ${annotations}`)) {
+      return false
+    }
+    const marker = normalizeText(cells.eq(2).text()).replace(/^\d{2}:\d{2}/u, '').trim()
+    const flags = cells.slice(9).map((_, cell) => normalizeText($(cell).text())).get().filter(Boolean)
+    // v/h/t confirm a new date, venue or home side. Unknown dates (u),
+    // withdrawals (ZH/ZG) and unscored no-shows are not confirmed games.
+    if ((marker && !/^[vht](?:\/[vht])*$/u.test(marker))
+      || flags.some(flag => !game.result || !/^(?:N[AHG2]|W[HG2]|U)$/u.test(flag))) {
+      return false
+    }
+    const opponent = game.home === team.name ? game.away : game.away === team.name ? game.home : ''
+    return !!game.round && remaining.delete(game.round) && opponents.delete(opponent)
+      && game.date >= `${year}-07-01` && game.date < `${year + 1}-07-01`
+      && Number.isFinite(Date.parse(game.date)) && new Date(game.date).toISOString().slice(0, 10) === game.date
+  }) && !opponents.size
+}
+
 export function parseNuLigaGroupPage(groupHtml: string, source: LeagueSource) {
   const $ = load(groupHtml)
   const portrait = teamPortraitLink($, source)
+  const teamUrl = absoluteNuLigaUrl(portrait, source.groupUrl)
   return {
-    teamUrl: absoluteNuLigaUrl(portrait, source.groupUrl),
+    teamUrl,
+    rounds: publishedRounds($, source, teamUrl),
     standings: parseStandings($, source, portrait),
   }
 }
@@ -250,9 +332,10 @@ export function verifyNuLigaClub(teamHtml: string, clubId: string) {
 export function parseNuLigaTeamPage(
   teamHtml: string,
   source: LeagueSource,
-  sourceUrl: string,
+  portrait: string | ReturnType<typeof parseNuLigaGroupPage>,
   fetchedAt = new Date().toISOString(),
 ): LeagueTeamSnapshot {
+  const sourceUrl = typeof portrait === 'string' ? portrait : portrait.teamUrl
   const $ = load(teamHtml)
   const lineupRestricted = $('#historicalDataForm').length > 0
   const players = lineupRestricted ? [] : parsePlayers($)
@@ -273,5 +356,8 @@ export function parseNuLigaTeamPage(
     matches: parseMatches($, sourceUrl),
   }
 
+  if (typeof portrait !== 'string' && hasFullSchedule($, snapshot, portrait)) {
+    snapshot.completeSchedule = true
+  }
   return leagueTeamSnapshotSchema.parse(snapshot)
 }

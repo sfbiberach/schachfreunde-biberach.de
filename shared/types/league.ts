@@ -38,6 +38,7 @@ export type LeagueOutcome = 'win' | 'draw' | 'loss'
 
 export interface LeagueSeasonSummary {
   played: number
+  totalGames?: number
   matchPoints: string
   recent: LeagueOutcome[]
   record?: { wins: number, draws: number, losses: number }
@@ -64,6 +65,7 @@ export interface LeagueTeamSnapshot {
     competition?: string
   }
   lineupRestricted?: boolean
+  completeSchedule?: true
   players: LeaguePlayer[]
   matches: LeagueMatch[]
   standings?: LeagueStanding[] | null

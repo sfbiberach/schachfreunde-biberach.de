@@ -33,6 +33,12 @@ export function seasonSummary(snapshot: LeagueTeamSnapshot, today: string): Leag
     if (played > 0 && pairings.size === played && wins * 2 + draws === Number(summary.matchPoints.replace(',', '.'))) {
       summary.record = { wins, draws, losses: played - wins - draws }
     }
+    // An unscored past fixture may have been postponed or cancelled.
+    if (snapshot.completeSchedule && (summary.record || played === 0)
+      && snapshot.matches.every(game => game.status === 'finished' ? game.date <= today : game.date >= today)
+      && snapshot.matches.filter(game => game.status === 'finished').length === played) {
+      summary.totalGames = snapshot.matches.length
+    }
     summary.recent = results
       .sort(({ game: a }, { game: b }) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
       .slice(-5)
