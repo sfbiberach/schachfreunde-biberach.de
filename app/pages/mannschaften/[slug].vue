@@ -293,7 +293,7 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
     :copy-url="copyUrl"
     :breadcrumbs="breadcrumbs"
   >
-    <div ref="copyBody" data-team-detail>
+    <div ref="copyBody">
       <ContentRenderer :value="page" />
     </div>
 
@@ -363,10 +363,3 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
     </section>
   </ArticleDetailLayout>
 </template>
-
-<style scoped>
-/* Match the route scroll to the new team page as soon as its DOM is present. */
-:global(html:has([data-team-detail])) {
-  scroll-behavior: auto;
-}
-</style>

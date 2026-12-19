@@ -97,6 +97,8 @@ async function checkTeamTables(page, width) {
   await page.goto(`${origin}/mannschaften`)
   const links = page.locator('main a[href^="/mannschaften/"]')
   await links.first().getByText('10. Platz', { exact: true }).waitFor()
+  // Nuxt restores history entries with coordinates and no explicit scroll behavior.
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto')
   const paths = await links.evaluateAll(items => items.map(item => item.pathname))
   assert.equal(new Set(paths).size, 6)
   assert.equal(await links.getByText('von 10', { exact: true }).count(), 6)
