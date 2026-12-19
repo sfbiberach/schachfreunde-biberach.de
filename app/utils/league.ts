@@ -56,6 +56,17 @@ export function formatLeagueProgress({ played, totalGames }: LeagueSeasonSummary
     : `${played} ${played === 1 ? 'Spiel' : 'Spiele'} gespielt`
 }
 
+export function formatLeagueRecordHeading(summary: LeagueSeasonSummary) {
+  const { played, totalGames, record } = summary
+  if (!record) {
+    return formatLeagueProgress(summary)
+  }
+  if (totalGames && totalGames > 1) {
+    return `Nach ${formatLeagueProgress(summary)}`
+  }
+  return played === 1 ? 'Nach einem Spiel' : `Nach ${played} Spielen`
+}
+
 export function formatLeaguePosition({ rank, total }: LeaguePosition) {
   return `Platz ${rank} von ${total}`
 }

@@ -145,10 +145,10 @@ const header = computed(() => resolvePageHeader(page.value))
                       <span v-if="team.position" class="block text-xs text-muted">von {{ team.position.total }}</span>
                     </span>
                     <UIcon name="i-lucide-chevron-right" aria-hidden="true" class="size-4 shrink-0 text-muted group-hover:text-primary" />
-                    <span :id="`summary-${team.stem}`" class="min-h-11.5 basis-full self-end text-sm tabular-nums">
+                    <span :id="`summary-${team.stem}`" class="min-h-11 basis-full self-end text-sm tabular-nums">
                       <template v-if="team.summary">
-                        <span class="block text-toned">{{ formatLeagueProgress(team.summary) }}</span>
-                        <span v-if="team.summary.record" class="mt-1.5 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-muted @max-[20rem]:gap-x-4 @max-[20rem]:text-xs">
+                        <span class="block text-toned">{{ formatLeagueRecordHeading(team.summary) }}</span>
+                        <span v-if="team.summary.record" class="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-muted @max-[20rem]:gap-x-4 @max-[20rem]:text-xs">
                           <span class="flex min-w-[3.75em] items-baseline gap-1.5">
                             <strong class="text-sm font-semibold text-primary-800 dark:text-primary-300">{{ team.summary.record.wins }}</strong>
                             {{ team.summary.record.wins === 1 ? 'Sieg' : 'Siege' }}

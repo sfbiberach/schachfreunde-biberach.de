@@ -1,7 +1,7 @@
 import type { LeagueMatch, LeagueSource, LeagueTeamSnapshot } from '../shared/types/league'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatLeaguePosition, formatLeagueProgress } from '../app/utils/league'
+import { formatLeaguePosition, formatLeagueProgress, formatLeagueRecordHeading } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
 import { readLeaguePositions } from '../server/utils/league/fetchNuLiga'
 import { createLeagueTeamCache } from '../server/utils/league/teamCache'
@@ -51,6 +51,16 @@ describe('team positions', () => {
     expect(formatLeagueProgress(seasonSummary(archived, '2026-12-12')!)).toBe('3 Spiele gespielt')
     expect(formatLeagueProgress(seasonSummary({ ...archived, completeSchedule: true }, '2026-12-12')!)).toBe('3 von 3 Spielen')
     expect(formatLeagueProgress({ played: 1, recent: [], matchPoints: '2' })).toBe('1 Spiel gespielt')
+  })
+
+  it('introduces the record only when it is available and keeps the standalone count on detail pages', () => {
+    const summary = { played: 3, recent: [], matchPoints: '3', record: { wins: 1, draws: 1, losses: 1 } }
+    expect(formatLeagueRecordHeading({ ...summary, totalGames: 9 })).toBe('Nach 3 von 9 Spielen')
+    expect(formatLeagueProgress({ ...summary, totalGames: 9 })).toBe('3 von 9 Spielen')
+    expect(formatLeagueRecordHeading(summary)).toBe('Nach 3 Spielen')
+    expect(formatLeagueRecordHeading({ played: 1, recent: [], matchPoints: '2', record: { wins: 1, draws: 0, losses: 0 } })).toBe('Nach einem Spiel')
+    expect(formatLeagueRecordHeading({ ...summary, record: undefined })).toBe('3 Spiele gespielt')
+    expect(formatLeagueRecordHeading({ played: 0, totalGames: 9, recent: [], matchPoints: '0' })).toBe('0 von 9 Spielen')
   })
 
   it('uses the reported rank, not the row index, including tied places', () => {
