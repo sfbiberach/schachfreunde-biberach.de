@@ -84,7 +84,7 @@ const teamGroups = computed(() => [
 ].filter(group => group.entries.length))
 
 usePageSeo(page)
-useSiteOgImage(page, { kind: 'page', eyebrow: 'Spielbetrieb' })
+useSiteOgImage(page, { kind: 'page', eyebrow: 'Spielbetrieb', teamDirectory: true })
 const overviewHero = useTeamOverviewHero()
 const header = computed(() => resolvePageHeader(page.value))
 </script>
@@ -140,18 +140,27 @@ const header = computed(() => resolvePageHeader(page.value))
                         </span>
                       </span>
                     </span>
-                    <span aria-hidden="true" class="min-w-18 shrink-0 text-end tabular-nums @max-[17rem]:me-auto @max-[17rem]:text-start">
-                      <span v-if="team.position" class="block font-semibold text-highlighted">{{ team.position.rank }}. Platz</span>
+                    <span aria-hidden="true" class="min-w-18 shrink-0 self-start text-end tabular-nums @max-[17rem]:me-auto @max-[17rem]:text-start">
+                      <span v-if="team.position" class="block text-lg leading-6 font-semibold text-highlighted">{{ team.position.rank }}. Platz</span>
                       <span v-if="team.position" class="block text-xs text-muted">von {{ team.position.total }}</span>
                     </span>
                     <UIcon name="i-lucide-chevron-right" aria-hidden="true" class="size-4 shrink-0 text-muted group-hover:text-primary" />
-                    <span :id="`summary-${team.stem}`" class="min-h-11 basis-full text-sm tabular-nums">
+                    <span :id="`summary-${team.stem}`" class="min-h-13 basis-full self-end text-sm tabular-nums">
                       <template v-if="team.summary">
                         <span class="block text-toned">{{ formatLeagueProgress(team.summary) }}</span>
-                        <span v-if="team.summary.record" class="mt-1 block text-muted">
-                          {{ team.summary.record.wins }} {{ team.summary.record.wins === 1 ? 'Sieg' : 'Siege' }} ·
-                          {{ team.summary.record.draws }} Remis ·
-                          {{ team.summary.record.losses }} {{ team.summary.record.losses === 1 ? 'Niederlage' : 'Niederlagen' }}
+                        <span v-if="team.summary.record" class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-toned @max-[21rem]:gap-x-2 @min-[22rem]:text-sm">
+                          <span class="flex min-w-[5.5em] items-center gap-1.5">
+                            <strong class="inline-grid min-w-6 place-items-center rounded px-1 text-sm leading-6 font-semibold" :class="team.summary.record.wins ? 'bg-primary/10 text-primary-800 dark:text-primary-300' : 'bg-elevated text-toned'">{{ team.summary.record.wins }}</strong>
+                            {{ team.summary.record.wins === 1 ? 'Sieg' : 'Siege' }}
+                          </span>
+                          <span class="flex min-w-[5.5em] items-center gap-1.5">
+                            <strong class="inline-grid min-w-6 place-items-center rounded bg-elevated px-1 text-sm leading-6 font-semibold text-highlighted">{{ team.summary.record.draws }}</strong>
+                            Remis
+                          </span>
+                          <span class="flex items-center gap-1.5">
+                            <strong class="inline-grid min-w-6 place-items-center rounded bg-default px-1 text-sm leading-6 font-semibold text-toned">{{ team.summary.record.losses }}</strong>
+                            {{ team.summary.record.losses === 1 ? 'Niederlage' : 'Niederlagen' }}
+                          </span>
                         </span>
                       </template>
                     </span>

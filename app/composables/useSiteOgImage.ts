@@ -10,6 +10,7 @@ import {
 interface UseSiteOgImageOptions {
   kind: SiteSocialKind
   eyebrow?: string
+  teamDirectory?: boolean
 }
 
 export function useSiteOgImage<T extends SiteSocialSource>(
@@ -26,15 +27,16 @@ export function useSiteOgImage<T extends SiteSocialSource>(
   const source = page.value
   const card = {
     ...createSiteCardProps(source, { ...options, format }),
-    board: format === 'og' ? 'wide' : 'square',
+    board: format === 'og' ? (options.teamDirectory ? 'teams' : 'wide') : 'square',
   }
   const dimensions = siteSocialDimensions[format]
   const alt = createSiteSocialAlt(source)
 
   if (import.meta.server) {
     // The worker swaps only WhatsApp's image. Keep the static crest ahead of og:image.
+    const thumbnail = options.teamDirectory ? '/_og/mannschaften-aac8b070.png' : '/_og/verein-e58ec5fe.png'
     useServerHead({
-      meta: [{ name: 'sfb:whatsapp', content: '/_og/verein-e58ec5fe.png', tagPriority: 1 }],
+      meta: [{ name: 'sfb:whatsapp', content: thumbnail, tagPriority: 1 }],
     })
   }
 

@@ -267,8 +267,8 @@ try {
   assert.match(image.headers.get('content-type') || '', /^image\/png/)
   await image.arrayBuffer()
   assert.equal((await request(foreignKey)).status, 403)
-  // Both pages share the crest on WhatsApp and keep their signed wide preview for other clients.
-  for (const path of ['/spielplan', '/mannschaften']) {
+  // Only the directory has a titled square. Each page retains a signed wide card.
+  for (const path of ['/spielplan', '/mannschaften', '/mannschaften/mannschaft-1', '/blog']) {
     for (const agent of ['WhatsApp/2.22.20.72 A', 'Discordbot/2.0']) {
       const square = agent.startsWith('WhatsApp/')
       const response = await request(path, { headers: { 'User-Agent': agent } })
@@ -282,8 +282,11 @@ try {
       const url = new URL(preview.attr('content'))
       assert.equal(url.origin, origin)
       if (square) {
-        assert.equal(url.pathname, '/_og/verein-e58ec5fe.png')
-        assert.equal(page('meta[property="og:image:alt"]').attr('content'), 'Vereinslogo der Schachfreunde Heilbronn-Biberach')
+        const directory = path === '/mannschaften'
+        assert.equal(url.pathname, directory ? '/_og/mannschaften-aac8b070.png' : '/_og/verein-e58ec5fe.png')
+        assert.equal(page('meta[property="og:image:alt"]').attr('content'), directory
+          ? 'Mannschaften – Schachfreunde Heilbronn-Biberach'
+          : 'Vereinslogo der Schachfreunde Heilbronn-Biberach')
       }
       else {
         assert(url.pathname.startsWith('/_og/d/'))

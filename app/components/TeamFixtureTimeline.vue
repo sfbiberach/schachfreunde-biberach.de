@@ -74,22 +74,35 @@ watch(track, (list) => {
         <ULink
           :to="game.teamPath"
           :prefetch="false"
-          class="me-3 mt-3 flex-1 rounded-lg p-3 text-sm sm:mt-2 text-toned hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          class="me-3 mt-3 grid flex-1 grid-cols-[1fr_auto] content-start items-center gap-x-2 gap-y-1 rounded-lg p-3 text-sm text-toned sm:mt-2 hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           @focus="revealLink"
         >
-          <time :datetime="game.date" class="mb-1 block text-muted">
+          <time :datetime="game.date" class="col-span-2" :class="index === nextIndex ? 'text-primary-700 dark:text-primary-300' : 'text-muted'">
             <span v-if="index === nextIndex" class="sr-only">Nächstes Spiel · </span>
-            <span class="sm:hidden">{{ leagueFixtureLabel({ date: game.date, time: game.result ? undefined : game.time }) }}</span>
-            <span class="hidden sm:inline">{{ formatLeagueDate(game.date) }}<template v-if="!game.result && game.time"> · {{ game.time }} Uhr</template></span>
+            <span class="sm:hidden">{{ leagueFixtureLabel({ date: game.date }) }}</span>
+            <span class="hidden sm:inline">{{ formatLeagueDate(game.date) }}</span>
           </time>
-          <span v-for="side in (['home', 'away'] as const)" :key="side" class="flex max-w-64 justify-between gap-2 leading-6">
-            <span class="min-w-0 truncate" :title="game[side]" :class="{ 'font-semibold text-highlighted': game[side] === game.own }">
+          <span class="min-w-0 leading-6">
+            <span v-for="side in (['home', 'away'] as const)" :key="side" class="block wrap-anywhere" :class="{ 'font-semibold text-highlighted': game[side] === game.own }">
               <span class="sr-only">{{ side === 'home' ? 'Heim' : 'Gast' }}</span>
               {{ side === 'home' ? game.homeLabel : game.awayLabel }}
             </span>
-            <span v-if="game.points" class="tabular-nums" :class="{ 'font-semibold text-highlighted': game.side === side }">{{ game.points[side] }}</span>
           </span>
-          <span v-if="game.result && !game.points">{{ game.result }}</span>
+          <span
+            class="min-w-17 max-w-24 rounded-md px-1.5 py-1.5 text-center text-base leading-6 font-semibold wrap-anywhere tabular-nums"
+            :class="index === nextIndex ? 'bg-primary/10 text-primary-700 dark:text-primary-300' : 'bg-elevated text-highlighted'"
+          >
+            <template v-if="game.points">
+              <span class="sr-only">Ergebnis </span>
+              <span :class="{ 'font-normal text-toned': game.side === 'away' }">{{ game.points.home }}</span><span class="mx-0.5 text-muted">:</span><span :class="{ 'font-normal text-toned': game.side === 'home' }">{{ game.points.away }}</span>
+            </template>
+            <template v-else-if="game.result">{{ game.result }}</template>
+            <span v-else-if="game.time && game.time !== '00:00'" class="flex items-center justify-center gap-1">
+              <UIcon name="i-lucide-clock" aria-hidden="true" class="size-3.5" />
+              {{ game.time }}<span class="sr-only"> Uhr</span>
+            </span>
+            <template v-else><span class="sr-only">Uhrzeit offen</span><span aria-hidden="true">–</span></template>
+          </span>
         </ULink>
       </li>
     </ol>
