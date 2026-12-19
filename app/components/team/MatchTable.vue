@@ -53,24 +53,30 @@ function formatCompactDate(date: string) {
   return compactDateFormatter.format(new Date(`${date}T12:00:00Z`))
 }
 
-const matchColumns: TableColumn<MatchRow>[] = [
-  {
+const matchColumns = computed(() => {
+  const date: TableColumn<MatchRow> = {
     accessorKey: 'date',
     header: 'Termin',
-    meta: { class: { th: 'w-17 min-[22.5rem]:w-23 sm:w-37 md:w-62' } },
-  },
-  { id: 'pairing', header: 'Begegnung' },
-  {
+    meta: { class: props.teamName
+      ? { th: 'w-14.5 max-sm:px-1.5 sm:w-24 md:w-62', td: 'max-sm:px-1.5' }
+      : { th: 'w-17 min-[22.5rem]:w-23 sm:w-37 md:w-62' } },
+  }
+  const pairing: TableColumn<MatchRow> = { id: 'pairing', header: 'Begegnung' }
+  const round: TableColumn<MatchRow> = {
     accessorKey: 'round',
     header: 'Runde',
-    meta: { class: { th: 'hidden md:table-cell w-20', td: 'hidden md:table-cell' } },
-  },
-  {
+    meta: { class: props.teamName
+      ? { th: 'w-8.5 text-center max-sm:px-1.5 sm:w-16 md:w-20', td: 'text-center tabular-nums wrap-anywhere max-sm:px-1.5' }
+      : { th: 'hidden md:table-cell w-20', td: 'hidden md:table-cell' } },
+  }
+  const result: TableColumn<MatchRow> = {
     accessorKey: 'result',
     header: 'Ergebnis',
     meta: { class: { th: 'w-22 text-center sm:w-30 md:w-44 md:text-left', td: 'text-left' } },
-  },
-]
+  }
+
+  return props.teamName ? [round, date, pairing, result] : [date, pairing, round, result]
+})
 
 const matchScores = computed(() => new Map(matches.value.flatMap((match) => {
   if (!match.result) {
@@ -125,6 +131,11 @@ const mobileHeaderSurface = [
         </tr>
       </template>
 
+      <template v-if="teamName" #round-header>
+        <span class="max-md:sr-only">Runde</span>
+        <span aria-hidden="true" class="md:hidden">Rd.</span>
+      </template>
+
       <template #date-cell="{ row }">
         <div class="flex flex-wrap gap-x-1.5 gap-y-0.5 md:items-baseline md:gap-2">
           <time
@@ -137,7 +148,7 @@ const mobileHeaderSurface = [
             <span class="hidden md:inline">{{ formatLeagueDate(row.original.date) }}</span>
           </time>
           <span v-if="row.original.time && row.original.time !== '00:00'" class="text-xs whitespace-nowrap text-muted tabular-nums">{{ row.original.time }}<span class="hidden md:inline"> Uhr</span></span>
-          <span v-if="row.original.round" class="text-xs md:hidden">Rd. {{ row.original.round }}</span>
+          <span v-if="!teamName && row.original.round" class="text-xs md:hidden">Rd. {{ row.original.round }}</span>
         </div>
       </template>
 

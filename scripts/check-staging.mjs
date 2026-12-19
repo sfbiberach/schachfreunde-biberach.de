@@ -122,6 +122,14 @@ async function checkTeamTables(page, width) {
       await region.getByRole('columnheader', { name: last, exact: true }).waitFor()
       assert.equal(await region.getAttribute('tabindex'), '0')
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path)
+      if (heading === 'matches') {
+        const headers = region.getByRole('columnheader')
+        await headers.first().and(region.getByRole('columnheader', { name: 'Runde', exact: true })).waitFor()
+        assert.deepEqual((await headers.allInnerTexts()).slice(1), ['Termin', 'Begegnung', 'Ergebnis'])
+        const row = region.locator('tbody tr').first()
+        assert.equal((await row.locator('td').first().textContent()).trim(), '1')
+        assert.doesNotMatch(await row.locator('td').nth(1).textContent(), /Rd\./)
+      }
       if (heading === 'standings') {
         const question = page.getByText('Was bedeuten MP und BP?', { exact: true })
         assert.equal(await question.isVisible(), Boolean(touch))
