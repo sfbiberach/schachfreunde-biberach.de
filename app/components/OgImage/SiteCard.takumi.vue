@@ -2,6 +2,7 @@
 const props = defineProps({
   accent: { type: String, required: true },
   accentName: { type: String, required: true },
+  board: { type: String, default: undefined },
   description: { type: String, required: true },
   eyebrow: { type: String, required: true },
   format: { type: String, required: true },
@@ -16,45 +17,42 @@ const isPortrait = computed(() => props.format === 'portrait')
 const isSquare = computed(() => props.format === 'square')
 const isTall = computed(() => isPortrait.value || isSquare.value)
 const hasImage = computed(() => Boolean(props.image))
+// Keep previously signed cards stable when changing the directory layout.
+const teamBoard = computed(() => props.board === 'teams' || props.board === 'teams-v2')
+const crestSize = computed(() => props.board === 'teams' ? '132px' : teamBoard.value ? '98px' : '64px')
 const boardColumns = 8
-const boardRows = 8
-const boardSize = computed(() => isTall.value ? 1080 : 630)
-const boardSquareSize = computed(() => boardSize.value / boardColumns)
-const tiles = computed(() => Array.from({ length: boardColumns * boardRows }, (_, index) => index))
-const imageBoardFade = computed(() => isPortrait.value
-  ? [0, 0, 0, 0, 0.10, 0.46, 0.22, 0.08]
-  : isSquare.value
-    ? [0, 0, 0, 0.12, 0.46, 0.24, 0.10, 0.04]
-    : [0.01, 0.02, 0.03, 0.05, 0.09, 0.16, 0.28, 0.46])
+// Fall back to the original geometry for previously shared image URLs.
+const squareBoard = computed(() => props.board === 'square' || isTall.value || props.format === 'thumbnail')
+const boardSquareSize = computed(() => squareBoard.value ? 135 : 150)
+const boardRows = computed(() => squareBoard.value ? 8 : 4)
+const tiles = computed(() => Array.from({ length: boardRows.value * boardColumns }, (_, index) => index))
 
-function toHexAlpha(opacity: number) {
-  return Math.round(opacity * 255).toString(16).padStart(2, '0')
-}
-
+// Use the home chessboard’s eight files and diagonal fade without CSS masks or animation.
 function boardTileBackground(tile: number) {
   const row = Math.floor(tile / boardColumns)
   const column = tile % boardColumns
-  const alternate = (tile + row) % 2 === 1
-
-  if (!hasImage.value) {
-    return alternate ? [props.accent, '20'].join('') : 'rgba(15, 23, 42, 0.08)'
-  }
-
-  const opacity = imageBoardFade.value[isTall.value ? row : column] || 0
-  return alternate
-    ? [props.accent, toHexAlpha(opacity * 0.42)].join('')
-    : ['rgba(11, 18, 32, ', opacity, ')'].join('')
+  const x = column / (boardColumns - 1)
+  const light = (row + column) % 2 === 0
+  const strength = light ? 0.31 : 0.09
+  const fade = 0.14 + 0.86 * x ** 1.75
+  // Sample the fade once per rank so each square has one consistent tone.
+  const y = (row + 0.5) / boardRows.value
+  const visibility = y < 0.28
+    ? 1 - 0.24 * y / 0.28
+    : y < 0.73
+      ? 0.76 - 0.63 * (y - 0.28) / 0.45
+      : 0.13 * (1 - y) / 0.27
+  const alpha = Math.round(255 * strength * fade * visibility).toString(16).padStart(2, '0')
+  return props.accent + alpha
 }
 
 const boardStyle = computed(() => ({
   position: 'absolute' as const,
   zIndex: 0,
-  overflow: 'hidden' as const,
-  opacity: hasImage.value ? 1 : 0.88,
   right: hasImage.value && !isTall.value ? '48%' : '0',
   top: '0',
-  width: `${boardSize.value}px`,
-  height: `${boardSize.value}px`,
+  width: `${boardSquareSize.value * boardColumns}px`,
+  height: `${boardSquareSize.value * boardRows.value}px`,
 }))
 
 const contentStyle = computed(() => ({
@@ -66,7 +64,7 @@ const contentStyle = computed(() => ({
   boxSizing: 'border-box' as const,
   width: hasImage.value && !isTall.value ? '52%' : '100%',
   height: '100%',
-  padding: isPortrait.value ? '76px 76px 112px' : isSquare.value ? '68px' : '52px 78px 48px 62px',
+  padding: isPortrait.value ? '76px 76px 112px' : isSquare.value ? '68px' : '56px 64px 64px',
 }))
 
 const imageStyle = computed(() => ({
@@ -86,21 +84,28 @@ const tallImageContentBackdropStyle = computed(() => ({
   right: '0',
   bottom: '0',
   top: '44%',
-  backgroundImage: 'linear-gradient(180deg, rgba(11,18,32,0) 0%, rgba(11,18,32,0.82) 14%, #0b1220 26%)',
+  backgroundImage: 'linear-gradient(180deg, rgba(24,24,27,0) 0%, #18181b 26%)',
 }))
+
+const titleSize = computed(() => {
+  if (isTall.value) {
+    return hasImage.value ? 56 : 68
+  }
+  if (hasImage.value) {
+    return props.title.length > 60 ? 40 : props.title.length > 40 ? 46 : 54
+  }
+  return props.title.length > 52 ? 59 : props.title.length > 36 ? 70 : 82
+})
 
 const titleStyle = computed(() => ({
   color: '#ffffff',
-  fontFamily: 'Inter, sans-serif',
-  fontSize: isPortrait.value ? '76px' : isSquare.value ? '68px' : hasImage.value ? '56px' : '62px',
-  fontWeight: 800,
-  letterSpacing: '-0.045em',
-  lineHeight: 1.12,
+  fontFamily: 'Lora, serif',
+  fontSize: `${titleSize.value}px`,
+  fontWeight: 700,
+  letterSpacing: '-0.025em',
+  lineHeight: 1.14,
   margin: '0',
-  maxWidth: !hasImage.value && !isTall.value ? '830px' : undefined,
-  maxHeight: isTall.value ? '270px' : '204px',
-  paddingBottom: '12px',
-  overflow: 'visible',
+  maxWidth: !hasImage.value && !isTall.value ? '910px' : undefined,
 }))
 </script>
 
@@ -112,9 +117,9 @@ const titleStyle = computed(() => ({
       width: '100%',
       height: '100%',
       overflow: 'hidden',
-      backgroundColor: '#111827',
+      backgroundColor: '#18181b',
       color: '#ffffff',
-      fontFamily: 'Inter, sans-serif',
+      fontFamily: 'Geist, sans-serif',
     }"
   >
     <div :style="boardStyle">
@@ -128,8 +133,6 @@ const titleStyle = computed(() => ({
           width: `${boardSquareSize}px`,
           height: `${boardSquareSize}px`,
           backgroundColor: boardTileBackground(tile),
-          borderRight: image ? 'none' : '1px solid rgba(96, 165, 250, 0.11)',
-          borderBottom: image ? 'none' : '1px solid rgba(96, 165, 250, 0.11)',
         }"
       />
     </div>
@@ -137,30 +140,15 @@ const titleStyle = computed(() => ({
     <img v-if="image" :src="image" :alt="imageAlt || ''" :style="imageStyle">
     <div v-if="image && isTall" :style="tallImageContentBackdropStyle" />
 
-    <div
-      v-if="!image"
-      :style="{
-        position: 'absolute',
-        zIndex: 1,
-        inset: '0',
-        backgroundImage: isTall
-          ? `linear-gradient(180deg, transparent 10%, rgba(11,18,32,0.28) 30%, #0b1220 52%), radial-gradient(circle at 78% 14%, ${accent}1f, transparent 34%)`
-          : `linear-gradient(90deg, #0b1220 0%, #0b1220 48%, rgba(11,18,32,0.92) 60%, rgba(11,18,32,0.28) 100%), radial-gradient(circle at 82% 18%, ${accent}24, transparent 32%)`,
-      }"
-    />
-
     <div :style="contentStyle">
-      <div :style="{ display: 'flex', alignItems: 'center', marginBottom: isTall ? '54px' : '34px' }">
-        <img src="/favicon.svg" alt="" :style="{ width: '52px', height: '52px', marginRight: '16px' }">
-        <div :style="{ display: 'flex', flexDirection: 'column' }">
-          <span :style="{ color: '#f8fafc', fontSize: '19px', fontWeight: 650, letterSpacing: '-0.018em', lineHeight: 1.15 }">Schachfreunde Heilbronn-Biberach</span>
-          <span :style="{ color: '#bfdbfe', fontSize: '14px', fontWeight: 520, marginTop: '5px' }">schachfreunde-biberach.de</span>
-        </div>
+      <div :style="{ display: 'flex', alignItems: 'center', marginBottom: isTall ? '44px' : 'auto' }">
+        <img src="/favicon.svg" alt="" :style="{ width: crestSize, height: crestSize, marginRight: teamBoard ? '28px' : '18px' }">
+        <span :style="{ fontSize: teamBoard ? '44px' : '32px', fontWeight: 700, letterSpacing: '-0.02em' }">SF HN-Biberach</span>
       </div>
 
       <div :style="{ display: 'flex', alignItems: 'center', marginBottom: '20px' }">
         <span :style="{ width: '34px', height: '5px', borderRadius: '9px', backgroundColor: accent, marginRight: '14px' }" />
-        <span :style="{ color: accent, fontSize: isTall ? '24px' : '20px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }">
+        <span :style="{ color: '#e4e4e7', fontSize: '24px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }">
           {{ eyebrow }}
         </span>
       </div>
@@ -170,40 +158,22 @@ const titleStyle = computed(() => ({
       </h1>
       <p
         :style="{
-          color: '#cbd5e1',
-          fontSize: isTall ? '31px' : '24px',
-          lineHeight: 1.35,
-          margin: isTall ? '30px 0 0' : '24px 0 0',
-          maxWidth: image && !isTall ? '660px' : '870px',
-          maxHeight: isTall ? '126px' : '68px',
-          overflow: 'hidden',
+          color: '#d4d4d8',
+          fontSize: isTall ? '32px' : '29px',
+          lineHeight: 1.32,
+          margin: '26px 0 0',
+          maxWidth: '1020px',
         }"
       >
-        {{ description }}
+        {{ meta || description }}
       </p>
-
-      <div v-if="meta" :style="{ display: 'flex', marginTop: isTall ? '44px' : '28px' }">
-        <span
-          :style="{
-            color: '#f8fafc',
-            fontSize: isTall ? '23px' : '18px',
-            fontWeight: 650,
-            lineHeight: 1.3,
-            width: '100%',
-          }"
-        >
-          {{ meta }}
-        </span>
-      </div>
     </div>
-
-    <div :style="{ position: 'absolute', zIndex: 4, left: '0', bottom: '0', width: '100%', height: '8px', backgroundColor: accent }" />
   </div>
 </template>
 
 <style scoped>
 .og-card-title {
-  font-family: Inter, sans-serif;
-  font-weight: 800;
+  font-family: Lora, serif;
+  font-weight: 700;
 }
 </style>

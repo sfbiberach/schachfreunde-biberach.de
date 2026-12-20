@@ -44,31 +44,51 @@ export function calendarEventTimes(event: HomeCalendarEvent) {
   return { start, end }
 }
 
-export async function calendarEventIcs(event: HomeCalendarEvent, now = new Date()) {
+type ExportEvent = HomeCalendarEvent & { uidKey?: string, transparent?: boolean }
+
+async function eventLines(event: ExportEvent, timestamp: string) {
   const times = calendarEventTimes(event)
-  const timestamp = utcValue(now.toISOString())
-  if (!times || !timestamp || !event.title.trim()) {
+  if (!times || !event.title.trim()) {
     return
   }
-  const key = JSON.stringify([event.title, event.allDay, times.start])
+  const key = event.uidKey ?? JSON.stringify([event.title, event.allDay, times.start])
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
   const uid = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
   const dateType = event.allDay ? ';VALUE=DATE' : ''
 
   return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Schachfreunde Biberach//Vereinsagenda//DE',
     'BEGIN:VEVENT',
     `UID:${uid}@schachfreunde-biberach.de`,
     `DTSTAMP:${timestamp}`,
     `DTSTART${dateType}:${times.start}`,
     ...(times.end > times.start ? [`DTEND${dateType}:${times.end}`] : []),
+    ...(event.transparent ? ['TRANSP:TRANSPARENT'] : []),
     `SUMMARY:${escapeText(event.title)}`,
     ...(event.location ? [`LOCATION:${escapeText(event.location)}`] : []),
     ...(event.description ? [`DESCRIPTION:${escapeText(event.description)}`] : []),
     'END:VEVENT',
+  ]
+}
+
+export async function calendarEventsIcs(events: ExportEvent[], now = new Date()) {
+  const timestamp = utcValue(now.toISOString())
+  if (!timestamp || !events.length) {
+    return
+  }
+  const entries = await Promise.all(events.map(event => eventLines(event, timestamp)))
+  if (entries.some(entry => !entry)) {
+    return
+  }
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Schachfreunde Biberach//Vereinsagenda//DE',
+    ...entries.flatMap(entry => entry ?? []),
     'END:VCALENDAR',
     '',
   ].map(fold).join('\r\n')
+}
+
+export function calendarEventIcs(event: HomeCalendarEvent, now = new Date()) {
+  return calendarEventsIcs([event], now)
 }

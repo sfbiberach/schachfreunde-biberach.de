@@ -143,6 +143,8 @@ async function assertSearchIndex() {
 }
 
 await assertRoute('', ['<header', '<main', '<footer', 'SF HN-Biberach'])
+await assertRoute('spielplan', ['<h1', 'Spielplan', 'sfb:whatsapp'])
+await assertRoute('mannschaften', ['href="/spielplan"'])
 await assertRoute('impressum', ['Impressum'])
 await assertRoute('datenschutz', ['Datenschutz'])
 

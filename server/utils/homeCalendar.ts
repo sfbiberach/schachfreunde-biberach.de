@@ -32,7 +32,7 @@ function publicText(value: unknown, limit: number) {
   return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text || undefined
 }
 
-function googleEventUrl(value: unknown) {
+export function googleEventUrl(value: unknown) {
   if (typeof value !== 'string' || value.length > 1024) {
     return undefined
   }
@@ -56,6 +56,9 @@ function googleEventUrl(value: unknown) {
 }
 
 export function parseHomeCalendar(source: string, now: number) {
+  if (!/^BEGIN:VCALENDAR\r?\n[\s\S]*\nEND:VCALENDAR$/iu.test(source.trim())) {
+    throw new Error('Incomplete calendar')
+  }
   const root = new ICAL.Component(ICAL.parse(source))
   if (root.name !== 'vcalendar') {
     throw new Error('Invalid calendar')
@@ -103,6 +106,9 @@ export function parseHomeCalendar(source: string, now: number) {
     const master = masters[0]!
     if (cancelled(master) || isPrivate(master)) {
       continue
+    }
+    if (!master.hasProperty('dtstart')) {
+      throw new Error('Missing event start')
     }
     const exceptions = components.filter(c => c !== master)
     if (exceptions.some(c => c.getFirstProperty('recurrence-id')?.getParameter('range'))) {
@@ -155,7 +161,11 @@ export async function fetchHomeCalendar(fetcher: typeof fetch = fetch) {
     for (;;) {
       const { value, done } = await reader.read()
       if (done) {
-        return parseHomeCalendar(source + decoder.decode(), Date.now())
+        source += decoder.decode()
+        if (!/^VERSION:2\.0\r?$/imu.test(source)) {
+          throw new Error('Missing calendar version')
+        }
+        return parseHomeCalendar(source, Date.now())
       }
       bytes += value.length
       if (bytes > byteLimit) {

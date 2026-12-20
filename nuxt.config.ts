@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
 import { teamOrderKey } from './app/utils/compareTeamStems'
 import { assertReviewWorker, isolatedReview, reviewWorkerName } from './scripts/review-build'
+import { installSocialPreview } from './scripts/social-preview'
 import { readTeamLeagueSources } from './scripts/team-league-sources'
 
 const productionBuild = process.env.WORKERS_CI === '1' && process.env.WORKERS_CI_BRANCH === 'main'
@@ -21,6 +22,8 @@ const prerender = {
   crawlLinks: true,
   autoSubfolderIndex: false,
   failOnError: true,
+  // Team data must stay dynamic even when linked from a prerendered page.
+  ignore: ['/api/club-pulse', '/api/league/positions'],
   routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json'],
 } satisfies NonNullable<NitroConfig['prerender']>
 
@@ -119,6 +122,7 @@ export default defineNuxtConfig({
     '/blog/rss.xml': { prerender: true },
     '/kontakt': { prerender: true },
     '/mannschaften': { prerender: true },
+    '/spielplan': { prerender: true },
   },
 
   experimental: {
@@ -131,6 +135,9 @@ export default defineNuxtConfig({
 
   hooks: {
     'nitro:build:before': (nitro) => {
+      if (!isolatedReview && nitro.options.preset === 'cloudflare-module') {
+        nitro.hooks.hook('compiled', () => installSocialPreview(nitro.options.output.serverDir))
+      }
       if (isolatedReview) {
         if (nitro.options.preset !== 'cloudflare-module') {
           throw new Error('The isolated review requires the Cloudflare Worker preset')

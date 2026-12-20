@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ContactDirectoryEntry, ContactTrainingTimes } from '#components'
+import { overviewAction } from '~/utils/overviewAction'
 
 type ContactGroupId = 'board' | 'sport-youth' | 'organization'
 
@@ -102,10 +103,9 @@ function copyEmail(email: string) {
         <template #links>
           <UButton
             v-if="generalContact"
+            v-bind="overviewAction"
             :to="`mailto:${generalContact}`"
             icon="i-lucide-mail"
-            color="neutral"
-            variant="outline"
             label="E-Mail"
             aria-label="E-Mail schreiben"
           />

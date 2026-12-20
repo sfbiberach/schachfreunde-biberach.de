@@ -2,10 +2,14 @@
 import type { LeagueTeamSnapshot } from '../../../shared/types/league'
 import { isLeagueSnapshotStale } from '#shared/constants/league'
 
+type TeamData = LeagueTeamSnapshot & { groupUrl: string }
+
 const LEAGUE_REFRESH_DELAYS_MS = [1_000, 2_000, 4_000] as const
 
 definePageMeta({
   heroWash: 'detail',
+  // A cached team can mount before Nuxt's deferred reset to the top.
+  scrollToTop: to => !to.query.match,
   key: route => route.path,
 })
 
@@ -17,26 +21,68 @@ if (!page.value) {
 }
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'team' })
+const route = useRoute()
+const router = useRouter()
+const { tab, teamLink } = useTeamLink()
+const targetMatch = computed(() => typeof route.query.match === 'string' ? route.query.match : undefined)
+const activeTab = computed<string | number>({
+  get: () => targetMatch.value ? 'matches' : tab.value ?? 'matches',
+  set: value => selectTab(value === 'lineup' || value === 'standings' ? value : undefined),
+})
+
+function selectTab(value: typeof tab.value) {
+  const query = { ...route.query, bereich: undefined, tab: value, match: value ? undefined : targetMatch.value }
+  void navigateTo({ query, hash: route.hash }, { replace: true })
+}
+
+onMounted(() => {
+  // Nuxt revisits an unchanged hash even on a query-only update.
+  const scroll = router.options.scrollBehavior
+  const keepAnchor: typeof scroll = (to, from, saved) =>
+    !saved && to.path === from.path && to.hash && to.hash === from.hash
+    && (to.query.tab !== from.query.tab || to.query.saison !== from.query.saison)
+      ? false
+      : scroll?.(to, from, saved)
+  router.options.scrollBehavior = keepAnchor
+  onBeforeUnmount(() => {
+    if (router.options.scrollBehavior === keepAnchor) {
+      router.options.scrollBehavior = scroll
+    }
+  })
+
+  if (route.query.bereich !== undefined || route.query.tab !== tab.value || (targetMatch.value && tab.value)) {
+    selectTab(targetMatch.value ? undefined : tab.value)
+  }
+})
+
+const archiveSeason = computed(() => {
+  const value = route.query.saison
+  if (value === page.value?.league?.season?.replace('/', '-')) {
+    return
+  }
+  return typeof value === 'string' && /^20\d{2}-\d{2}$/u.test(value) ? value.replace('-', '/') : undefined
+})
 const leagueEndpoint = `/api/teams/${page.value.path.split('/').at(-1)}`
-const recentTeam = useState<{ snapshot: LeagueTeamSnapshot, expires: number } | null>(`recent:${leagueEndpoint}`, () => null)
+const recentTeam = useState<{ snapshot: TeamData, expires: number } | null>(`recent:${leagueEndpoint}`, () => null)
 const {
   data: league,
   error: leagueError,
   status: leagueStatus,
   refresh: refreshLeague,
-} = await useFetch<LeagueTeamSnapshot>(leagueEndpoint, {
+} = await useFetch<TeamData>(leagueEndpoint, {
   deep: false,
   server: false,
   lazy: true,
+  immediate: !archiveSeason.value,
   getCachedData: (_key, _app, { cause }) => {
     const entry = recentTeam.value
-    if (cause === 'initial' && entry && entry.expires > Date.now() && !isLeagueSnapshotStale(entry.snapshot.fetchedAt)) {
+    if (cause === 'initial' && entry && entry.expires > Date.now() && !isLeagueSnapshotStale(entry.snapshot)) {
       return entry.snapshot
     }
   },
   onResponse({ response }) {
-    const snapshot: LeagueTeamSnapshot | undefined = response._data
-    if (response.ok && snapshot && !isLeagueSnapshotStale(snapshot.fetchedAt) && (snapshot.players.length || snapshot.matches.length)) {
+    const snapshot: TeamData | undefined = response._data
+    if (response.ok && snapshot && !isLeagueSnapshotStale(snapshot) && (snapshot.players.length || snapshot.matches.length)) {
       recentTeam.value = { snapshot, expires: Date.now() + 30_000 }
     }
   },
@@ -102,12 +148,12 @@ async function refreshStaleLeague(initialFetchedAt: string, controller: AbortCon
 
 onMounted(() => {
   stopLeagueWatcher = watch(
-    () => league.value?.fetchedAt,
-    (fetchedAt) => {
+    [() => league.value?.fetchedAt, archiveSeason],
+    ([fetchedAt, selectedArchive]) => {
       refreshController?.abort()
       refreshController = undefined
 
-      if (!fetchedAt || !isLeagueSnapshotStale(fetchedAt)) {
+      if (selectedArchive || !fetchedAt || !league.value || !isLeagueSnapshotStale(league.value)) {
         leagueRefreshing.value = false
         return
       }
@@ -124,19 +170,179 @@ onScopeDispose(() => {
   stopLeagueWatcher?.()
   refreshController?.abort()
 })
+const currentSeason = computed(() => displayedLeague.value?.season ?? page.value?.league?.season)
+const selectedSeason = computed(() => archiveSeason.value ?? currentSeason.value)
+const {
+  seasons: seasonDirectory,
+  partial: directoryPartial,
+  loading: directoryLoading,
+  error: directoryError,
+  load: loadSeasonDirectory,
+} = useLeagueSeasons(leagueEndpoint.split('/').at(-1)!)
+const archiveLoading = ref(false)
+const archiveError = ref<'missing' | 'failed'>()
+const archiveData = shallowRef<TeamData>()
+const archived = new Map<string, TeamData>()
+let selection: AbortController | undefined
+
+const seasonItems = computed(() => {
+  const seasons = [...new Set([currentSeason.value, archiveData.value?.season, ...seasonDirectory.value].filter((value): value is string => !!value))]
+  return seasons.sort().reverse()
+})
+
+function chooseSeason(season: string) {
+  if (season === selectedSeason.value) {
+    return
+  }
+  void navigateTo({ hash: route.hash, query: { ...route.query, match: undefined, saison: season === currentSeason.value ? undefined : season.replace('/', '-') } })
+}
+
+async function loadHistoricalSeason(season: string | undefined) {
+  selection?.abort()
+  selection = undefined
+  archiveData.value = season ? archived.get(season) : undefined
+  archiveError.value = undefined
+  archiveLoading.value = false
+  if (!season || archiveData.value) {
+    return
+  }
+  const controller = new AbortController()
+  selection = controller
+  archiveLoading.value = true
+  try {
+    const response = await $fetch<TeamData>(leagueEndpoint, { query: { season }, signal: controller.signal })
+    if (!controller.signal.aborted && response.season === season) {
+      archiveData.value = response
+      archived.set(season, response)
+      seasonDirectory.value = [...new Set([...seasonDirectory.value, season])]
+    }
+  }
+  catch (error) {
+    if (!controller.signal.aborted) {
+      archiveError.value = (error as { statusCode?: number }).statusCode === 404 ? 'missing' : 'failed'
+      if (archiveError.value === 'missing') {
+        seasonDirectory.value = seasonDirectory.value.filter(item => item !== season)
+      }
+    }
+  }
+  finally {
+    if (selection === controller) {
+      archiveLoading.value = false
+      selection = undefined
+    }
+  }
+}
+
+const selectedLeague = computed(() => archiveSeason.value ? archiveData.value : displayedLeague.value)
+const detailPage = computed(() => {
+  const team = page.value
+  const league = team?.league
+  if (!league || !team?.links?.length) {
+    return team
+  }
+  const snapshot = selectedLeague.value
+  const links = team.links.map((link) => {
+    if (link.to !== league.groupUrl) {
+      return link
+    }
+    if (snapshot?.groupUrl && snapshot.season === selectedSeason.value) {
+      return { ...link, to: snapshot.groupUrl }
+    }
+    return archiveSeason.value ? { ...link, label: `Liga ${league.season} bei nuLiga` } : link
+  })
+  return { ...team, links }
+})
+const showArchiveLoading = useDelayedPending(() => archiveLoading.value, 400)
+onMounted(() => watch(archiveSeason, (season, previous) => {
+  void loadHistoricalSeason(season)
+  if (!season && previous && !displayedLeague.value && leagueStatus.value !== 'pending') {
+    void refreshLeague()
+  }
+}, { immediate: true }))
+onScopeDispose(() => selection?.abort())
+onMounted(() => {
+  void loadSeasonDirectory()
+})
+
+const site = useSiteConfig()
+const copyUrl = computed(() => {
+  const url = new URL(teamLink(route.path), site.url)
+  if ((archiveSeason.value || targetMatch.value) && selectedSeason.value) {
+    url.searchParams.set('saison', selectedSeason.value.replace('/', '-'))
+  }
+  if (targetMatch.value) {
+    url.searchParams.set('match', targetMatch.value)
+  }
+  url.hash = route.hash
+  return url.href
+})
+const { config } = useVariant('team')
+const breadcrumbs = computed(() => config.value.breadcrumbs?.map(item => ({
+  ...item,
+  to: item.to === '/mannschaften' ? teamLink(item.to) : item.to,
+})))
 const copyBody = useTemplateRef<HTMLElement>('copyBody')
 </script>
 
 <template>
-  <ArticleDetailLayout v-if="page" :page="page" collection="team" :copy-body="copyBody">
-    <div ref="copyBody" data-team-detail>
+  <ArticleDetailLayout
+    v-if="page && detailPage"
+    :page="detailPage"
+    collection="team"
+    :copy-body="copyBody"
+    :copy-url="copyUrl"
+    :breadcrumbs="breadcrumbs"
+  >
+    <div ref="copyBody">
       <ContentRenderer :value="page" />
     </div>
 
-    <section v-if="page.league" class="mt-12 min-h-[38rem] sm:min-h-[33rem]" aria-label="Mannschaftsdaten" :aria-busy="leaguePending || leagueRefreshing">
-      <TeamCompetition v-if="displayedLeague" :team="displayedLeague" :refreshing="leagueRefreshing" />
+    <section
+      v-if="page.league"
+      class="min-h-[38rem] min-w-0 sm:min-h-[33rem]"
+      :class="{ 'mt-12': page.body?.value?.length }"
+      aria-label="Mannschaftsdaten"
+      :aria-busy="archiveSeason ? archiveLoading : leaguePending || leagueRefreshing"
+    >
+      <div class="not-prose mb-4 flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+        <label id="team-season-label" class="text-sm font-medium text-muted">Saison</label>
+        <TeamSeasonSelect
+          :selected="selectedSeason"
+          :seasons="seasonItems"
+          :loading="directoryLoading"
+          aria-labelledby="team-season-label"
+          @select="chooseSeason"
+          @load="loadSeasonDirectory"
+        />
+        <p v-if="directoryError || directoryPartial" class="basis-full text-sm text-muted sm:text-right" role="status">
+          {{ directoryError ? 'Saisonliste derzeit nicht verfügbar.' : 'Saisonliste derzeit unvollständig.' }}
+        </p>
+      </div>
+      <TeamCompetition v-if="selectedLeague" v-model="activeTab" :team="selectedLeague" :target-match="targetMatch" :refreshing="!archiveSeason && leagueRefreshing" />
       <UAlert
-        v-else-if="leagueError"
+        v-else-if="archiveError"
+        class="not-prose"
+        color="neutral"
+        variant="subtle"
+        :title="archiveError === 'missing' ? 'Keine Mannschaftsdaten für diese Saison' : 'Saison derzeit nicht verfügbar'"
+        :description="archiveError === 'missing' ? 'Für diese Mannschaft ließ sich in nuLiga kein eindeutiger Eintrag finden.' : 'Die Saison konnte gerade nicht aus nuLiga geladen werden.'"
+        :actions="[archiveError === 'missing' ? {
+          label: 'Zur aktuellen Saison',
+          onClick: () => currentSeason && chooseSeason(currentSeason),
+          color: 'neutral',
+          variant: 'outline',
+        } : {
+          label: 'Erneut versuchen',
+          onClick: () => loadHistoricalSeason(archiveSeason),
+          color: 'neutral',
+          variant: 'outline',
+        }]"
+      />
+      <p v-else-if="archiveSeason && showArchiveLoading" class="not-prose text-sm text-muted" role="status">
+        Saison {{ archiveSeason }} wird geladen …
+      </p>
+      <UAlert
+        v-else-if="!archiveSeason && leagueError"
         class="not-prose"
         color="warning"
         variant="subtle"
@@ -151,16 +357,9 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           variant: 'outline',
         }]"
       />
-      <p v-else-if="showLeagueLoading" class="not-prose text-sm text-muted">
+      <p v-else-if="!archiveSeason && showLeagueLoading" class="not-prose text-sm text-muted">
         Mannschaftsdaten werden geladen …
       </p>
     </section>
   </ArticleDetailLayout>
 </template>
-
-<style scoped>
-/* Match the route scroll to the new team page as soon as its DOM is present. */
-:global(html:has([data-team-detail])) {
-  scroll-behavior: auto;
-}
-</style>
