@@ -27,7 +27,6 @@ export const socialPreviewHandler = `function withSocialPreview(request, respons
             if (!thumbnail) return
             const property = tag.getAttribute('property')
             if (property === 'og:image') tag.setAttribute('content', new URL(thumbnail, tag.getAttribute('content')).href)
-            if (property === 'og:image:alt' && thumbnail.startsWith('/_og/verein-')) tag.setAttribute('content', 'Vereinslogo der Schachfreunde Heilbronn-Biberach')
             if (property === 'og:image:width' || property === 'og:image:height')
               tag.setAttribute('content', '${siteSocialDimensions.square.width}')
           },

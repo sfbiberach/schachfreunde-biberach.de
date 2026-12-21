@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import process from 'node:process'
 import { load } from 'cheerio'
 
@@ -71,40 +70,35 @@ await check('navigation and search indexes return JSON', async () => {
   }
 })
 
-await check('team directory serves the new WhatsApp preview and preserves the wide card', async () => {
-  for (const [agent, square] of [['WhatsApp/2.24.20.72 A', true], ['Discordbot/2.0', false], ['WhatsApp/2.24.20.72 i', true]]) {
-    const headers = { 'User-Agent': agent }
-    const response = await request('/mannschaften?preview=check', headers)
-    assert.equal(response.status, 200)
-    assert.match(response.headers.get('vary') ?? '', /user-agent/i)
-    const $ = load(await response.text())
-    const image = $('meta[property="og:image"]')
-    assert.equal(image.length, 1)
-    assert.match($('meta[property="og:title"]').attr('content') ?? '', /Mannschaften/)
-    assert($('meta[property="og:description"]').attr('content'))
-    const url = new URL(image.attr('content'))
-    assert.equal(url.origin, canonical)
-    if (square) {
-      assert.match(response.headers.get('cache-control') ?? '', /no-store/)
-      assert.equal(url.pathname, '/_og/mannschaften-696523d3.png')
-    }
-    else {
+await check('individual WhatsApp previews and standard wide cards', async () => {
+  const urls = new Set()
+  for (const path of ['/mannschaften', '/mannschaften/mannschaft-1', '/mannschaften/mannschaft-jugend-1', '/spielplan', '/blog']) {
+    for (const agent of ['WhatsApp/2.24.20.72 A', 'Discordbot/2.0', 'WhatsApp/2.24.20.72 i']) {
+      const square = agent.startsWith('WhatsApp/')
+      const response = await request(`${path}?preview=check`, { 'User-Agent': agent })
+      assert.equal(response.status, 200)
+      assert.match(response.headers.get('vary') ?? '', /user-agent/i)
+      const $ = load(await response.text())
+      const image = $('meta[property="og:image"]')
+      assert.equal(image.length, 1)
+      assert($('meta[property="og:description"]').attr('content'))
+      const alt = $('meta[property="og:image:alt"]').attr('content')
+      assert(alt?.includes('Schachfreunde Heilbronn-Biberach'))
+      if (path.startsWith('/mannschaften/')) {
+        assert(alt.startsWith($('meta[property="og:title"]').attr('content')))
+      }
+      const url = new URL(image.attr('content'))
+      assert.equal(url.origin, canonical)
       assert(url.pathname.startsWith('/_og/d/'))
-    }
-    const dimensions = ['width', 'height'].map(key => Number($(`meta[property="og:image:${key}"]`).attr('content')))
-    assert.deepEqual(dimensions, square ? [1080, 1080] : [1200, 630])
-    // Fetch only from the local preview. The wide card requires a runtime signing key.
-    if (square) {
-      const png = await request(url.pathname, headers)
-      assert.equal(png.status, 200)
-      assert.match(png.headers.get('content-type') ?? '', /^image\/png/)
-      const bytes = await png.arrayBuffer()
-      const data = new DataView(bytes)
-      assert.equal(data.getUint32(0), 0x89504E47)
-      assert.deepEqual([data.getUint32(16), data.getUint32(20)], dimensions)
-      assert.equal(createHash('sha256').update(new Uint8Array(bytes)).digest('hex').slice(0, 8), '696523d3')
+      if (square) {
+        assert.match(response.headers.get('cache-control') ?? '', /no-store/)
+      }
+      const dimensions = ['width', 'height'].map(key => Number($(`meta[property="og:image:${key}"]`).attr('content')))
+      assert.deepEqual(dimensions, square ? [1080, 1080] : [1200, 630])
+      urls.add(url.href)
     }
   }
+  assert.equal(urls.size, 10)
 })
 
 await check('trailing slash redirects to the canonical route', async () => {

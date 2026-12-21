@@ -15,7 +15,7 @@ export interface SiteSocialSource {
   date?: string | Date
   dateEnd?: string | Date
   location?: string | { name?: string }
-  league?: { season?: string }
+  league?: { season?: string, competition?: string }
   image?: SiteSocialImage
 }
 
@@ -71,6 +71,20 @@ export function createSiteCardProps(source: SiteSocialSource | null | undefined,
     cleanText(source?.description) || 'Schach, Gemeinschaft und Nachwuchsarbeit im Heilbronner Stadtteil Biberach.',
     format === 'og' ? 155 : 190,
   )
+  if (format === 'square') {
+    const team = options.kind === 'team'
+    const meta = resolveMeta(source, options.kind)
+    return {
+      format,
+      accent: accentColors.verein,
+      accentName: 'verein',
+      title: truncateText(title, 86),
+      eyebrow: team ? meta || 'Spielbetrieb' : options.eyebrow || resolveEyebrow(options.kind, source?.category),
+      description: team
+        ? cleanText(source?.league?.competition) || 'Spielplan, Aufstellung und Tabelle'
+        : truncateText(meta || description, 95),
+    }
+  }
   const image = options.kind === 'article' && source?.image?.src
     ? source.image
     : undefined

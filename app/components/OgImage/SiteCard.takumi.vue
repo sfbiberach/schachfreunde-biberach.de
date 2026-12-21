@@ -19,10 +19,10 @@ const isTall = computed(() => isPortrait.value || isSquare.value)
 const hasImage = computed(() => Boolean(props.image))
 // Keep previously signed cards stable when changing the directory layout.
 const teamBoard = computed(() => props.board === 'teams' || props.board === 'teams-v2')
-const teamSquare = computed(() => teamBoard.value && isSquare.value)
+const clubSquare = computed(() => props.board === 'club-v3' && isSquare.value)
 const crestSize = computed(() => {
-  if (teamSquare.value) {
-    return '148px'
+  if (clubSquare.value) {
+    return '116px'
   }
   if (props.board === 'teams') {
     return '132px'
@@ -73,7 +73,7 @@ const contentStyle = computed(() => ({
   boxSizing: 'border-box' as const,
   width: hasImage.value && !isTall.value ? '52%' : '100%',
   height: '100%',
-  padding: teamSquare.value ? '104px' : isPortrait.value ? '76px 76px 112px' : isSquare.value ? '68px' : '56px 64px 64px',
+  padding: clubSquare.value ? '104px' : isPortrait.value ? '76px 76px 112px' : isSquare.value ? '68px' : '56px 64px 64px',
 }))
 
 const imageStyle = computed(() => ({
@@ -97,8 +97,18 @@ const tallImageContentBackdropStyle = computed(() => ({
 }))
 
 const titleSize = computed(() => {
-  if (teamSquare.value) {
-    return 126
+  if (clubSquare.value) {
+    const length = props.title.length
+    if (length <= 13) {
+      return 126
+    }
+    if (length <= 16) {
+      return 102
+    }
+    if (length <= 36) {
+      return 76
+    }
+    return length <= 58 ? 68 : 58
   }
   if (isTall.value) {
     return hasImage.value ? 56 : 68
@@ -153,14 +163,14 @@ const titleStyle = computed(() => ({
     <div v-if="image && isTall" :style="tallImageContentBackdropStyle" />
 
     <div :style="contentStyle">
-      <div :style="{ display: 'flex', alignItems: 'center', marginBottom: isTall && !teamSquare ? '44px' : 'auto' }">
-        <img src="/favicon.svg" alt="" :style="{ width: crestSize, height: crestSize, marginRight: teamBoard ? '28px' : '18px' }">
-        <span :style="{ fontSize: teamSquare ? '60px' : teamBoard ? '44px' : '32px', fontWeight: 700, letterSpacing: '-0.02em' }">SF HN-Biberach</span>
+      <div :style="{ display: 'flex', alignItems: 'center', marginBottom: isTall && !clubSquare ? '44px' : 'auto' }">
+        <img src="/favicon.svg" alt="" :style="{ width: crestSize, height: crestSize, marginRight: clubSquare ? '36px' : teamBoard ? '28px' : '18px' }">
+        <span :style="{ fontSize: clubSquare ? '58px' : teamBoard ? '44px' : '32px', fontWeight: 700, letterSpacing: '-0.02em' }">SF HN-Biberach</span>
       </div>
 
       <div :style="{ display: 'flex', alignItems: 'center', marginBottom: '20px' }">
         <span :style="{ width: '34px', height: '5px', borderRadius: '9px', backgroundColor: accent, marginRight: '14px' }" />
-        <span :style="{ color: '#e4e4e7', fontSize: teamSquare ? '34px' : '24px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }">
+        <span :style="{ color: '#e4e4e7', fontSize: clubSquare ? '34px' : '24px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }">
           {{ eyebrow }}
         </span>
       </div>
@@ -171,7 +181,7 @@ const titleStyle = computed(() => ({
       <p
         :style="{
           color: '#d4d4d8',
-          fontSize: teamSquare ? '46px' : isTall ? '32px' : '29px',
+          fontSize: clubSquare ? '46px' : isTall ? '32px' : '29px',
           lineHeight: 1.32,
           margin: '26px 0 0',
           maxWidth: '1020px',
