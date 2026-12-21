@@ -27,14 +27,15 @@ export function useSiteOgImage<T extends SiteSocialSource>(
   const source = page.value
   const card = {
     ...createSiteCardProps(source, { ...options, format }),
-    board: format === 'og' ? (options.teamDirectory ? 'teams-v2' : 'wide') : 'square',
+    board: options.teamDirectory && format !== 'portrait' ? 'teams-v2' : format === 'og' ? 'wide' : 'square',
   }
   const dimensions = siteSocialDimensions[format]
   const alt = createSiteSocialAlt(source)
 
   if (import.meta.server) {
-    // The worker swaps only WhatsApp's image. Keep the static crest ahead of og:image.
-    const thumbnail = options.teamDirectory ? '/_og/mannschaften-aac8b070.png' : '/_og/verein-e58ec5fe.png'
+    // Render the directory thumbnail with pnpm media:social --path /mannschaften --format square.
+    // Keep its content-hashed URL ahead of og:image for the WhatsApp rewriter.
+    const thumbnail = options.teamDirectory ? '/_og/mannschaften-696523d3.png' : '/_og/verein-e58ec5fe.png'
     useServerHead({
       meta: [{ name: 'sfb:whatsapp', content: thumbnail, tagPriority: 1 }],
     })
