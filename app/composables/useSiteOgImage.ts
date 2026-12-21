@@ -27,18 +27,23 @@ export function useSiteOgImage<T extends SiteSocialSource>(
   const source = page.value
   const card = {
     ...createSiteCardProps(source, { ...options, format }),
-    board: options.teamDirectory && format !== 'portrait' ? 'teams-v2' : format === 'og' ? 'wide' : 'square',
+    board: format === 'square' ? 'club-v3' : options.teamDirectory && format === 'og' ? 'teams-v2' : format === 'og' ? 'wide' : 'square',
   }
   const dimensions = siteSocialDimensions[format]
   const alt = createSiteSocialAlt(source)
 
-  if (import.meta.server) {
-    // Render the directory thumbnail with pnpm media:social --path /mannschaften --format square.
-    // Keep its content-hashed URL ahead of og:image for the WhatsApp rewriter.
-    const thumbnail = options.teamDirectory ? '/_og/mannschaften-696523d3.png' : '/_og/verein-e58ec5fe.png'
-    useServerHead({
-      meta: [{ name: 'sfb:whatsapp', content: thumbnail, tagPriority: 1 }],
-    })
+  if (import.meta.server && format === 'og' && !useAppConfig().isolatedReview) {
+    // Capture the signed square URL first. Reuse the key below so only the wide
+    // image is published in the default head. The Worker swaps it for WhatsApp.
+    const [thumbnail] = defineOgImage('SiteCard', {
+      ...createSiteCardProps(source, { ...options, format: 'square' }),
+      board: 'club-v3',
+    }, { ...siteSocialDimensions.square, alt, extension: 'png', key: format })
+    if (thumbnail) {
+      useServerHead({
+        meta: [{ name: 'sfb:whatsapp', content: thumbnail, tagPriority: 1 }],
+      })
+    }
   }
 
   defineOgImage('SiteCard', card, {

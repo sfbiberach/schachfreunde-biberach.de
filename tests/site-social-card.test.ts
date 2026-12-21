@@ -84,6 +84,29 @@ describe('site social cards', () => {
     expect(overview.eyebrow).toBe('Spielbetrieb')
   })
 
+  it('labels individual squares with the competition and current season', () => {
+    const team = { title: '1. Jugendmannschaft', league: { season: '2026/27', competition: 'Verbandsjugendliga Württemberg U20' } }
+    const card = createSiteCardProps(team, { kind: 'team', format: 'square' })
+    expect(card).toMatchObject({
+      title: team.title,
+      eyebrow: 'Saison 2026/27',
+      description: team.league.competition,
+      accent: '#3b82f6',
+    })
+    expect(createSiteCardProps({ title: team.title }, { kind: 'team', format: 'square' })).toMatchObject({
+      eyebrow: 'Spielbetrieb',
+      description: 'Spielplan, Aufstellung und Tabelle',
+    })
+  })
+
+  it('keeps the same club branding on article squares without changing wide cover images', () => {
+    const source = { title: 'Turnier', category: 'Jugend', date: '2026-03-07', image: { src: '/article.jpg' } }
+    const card = createSiteCardProps(source, { kind: 'article', format: 'square' })
+    expect(card).toMatchObject({ title: 'Turnier', eyebrow: 'Jugend', description: '7. März 2026', accent: '#3b82f6' })
+    expect(card.image).toBeUndefined()
+    expect(createSiteCardProps(source, { kind: 'article' }).image).toBe('/article.jpg')
+  })
+
   it('keeps long copy inside the template limits', () => {
     const card = createSiteCardProps({
       title: 'Ein sehr langer Titel '.repeat(10),

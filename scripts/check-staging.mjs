@@ -277,8 +277,16 @@ try {
   assert.match(image.headers.get('content-type') || '', /^image\/png/)
   await image.arrayBuffer()
   assert.equal((await request(foreignKey)).status, 403)
-  // Only the directory has a titled square. Each page retains a signed wide card.
-  for (const path of ['/spielplan', '/mannschaften', '/mannschaften/mannschaft-1', '/blog']) {
+  const squareUrls = new Set()
+  for (const path of [
+    '/spielplan',
+    '/mannschaften',
+    '/blog',
+    '/',
+    '/turniere',
+    '/kontakt',
+    ...['1', '2', '3', '4', 'jugend-1', 'jugend-2'].map(id => `/mannschaften/mannschaft-${id}`),
+  ]) {
     for (const agent of ['WhatsApp/2.22.20.72 A', 'Discordbot/2.0']) {
       const square = agent.startsWith('WhatsApp/')
       const response = await request(path, { headers: { 'User-Agent': agent } })
@@ -291,15 +299,15 @@ try {
       assert.equal(preview.length, 1)
       const url = new URL(preview.attr('content'))
       assert.equal(url.origin, origin)
+      assert(url.pathname.startsWith('/_og/d/'))
       if (square) {
-        const directory = path === '/mannschaften'
-        assert.equal(url.pathname, directory ? '/_og/mannschaften-696523d3.png' : '/_og/verein-e58ec5fe.png')
-        assert.equal(page('meta[property="og:image:alt"]').attr('content'), directory
-          ? 'Mannschaften – Schachfreunde Heilbronn-Biberach'
-          : 'Vereinslogo der Schachfreunde Heilbronn-Biberach')
-      }
-      else {
-        assert(url.pathname.startsWith('/_og/d/'))
+        assert(!squareUrls.has(url.href), `Shared WhatsApp thumbnail for ${path}`)
+        squareUrls.add(url.href)
+        const alt = page('meta[property="og:image:alt"]').attr('content')
+        assert(alt?.includes('Schachfreunde Heilbronn-Biberach'))
+        if (path.startsWith('/mannschaften/')) {
+          assert(alt.startsWith(page('meta[property="og:title"]').attr('content')))
+        }
       }
       const png = await request(url.pathname + url.search)
       assert.equal(png.status, 200)
@@ -310,7 +318,6 @@ try {
       assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], dimensions)
       if (square) {
         assert(bytes.length < 600_000)
-        assert(bytes.equals(await readFile(`public${url.pathname}`)))
       }
     }
   }
