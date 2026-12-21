@@ -293,7 +293,7 @@ try {
       assert.equal(url.origin, origin)
       if (square) {
         const directory = path === '/mannschaften'
-        assert.equal(url.pathname, directory ? '/_og/mannschaften-aac8b070.png' : '/_og/verein-e58ec5fe.png')
+        assert.equal(url.pathname, directory ? '/_og/mannschaften-696523d3.png' : '/_og/verein-e58ec5fe.png')
         assert.equal(page('meta[property="og:image:alt"]').attr('content'), directory
           ? 'Mannschaften – Schachfreunde Heilbronn-Biberach'
           : 'Vereinslogo der Schachfreunde Heilbronn-Biberach')
