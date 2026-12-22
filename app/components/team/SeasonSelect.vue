@@ -1,16 +1,19 @@
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
   selected?: string
   seasons: string[]
   loading: boolean
 }>()
 const emit = defineEmits<{ load: [], select: [season: string] }>()
+const showLoading = useDelayedPending(() => props.loading)
 </script>
 
 <template>
   <USelectMenu
     :model-value="selected"
-    :items="loading ? [] : seasons"
+    :items="seasons"
+    :aria-busy="loading"
+    :loading="showLoading"
     :search-input="seasons.length > 8 ? { placeholder: 'Saison suchen …', autofocus: false } : false"
     icon="i-lucide-calendar-range"
     color="neutral"
@@ -26,7 +29,7 @@ const emit = defineEmits<{ load: [], select: [season: string] }>()
       <span data-slot="value" class="tabular-nums">{{ selected }}</span>
     </template>
     <template #empty>
-      <span role="status">{{ loading ? 'Saisons werden geladen …' : 'Keine passende Saison' }}</span>
+      <span role="status">{{ loading ? '' : 'Keine passende Saison' }}</span>
     </template>
   </USelectMenu>
 </template>

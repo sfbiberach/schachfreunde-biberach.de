@@ -34,7 +34,7 @@ describe('season menu directory', () => {
     await revisit.load()
     expect(revisit.seasons.value).toEqual(['2025/26'])
     expect(fetch).toHaveBeenCalledTimes(1)
-    expect(fetch).toHaveBeenCalledWith('/api/league/seasons', { query: { team: 'all' }, retry: 0 })
+    expect(fetch).toHaveBeenCalledWith('/api/league/seasons', { query: { team: 'all' }, retry: 0, timeout: 12_000 })
     expect(useLeagueSeasons('mannschaft-1').seasons.value).toEqual([])
   })
 

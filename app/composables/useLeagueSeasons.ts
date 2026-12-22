@@ -13,7 +13,7 @@ export function useLeagueSeasons(team: string) {
     loading.value = true
     error.value = false
     try {
-      const result = await $fetch('/api/league/seasons', { query: { team }, retry: 0 })
+      const result = await $fetch('/api/league/seasons', { query: { team }, retry: 0, timeout: 12_000 })
       seasons.value = result.seasons
       partial.value = result.partial
       expires.value = Date.now() + (result.partial ? 5 : 30) * 60_000

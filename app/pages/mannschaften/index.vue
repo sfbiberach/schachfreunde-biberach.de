@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WeekFixture } from '~~/shared/types/clubPulse'
+import type { LeagueSchedule, WeekFixture } from '~~/shared/types/clubPulse'
 import type { LeagueDirectoryEntry } from '~~/shared/types/league'
 import { currentLeagueSeason } from '~~/shared/constants/league'
 
@@ -8,6 +8,7 @@ interface Directory {
   games: WeekFixture[]
   season: string
   complete?: boolean
+  schedule?: Pick<LeagueSchedule, 'incomplete' | 'unavailableTeams' | 'staleTeams'>
 }
 
 definePageMeta({
@@ -28,11 +29,13 @@ const preview = import.meta.server && !import.meta.prerender
   ? $fetch<Directory>('/api/league/positions?fixtures=cached', { retry: 0 }).catch(() => null)
   : null
 const { teamLink } = useTeamLink()
-const [{ data: page }, { data: teams }] = await Promise.all([
+const [{ data: page, error: pageError }, { data: teams, error: teamError }] = await Promise.all([
   usePageContent({ collection: 'page', path: '/mannschaften' }),
   useAsyncData('team-directory', () =>
     queryCollection('team').where('published', '=', true).select('stem', 'path', 'title', 'league').all().then(entries => entries.sort(compareTeamStems))),
 ])
+
+checkPageLoad(pageError.value || teamError.value)
 
 if (import.meta.prerender && teams.value) {
   prerenderRoutes(teams.value.map(team => team.path))
@@ -54,11 +57,11 @@ const { data: fresh, execute: loadDirectory, status } = await useFetch<Directory
   deep: false,
   server: false,
   immediate: false,
+  timeout: 12_000,
   retry: 0,
 })
-onMounted(async () => {
-  initial.value = null
-  if (!needsRefresh && directory.value?.season === currentLeagueSeason()) {
+async function refreshDirectory() {
+  if (status.value === 'pending') {
     return
   }
   await loadDirectory()
@@ -67,9 +70,24 @@ onMounted(async () => {
   if (directory.value?.season !== season) {
     directory.value = null
   }
-  if (response?.season === season && (response.games.length || Object.keys(response.positions).length)) {
-    directory.value = { season, positions: response.positions, games: response.games }
+  if (response?.season === season && response.positions && Array.isArray(response.games)) {
+    directory.value = response
   }
+}
+onMounted(() => {
+  initial.value = null
+  if (needsRefresh || directory.value?.season !== currentLeagueSeason()) {
+    void refreshDirectory()
+  }
+})
+const directoryNotice = computed(() => {
+  if (status.value === 'error' || (status.value === 'success' && !directory.value)) {
+    return directory.value ? 'Die angezeigten Daten konnten nicht aktualisiert werden.' : 'Die Mannschaftsdaten konnten nicht geladen werden.'
+  }
+  if (status.value === 'idle') {
+    return
+  }
+  return scheduleAvailability(directory.value?.schedule, teams.value ?? [])
 })
 
 const rankedTeams = computed(() => (teams.value ?? []).map((team) => {
@@ -102,8 +120,10 @@ const header = computed(() => resolvePageHeader(page.value))
         <TeamFixtureTimeline
           :games="directory?.games ?? []"
           :season="directory?.season"
-          :pending="needsRefresh && (status === 'idle' || status === 'pending')"
+          :pending="(needsRefresh && status === 'idle') || status === 'pending'"
+          :notice="directoryNotice"
           class="mb-12 sm:mb-16"
+          @retry="refreshDirectory"
         />
         <div class="grid gap-8 lg:grid-cols-3">
           <section

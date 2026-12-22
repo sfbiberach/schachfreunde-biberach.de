@@ -53,14 +53,15 @@ export async function currentSchedule(event: RequestEvent | undefined, sources: 
   // A fresh portrait with no fixtures is valid. Neither ranks nor weekly byes
   // tell us whether we received all the season's sources.
   const available = new Set(teams.filter(team => !team.historyOnly).map(team => team.path))
-  const unavailableTeams = Object.keys(sources).filter(path => sources[path]!.season === season && !available.has(path))
+  const unavailableTeams = Object.keys(sources).filter(path => !available.has(path))
+  const staleTeams = teams.filter(team => team.historyOnly).map(team => team.path).sort()
   const cacheSeconds = 120
   const complete = teams.length > 0 && available.size === Object.keys(sources).length
   return {
     positions: entries,
     games,
     season,
-    schedule: { ...schedule, incomplete: unavailableTeams.length > 0, unavailableTeams },
+    schedule: { ...schedule, incomplete: unavailableTeams.length > 0, unavailableTeams, staleTeams },
     cacheSeconds: complete && canCacheClubPulse(teams, now, cacheSeconds) ? cacheSeconds : 0,
   }
 }
@@ -97,5 +98,8 @@ export async function archivedSchedule(event: RequestEvent, sources: Sources, se
   }
   const end = `${Number(season.slice(0, 4)) + 1}-06-30`
   const schedule = clubSchedule(teams, end, Date.now(), directory.length, season).weeks()
-  return { ...schedule, incomplete: teams.length < eligible.length || directory.some(entry => entry.partial) }
+  const available = new Set(teams.map(team => team.path))
+  const unavailableTeams = directory.filter(entry => !available.has(entry.path)
+    && (entry.partial || entry.seasons.includes(season))).map(entry => entry.path)
+  return { ...schedule, incomplete: unavailableTeams.length > 0, unavailableTeams }
 }

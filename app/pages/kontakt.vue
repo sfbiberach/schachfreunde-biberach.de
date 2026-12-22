@@ -40,14 +40,16 @@ definePageMeta({
   heroWash: 'overview',
 })
 
-const { data: page } = await usePageContent({
+const { data: page, error: pageError } = await usePageContent({
   collection: 'page',
   path: '/kontakt',
 })
-const { data: users } = await useAsyncData(
+checkPageLoad(pageError.value)
+const { data: users, error: directoryError } = await useAsyncData(
   'contact-directory',
   () => queryCollection('user').select('name', 'avatar', 'contact').all(),
 )
+checkPageLoad(directoryError.value)
 const { copy, copied } = useClipboard()
 const copiedEmail = ref<string>()
 
@@ -81,6 +83,11 @@ function copyEmail(email: string) {
     icon: 'i-ph-check-circle-duotone',
     color: 'success',
     duration: 2500,
+    error: {
+      title: 'Kopieren nicht möglich',
+      description: 'Du kannst die E-Mail-Adresse direkt markieren und kopieren.',
+      color: 'neutral',
+    },
   })
 }
 </script>

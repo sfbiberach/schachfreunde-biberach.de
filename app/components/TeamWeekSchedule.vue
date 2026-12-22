@@ -3,6 +3,7 @@ import type { LeagueSchedule } from '~~/shared/types/clubPulse'
 import { useElementSize, useIntervalFn, useMediaQuery, useNow, useWindowSize } from '@vueuse/core'
 import { berlinLeagueTime } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery, scheduleWeekNumber } from '../utils/clubWeek'
+import { scheduleAvailability } from '../utils/scheduleAvailability'
 import { calendarWeek, mobileScheduleStart, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
 import HEventMonth from '../vendor/happydesigns/HEventMonth.vue'
 
@@ -13,6 +14,7 @@ const props = defineProps<{
   current: string
   seasonName: string
 }>()
+const emit = defineEmits<{ retry: [] }>()
 const showScheduleLoading = useDelayedPending(() => props.status === 'pending')
 const route = useRoute()
 const router = useRouter()
@@ -25,7 +27,16 @@ const alias = computed(() => scheduleTeamAlias(route.query))
 const selected = computed(() => scheduleSelection(paths.value, route.query.team ?? (alias.value ? route.query[alias.value] : undefined)))
 const weeks = computed(() => props.schedule?.weeks.map(week => filterScheduleWeek(week, selected.value || paths.value)) ?? [])
 const games = computed(() => weeks.value.flatMap(week => week.fixtures ?? []))
-const incompleteExport = computed(() => props.schedule?.unavailableTeams?.some(path => !selected.value || path === selected.value))
+const availability = computed(() => scheduleAvailability(props.schedule, props.teams, selected.value))
+const notice = computed(() => {
+  if (props.status === 'missing') {
+    return 'Für diese Saison ist kein Spielplan hinterlegt.'
+  }
+  if (props.status === 'error') {
+    return games.value.length ? 'Aktualisierung fehlgeschlagen. Die angezeigten Spiele können veraltet sein.' : 'Der Spielplan konnte nicht geladen werden.'
+  }
+  return availability.value
+})
 const archive = computed(() => props.seasonName !== props.current ? props.seasonName : undefined)
 const rows = computed(() => scheduleRows(games.value, props.seasonName))
 const nextId = computed(() => archive.value ? undefined : nextLeagueMatchId(rows.value, clock.value))
@@ -373,98 +384,108 @@ onMounted(() => {
         aria-label="Spielplanaktionen"
         class="flex min-h-7 flex-wrap items-center gap-1 ms-auto md:ms-2"
       >
-        <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" :incomplete="incompleteExport" />
+        <TeamScheduleDownload v-if="games.length" :games="games" :season="seasonName" :team="scheduleTeamQuery(selected)" :incomplete="!!notice" />
       </div>
     </div>
-    <p v-if="error || partial || (archive && schedule?.incomplete)" role="status" class="text-sm text-muted">
+    <p v-if="(error || partial) && !notice" role="status" class="text-sm text-muted">
       <template v-if="error">
         Saisonliste derzeit nicht verfügbar.
       </template>
       <template v-else>
-        {{ partial ? 'Die Saisonliste ist unvollständig.' : 'Einzelne historische Spielpläne sind nicht verfügbar.' }}
+        Die Saisonliste ist unvollständig.
       </template>
     </p>
-    <p v-if="status === 'error'" role="status" class="min-h-[50svh] text-muted">
-      Spielplan derzeit nicht verfügbar.
-    </p>
-    <p v-else-if="!schedule" role="status" class="min-h-[50svh] text-muted">
+    <div v-if="notice" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted" :class="{ 'min-h-[50svh] content-start': !games.length }">
+      <p role="status">
+        {{ notice }}
+      </p>
+      <UButton v-if="status === 'missing'" variant="link" class="px-0" @click="selectSeason(current)">
+        Zur aktuellen Saison
+      </UButton>
+      <UButton v-else variant="link" class="px-0" :disabled="status === 'pending'" :loading="showScheduleLoading" @click="emit('retry')">
+        Erneut versuchen
+      </UButton>
+    </div>
+    <p v-if="!schedule && !notice" role="status" :aria-busy="status === 'pending'" class="min-h-[50svh] text-muted">
       <span v-if="showScheduleLoading">Spielplan wird geladen …</span>
     </p>
-    <HEventMonth
-      v-else-if="calendar"
-      class="schedule-month"
-      locale="de-DE"
-      :labels="calendarLabels"
-      :items="events"
-      :today="now.date"
-      :month="month"
-      :selected="date"
-      :selected-week="requested?.from"
-      :week-number="scheduleWeekNumber"
-      :min="`${season}-07-01`"
-      :max="`${season + 1}-06-30`"
-      @select="selectDay"
-      @select-week="selectWeek"
-      @update:month="selectMonth"
-    >
-      <template #item="{ item }">
-        <span
-          class="block truncate bg-elevated px-1.5"
-          :class="item.confirmed ? 'text-toned' : 'text-highlighted'"
-        >{{ item.label }}</span>
-      </template>
-      <template #compact="{ visible, hidden }">
-        <span
-          v-for="item in visible"
-          :key="item.id"
-          class="size-1 rounded-full bg-current"
-          :class="{ 'opacity-70': item.confirmed }"
-        />
-        <span v-if="hidden">+{{ hidden }}</span>
-      </template>
-      <template #overview="{ monthLabel }">
-        <section class="min-w-0 space-y-4" aria-labelledby="agenda-month">
-          <h2 id="agenda-month" class="type-functional text-lg font-semibold text-highlighted">
-            Begegnungen im {{ monthLabel }}
-          </h2>
-          <TeamScheduleCards v-if="monthGames.length" :games="monthGames" :season="seasonName" stacked />
-          <p v-else class="text-sm text-muted">
-            Für diesen Monat liegen keine Begegnungen vor.
-          </p>
-        </section>
-      </template>
-      <template #detail="{ date: selectedDate }">
-        <section class="min-w-0 space-y-4" aria-labelledby="agenda-day">
-          <div class="flex items-center justify-between gap-2">
-            <h2 id="agenda-day" class="type-functional text-lg font-semibold text-highlighted">
-              {{ requested ? `KW ${scheduleWeekNumber(requested.from)} · ${formatMatchWeek(requested)}` : formatLeagueDate(selectedDate) }}
+    <template v-if="schedule && (!notice || games.length)">
+      <HEventMonth
+        v-if="calendar"
+        class="schedule-month"
+        locale="de-DE"
+        :labels="calendarLabels"
+        :items="events"
+        :today="now.date"
+        :month="month"
+        :selected="date"
+        :selected-week="requested?.from"
+        :week-number="scheduleWeekNumber"
+        :min="`${season}-07-01`"
+        :max="`${season + 1}-06-30`"
+        @select="selectDay"
+        @select-week="selectWeek"
+        @update:month="selectMonth"
+      >
+        <template #item="{ item }">
+          <span
+            class="block truncate bg-elevated px-1.5"
+            :class="item.confirmed ? 'text-toned' : 'text-highlighted'"
+          >{{ item.label }}</span>
+        </template>
+        <template #compact="{ visible, hidden }">
+          <span
+            v-for="item in visible"
+            :key="item.id"
+            class="size-1 rounded-full bg-current"
+            :class="{ 'opacity-70': item.confirmed }"
+          />
+          <span v-if="hidden">+{{ hidden }}</span>
+        </template>
+        <template #overview="{ monthLabel }">
+          <section class="min-w-0 space-y-4" aria-labelledby="agenda-month">
+            <h2 id="agenda-month" class="type-functional text-lg font-semibold text-highlighted">
+              Begegnungen im {{ monthLabel }}
             </h2>
-            <UTooltip v-if="!requested" text="Link zu diesem Tag kopieren">
-              <UButton
-                aria-label="Link zu diesem Tag kopieren" icon="i-lucide-link"
-                color="neutral" variant="ghost" size="sm" square @click="copyDayLink"
-              />
-            </UTooltip>
-          </div>
-          <TeamScheduleCards v-if="agenda.length" :games="agenda" :season="seasonName" stacked :single-day="!requested" />
-          <p v-else class="text-sm text-muted">
-            {{ coverage?.partial === false ? 'Spielfrei' : 'Für diesen Zeitraum liegen keine gesicherten Begegnungen vor.' }}
-          </p>
-        </section>
-      </template>
-    </HEventMonth>
-    <p v-else-if="!games.length" role="status" class="min-h-[50svh] text-muted">
-      {{ weeks.length && weeks.every(week => week.partial === false) ? 'Keine Begegnungen im erfassten Zeitraum.' : 'Für diese Auswahl liegen keine gesicherten Begegnungen vor.' }}
-    </p>
-    <TeamMatchTable
-      v-else
-      :matches="visibleRows"
-      :season="seasonName"
-      :next-id="nextId"
-      :page-scroll="mobile"
-      :earlier="earlier"
-      @show-earlier="revealEarlier"
-    />
+            <TeamScheduleCards v-if="monthGames.length" :games="monthGames" :season="seasonName" stacked />
+            <p v-else class="text-sm text-muted">
+              Für diesen Monat liegen keine Begegnungen vor.
+            </p>
+          </section>
+        </template>
+        <template #detail="{ date: selectedDate }">
+          <section class="min-w-0 space-y-4" aria-labelledby="agenda-day">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="agenda-day" class="type-functional text-lg font-semibold text-highlighted">
+                {{ requested ? `KW ${scheduleWeekNumber(requested.from)} · ${formatMatchWeek(requested)}` : formatLeagueDate(selectedDate) }}
+              </h2>
+              <UTooltip v-if="!requested" text="Link zu diesem Tag kopieren">
+                <UButton
+                  aria-label="Link zu diesem Tag kopieren" icon="i-lucide-link"
+                  color="neutral" variant="ghost" size="sm" square @click="copyDayLink"
+                />
+              </UTooltip>
+            </div>
+            <TeamScheduleCards v-if="agenda.length" :games="agenda" :season="seasonName" stacked :single-day="!requested" />
+            <p v-else class="text-sm text-muted">
+              {{ coverage?.partial === false ? 'Spielfrei' : 'Für diesen Zeitraum liegen keine gesicherten Begegnungen vor.' }}
+            </p>
+          </section>
+        </template>
+      </HEventMonth>
+      <p v-else-if="!games.length" role="status" class="min-h-[50svh] text-muted">
+        Für diese Auswahl sind keine Begegnungen hinterlegt.
+      </p>
+      <TeamMatchTable
+        v-else
+        :matches="visibleRows"
+        :season="seasonName"
+        :next-id="nextId"
+        :page-scroll="mobile"
+        :earlier="earlier"
+        @show-earlier="revealEarlier"
+      />
+    </template>
     <span v-if="calendar" role="status" class="sr-only">
       <template v-if="schedule">
         {{ requested ? formatMatchWeek(requested) : date ? formatLeagueDate(date) : 'Monatsübersicht' }}

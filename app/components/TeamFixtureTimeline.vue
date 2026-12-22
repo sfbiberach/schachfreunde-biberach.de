@@ -2,7 +2,8 @@
 import type { WeekFixture } from '~~/shared/types/clubPulse'
 import { scheduleRows } from '../utils/scheduleList'
 
-const props = defineProps<{ games: WeekFixture[], season?: string, pending: boolean }>()
+const props = defineProps<{ games: WeekFixture[], season?: string, pending: boolean, notice?: string }>()
+const emit = defineEmits<{ retry: [] }>()
 const showLoading = useDelayedPending(() => props.pending && !props.games.length)
 const rows = computed(() => props.season
   ? scheduleRows(props.games, props.season).map(game => ({
@@ -105,13 +106,21 @@ watch(track, (list) => {
         </ULink>
       </li>
     </ol>
-    <div v-else class="flex min-h-[7.375rem] items-center gap-4 overflow-hidden sm:min-h-[7.125rem]" :aria-busy="pending">
+    <div v-else-if="!notice" class="flex min-h-[7.375rem] items-center gap-4 overflow-hidden sm:min-h-[7.125rem]" :aria-busy="pending">
       <template v-if="showLoading">
         <USkeleton v-for="n in 4" :key="n" class="h-20 w-[85%] shrink-0 sm:flex-1" :class="{ 'hidden lg:block': n === 3, 'hidden xl:block': n === 4 }" />
       </template>
-      <p v-else-if="!pending" class="text-sm text-muted">
-        Derzeit sind keine Begegnungen verfügbar.
+      <p v-else-if="!pending && !notice" class="text-sm text-muted">
+        Für diese Saison sind keine Begegnungen hinterlegt.
       </p>
+    </div>
+    <div v-if="notice" class="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+      <p role="status">
+        {{ notice }}
+      </p>
+      <UButton variant="link" class="px-0" :disabled="pending" @click="emit('retry')">
+        Erneut versuchen
+      </UButton>
     </div>
   </section>
 </template>

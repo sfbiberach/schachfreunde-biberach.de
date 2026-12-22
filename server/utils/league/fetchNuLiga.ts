@@ -58,6 +58,22 @@ function sourceCacheKey(source: LeagueSource) {
   return `nitro/functions:nuliga-team:${Math.abs(hash >>> 0).toString(36)}.json`
 }
 
+// Reject corrupt or mismatched KV entries before either the detail SWR or
+// the directory can serve them. A normal refresh can then repair the key.
+function validatedEntry(entry: LeagueCacheEntry | null, source: LeagueSource, now: number) {
+  const value = leagueTeamSnapshotSchema.safeParse(entry?.value).data
+  if (!value || value.season !== source.season || value.team.name !== source.teamName
+    || Date.parse(value.fetchedAt) > now) {
+    return null
+  }
+  const portrait = new URL(value.sourceUrl)
+  const group = new URL(source.groupUrl)
+  if (portrait.origin !== group.origin || (portrait.searchParams.has('group') && portrait.searchParams.get('group') !== group.searchParams.get('group'))) {
+    return null
+  }
+  return { value }
+}
+
 const readTeam = createLeagueTeamCache()
 
 // Share a refresh with team details and
@@ -110,20 +126,14 @@ export async function readLeaguePositions(
       return
     }
     const key = sourceCacheKey(source)
-    const entry = await readTeam.peek(key, { read: key => cache.getItem<LeagueCacheEntry>(key) })
-    const saved = leagueTeamSnapshotSchema.safeParse(entry?.value).data
-    const updated = scheduleEvent && (!entry || (saved && isLeagueSnapshotStale(saved, now)))
+    const entry = await readTeam.peek(key, { read: async key => validatedEntry(await cache.getItem<LeagueCacheEntry>(key), source, now) })
+    const saved = entry?.value
+    const updated = scheduleEvent && (!saved || isLeagueSnapshotStale(saved, now))
       ? await refreshScheduleTeam(scheduleEvent, source, key)
       : undefined
-    const snapshot = updated ? leagueTeamSnapshotSchema.safeParse(updated).data : saved
     const checkedAt = scheduleEvent ? Date.now() : now
-    if (!snapshot || snapshot.season !== season || snapshot.team.name !== source.teamName
-      || Date.parse(snapshot.fetchedAt) > checkedAt) {
-      return
-    }
-    const portrait = new URL(snapshot.sourceUrl)
-    const group = new URL(source.groupUrl)
-    if (portrait.origin !== group.origin || (portrait.searchParams.has('group') && portrait.searchParams.get('group') !== group.searchParams.get('group'))) {
+    const snapshot = validatedEntry(updated ? { value: updated } : entry, source, checkedAt)?.value
+    if (!snapshot) {
       return
     }
     // A rank can expire overnight while Sunday's recorded scores remain useful.
@@ -143,7 +153,7 @@ export async function readLeaguePositions(
 export function getCachedLeagueTeam(event: RequestEvent, source: LeagueSource, options?: LeagueCacheOptions) {
   const cache = useStorage('cache')
   return readTeam(sourceCacheKey(source), {
-    read: key => cache.getItem<LeagueCacheEntry>(key),
+    read: async key => validatedEntry(await cache.getItem<LeagueCacheEntry>(key), source, Date.now()),
     write: (key, entry) => cache.setItem(key, entry),
     defer: (promise) => {
       if ('waitUntil' in event && typeof event.waitUntil === 'function') {

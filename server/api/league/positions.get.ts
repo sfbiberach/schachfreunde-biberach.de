@@ -4,11 +4,12 @@ import { archivedSchedule, currentSchedule, directoryPreview } from '../../utils
 
 // One public overview per Worker isolate, with the same strict freshness window
 // as the current-season API. Never cache partial results or historical queries.
-type Preview = Awaited<ReturnType<typeof directoryPreview>> & { complete: boolean }
+type Preview = ReturnType<typeof rememberPreview>
 let cached: { preview: Preview, expires: number } | undefined
 
-function rememberPreview({ positions, games, season, cacheSeconds }: Awaited<ReturnType<typeof currentSchedule>>, started: number) {
-  const preview = { positions, games, season, complete: cacheSeconds > 0 }
+function rememberPreview({ positions, games, season, schedule, cacheSeconds }: Awaited<ReturnType<typeof currentSchedule>>, started: number) {
+  const { incomplete, unavailableTeams, staleTeams } = schedule
+  const preview = { positions, games, season, complete: cacheSeconds > 0, schedule: { incomplete, unavailableTeams, staleTeams } }
   if (cacheSeconds) {
     cached = { preview, expires: started + cacheSeconds * 1000 }
   }

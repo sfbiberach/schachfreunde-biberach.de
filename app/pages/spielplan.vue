@@ -22,20 +22,25 @@ onPrehydrate(() => {
   }
 })
 
-const { data: teams } = await useAsyncData('schedule-teams', () =>
+const { data: teams, error: teamError } = await useAsyncData('schedule-teams', () =>
   queryCollection('team').where('published', '=', true).select('stem', 'path', 'title').all().then(entries => entries.sort(compareTeamStems)))
 
+checkPageLoad(teamError.value)
 const route = useRoute()
 const current = currentLeagueSeason()
 const season = computed(() => scheduleSeason(route.query.saison, current))
 const schedule = shallowRef<LeagueSchedule>()
 const status = ref('pending')
+const attempt = ref(0)
 const archives = new Map<string, LeagueSchedule>()
 
 // Load only the requested season. Team, date and calendar changes are local.
-onMounted(() => watch(season, async (value, _, onCleanup) => {
-  schedule.value = archives.get(value)
-  if (schedule.value) {
+onMounted(() => watch([season, attempt], async ([value], previous, onCleanup) => {
+  // Keep the last valid rows only during a retry of this exact season.
+  if (previous[0] !== value) {
+    schedule.value = archives.get(value)
+  }
+  if (archives.has(value)) {
     status.value = 'success'
     return
   }
@@ -46,9 +51,13 @@ onMounted(() => watch(season, async (value, _, onCleanup) => {
     const response = await $fetch<{ schedule: LeagueSchedule }>('/api/league/positions', {
       query: { fixtures: '1', season: value === current ? undefined : value },
       signal: controller.signal,
+      timeout: 20_000,
       retry: 0,
     })
     if (!controller.signal.aborted) {
+      if (!Array.isArray(response?.schedule?.weeks)) {
+        throw new Error('Invalid schedule')
+      }
       schedule.value = response.schedule
       if (value !== current && !response.schedule.incomplete) {
         archives.set(value, response.schedule)
@@ -56,9 +65,10 @@ onMounted(() => watch(season, async (value, _, onCleanup) => {
       status.value = 'success'
     }
   }
-  catch {
+  catch (error) {
     if (!controller.signal.aborted) {
-      status.value = 'error'
+      const code = (error as { statusCode?: number }).statusCode
+      status.value = value !== current && (code === 404 || code === 400) ? 'missing' : 'error'
     }
   }
 }, { immediate: true }))
@@ -75,7 +85,7 @@ onMounted(() => watch(season, async (value, _, onCleanup) => {
     <div class="relative flow-root bg-default">
       <UContainer>
         <UPageBody class="max-md:mt-4">
-          <TeamWeekSchedule :teams="teams ?? []" :schedule="schedule" :status="status" :season-name="season" :current="current" />
+          <TeamWeekSchedule :teams="teams ?? []" :schedule="schedule" :status="status" :season-name="season" :current="current" @retry="attempt++" />
         </UPageBody>
       </UContainer>
     </div>
