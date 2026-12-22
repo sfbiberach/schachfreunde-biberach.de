@@ -343,3 +343,53 @@ server-side secret bindings. Runtime safety here comes from removing access
 paths and from the injected-binding checks, not from an assumption that
 version upload clears inherited bindings. No upload was used to test the
 binding-free manifest.
+
+## Release #59 · December 2026
+
+Nuxt stays on 4.7.1. Use the committed lockfile with pnpm 11.11.0. The migration
+pairs [Nuxt SEO 6](https://nuxtseo.com/docs/nuxt-seo/releases/v6) with
+[OG Image 7](https://nuxtseo.com/docs/og-image/releases/v7). It also includes
+[Nuxt UI 4.13.3](https://github.com/nuxt/ui/releases/tag/v4.13.3), Vue 3.5.48,
+VueUse 15, Nitro 3.0.261211-rc, PWA 2 and Vitest 5. The Nitro KV configuration
+still uses the existing NULIGA_CACHE binding. The obsolete Nitro and link
+checker patches and Workbox overrides have been removed. Content 3.17.0 and
+Studio 1.8.2 still need their existing patches. Keep better-sqlite3 on the
+12.x dependency line shared with @happydesigns/ui 0.20.2. Installing v13
+alongside it resolved two separate Content instances with incompatible types.
+
+### Worker verification
+
+- Run the production build locally with isolated D1 and KV IDs. Use the
+  existing signing secret in the hosting environment only. OG Image 7
+  prefers NUXT_APP_SECRET and accepts the deprecated NUXT_OG_IMAGE_SECRET
+  fallback. Verify the active binding is at least 32 characters before
+  release. Keep signing enabled and avoid a simultaneous key rotation.
+- Run `node scripts/check-legacy-team-og.mjs`. It checks 60 previous static
+  assets by digest, six exact team redirects and a signed dynamic image with
+  a disposable local secret. The negative tests exercise a worker without a
+  secret and requests with absent or invalid signatures.
+- The build validator checks static references for both aspect ratios.
+  Run the localhost Worker check above to fetch actual PNGs and verify
+  their dimensions. A prerendered page needs two independent OG image keys
+  because v7 retains only the final image for each key.
+- In a fresh local browser, fail the positions endpoint, retry, then serve a
+  partial response with only team two missing. Verify its missing-data text,
+  no download without fixtures, and a normal list when selecting team one.
+  Also try stale results, a valid empty list, a missing archive, calendar
+  failure, team detail failure and an unknown team path. During a retry only
+  data for the same team and season may remain visible. Provider cooldowns
+  are shared across visitors. Retrying the API does not force a nuLiga crawl.
+
+### Remaining dependency risk
+
+The December 22 lockfile audit reports 34 advisories (27 high, 6 moderate,
+1 low, 0 critical). Re-run `pnpm audit` when reviewing. The tar 7 dependency
+is used by node-pre-gyp through NFT. The patched major is outside the parent
+range. The remaining minimatch and KaTeX paths involve packaging and lint.
+NuLiga reads use cheerio/slim and htmlparser2. The regular Cheerio entry with
+parse5 is used by local checks. Content still depends on Zod 3 and its
+development socket client pins ws 8.21.x. Runtime league and calendar schemas
+use the direct Zod 4 dependency. Studio brings IPX, sharp and CSS selector
+dependencies. The Worker stubs native sharp. Reassess before enabling native
+image processing or accepting untrusted uploads. Revisit those dependencies
+through compatible upstream updates.

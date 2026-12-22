@@ -106,6 +106,11 @@ export default defineAppConfig({
               icon: 'i-ph-castle-turret-duotone',
             },
             {
+              label: 'Spielplan',
+              to: '/spielplan',
+              icon: 'i-lucide-calendar-days',
+            },
+            {
               label: 'Turniere',
               to: '/turniere',
               icon: 'i-ph-trophy-duotone',
@@ -189,26 +194,37 @@ export default defineAppConfig({
       links: [
         {
           label: 'Startseite',
+          description: 'Verein und Training',
           to: '/',
           icon: 'i-ph-house-duotone',
         },
         {
           label: 'Blog',
+          description: 'Berichte und Neuigkeiten',
           to: '/blog',
           icon: 'i-ph-newspaper',
         },
         {
           label: 'Mannschaften',
+          description: 'Spielplan und Tabellen',
           to: '/mannschaften',
           icon: 'i-ph-castle-turret-duotone',
         },
         {
+          label: 'Spielplan',
+          description: 'Termine und Ergebnisse',
+          to: '/spielplan',
+          icon: 'i-lucide-calendar-days',
+        },
+        {
           label: 'Turniere',
+          description: 'Termine und Formate',
           to: '/turniere',
           icon: 'i-ph-trophy-duotone',
         },
         {
           label: 'Kontakt',
+          description: 'E-Mail und Anfahrt',
           to: '/kontakt',
           icon: 'i-ph-envelope-simple-duotone',
         },
@@ -334,7 +350,7 @@ export default defineAppConfig({
           },
         ],
         backButton: {
-          label: 'Zurück zur Übersicht',
+          label: 'Zurück zu den Mannschaften',
           icon: 'i-ph-arrow-left',
         },
         list: {
@@ -376,6 +392,16 @@ export default defineAppConfig({
       jugend: 'orange',
       mannschaft: 'green',
       verein: 'blue',
+    },
+    alert: {
+      compoundVariants: [
+        { color: 'neutral', variant: 'subtle', class: { root: 'ring-default' } },
+      ],
+    },
+    button: {
+      compoundVariants: [
+        { color: 'neutral', variant: ['outline', 'subtle'], class: { base: 'ring-default' } },
+      ],
     },
     contentToc: {
       defaultVariants: {

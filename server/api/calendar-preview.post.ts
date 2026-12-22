@@ -1,13 +1,10 @@
-import type { HomeCalendarPreview } from '../../shared/types/homeCalendar'
 import { createError, defineHandler } from 'nuxt/server'
-import { fetchHomeCalendar } from '../utils/homeCalendar'
+import { isClubTraining } from '../../shared/constants/homeCalendar'
+import { CalendarCooldown, createHomeCalendarCache } from '../utils/homeCalendarCache'
 
-const interval = 15 * 60_000
-let nextAttemptAt = 0
-let lastResult: HomeCalendarPreview | undefined
-let inFlight: Promise<HomeCalendarPreview> | undefined
+const readCalendar = createHomeCalendarCache()
 
-export default defineHandler(async ({ req, res }): Promise<HomeCalendarPreview> => {
+export default defineHandler(async ({ req, res }) => {
   res.headers.set('Cache-Control', 'no-store')
   const fetchSite = req.headers.get('sec-fetch-site')
   if (req.headers.get('origin') !== new URL(req.url).origin
@@ -15,35 +12,30 @@ export default defineHandler(async ({ req, res }): Promise<HomeCalendarPreview> 
     throw createError({ status: 404 })
   }
 
-  const now = Date.now()
-  if (!inFlight && now < nextAttemptAt) {
-    if (lastResult) {
-      return { ...lastResult, source: 'memory' }
-    }
-    res.headers.set('Retry-After', String(Math.ceil((nextAttemptAt - now) / 1000)))
-    throw createError({ status: 429 })
-  }
-
-  // Keep the per-isolate cooldown and let simultaneous visits share the request.
-  if (!inFlight) {
-    nextAttemptAt = now + interval
-    lastResult = undefined
-    inFlight = fetchHomeCalendar()
-      .then((events) => {
-        lastResult = { events, fetchedAt: new Date().toISOString(), source: 'feed' }
-        return lastResult
-      })
-      .finally(() => {
-        inFlight = undefined
-      })
-    if ('waitUntil' in req && typeof req.waitUntil === 'function') {
-      req.waitUntil(inFlight.catch(() => {}))
-    }
-  }
+  const query = new URL(req.url).searchParams
+  const cache = useStorage('cache')
   try {
-    return await inFlight
+    const agenda = await readCalendar({
+      read: key => cache.getItem(key),
+      write: (key, value, ttl) => cache.setItem(key, value, { ttl }),
+    }, (work) => {
+      if ('waitUntil' in req && typeof req.waitUntil === 'function') {
+        req.waitUntil(work)
+      }
+    }, query.get('recheck') === '1')
+    if (query.get('view') === 'training') {
+      return {
+        ...agenda,
+        events: agenda.stale ? [] : agenda.events.filter(isClubTraining).map(({ title, start, allDay }) => ({ title, start, allDay })),
+      }
+    }
+    return agenda
   }
-  catch {
+  catch (error) {
+    if (error instanceof CalendarCooldown) {
+      res.headers.set('Retry-After', String(error.seconds))
+      throw createError({ status: 429 })
+    }
     throw createError({ status: 502, statusText: 'Calendar temporarily unavailable' })
   }
 })

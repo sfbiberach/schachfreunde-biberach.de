@@ -10,8 +10,8 @@ const article = '/blog/article/biberacher-schachsommer-2025'
 const canonical = 'https://www.schachfreunde-biberach.de'
 let failures = 0
 
-async function request(path) {
-  return fetch(new URL(path, base), { redirect: 'manual', signal: AbortSignal.timeout(15000) })
+async function request(path, headers) {
+  return fetch(new URL(path, base), { headers, redirect: 'manual', signal: AbortSignal.timeout(15000) })
 }
 
 async function check(name, run) {
@@ -68,6 +68,62 @@ await check('navigation and search indexes return JSON', async () => {
     assert.match(response.headers.get('content-type') ?? '', /json/, route)
     assert((await response.text()).length > 2, route)
   }
+})
+
+await check('individual WhatsApp previews and standard wide cards', async () => {
+  const urls = new Set()
+  for (const path of ['/mannschaften', '/mannschaften/mannschaft-1', '/mannschaften/mannschaft-jugend-1', '/spielplan', '/blog']) {
+    for (const agent of ['WhatsApp/2.24.20.72 A', 'Discordbot/2.0', 'WhatsApp/2.24.20.72 i']) {
+      const square = agent.startsWith('WhatsApp/')
+      const response = await request(`${path}?preview=check`, { 'User-Agent': agent })
+      assert.equal(response.status, 200)
+      assert.match(response.headers.get('vary') ?? '', /user-agent/i)
+      const $ = load(await response.text())
+      const image = $('meta[property="og:image"]')
+      assert.equal(image.length, 1)
+      assert($('meta[property="og:description"]').attr('content'))
+      const alt = $('meta[property="og:image:alt"]').attr('content')
+      assert(alt?.includes('Schachfreunde Heilbronn-Biberach'))
+      if (path.startsWith('/mannschaften/')) {
+        assert(alt.startsWith($('meta[property="og:title"]').attr('content')))
+      }
+      const url = new URL(image.attr('content'))
+      assert.equal(url.origin, canonical)
+      // The Worker can return a static, prerendered page or a signed SSR card.
+      if (url.pathname.startsWith('/_og/d/')) {
+        assert.match(url.pathname, /(?:,|%2C)s_[^./]+\.png$/i)
+      }
+      else {
+        assert.match(url.pathname, /^\/_og\/s\/o_[a-f0-9]+\.png$/)
+      }
+      const png = await request(url.pathname + url.search)
+      assert.equal(png.status, 200)
+      assert.match(png.headers.get('content-type') ?? '', /^image\/png/)
+      const bytes = await png.arrayBuffer()
+      const pixels = new DataView(bytes)
+      if (!square) {
+        const twitter = $('meta[name="twitter:image"]')
+        assert.equal(twitter.length, 1)
+        // OG v7 can serialize the same props in different orders for the
+        // composable return value and final head. Check the actual images.
+        const link = new URL(twitter.attr('content'))
+        assert.equal(link.origin, canonical)
+        if (link.href !== url.href) {
+          const alternate = await request(link.pathname + link.search)
+          assert.equal(alternate.status, 200)
+          assert.deepEqual(await alternate.arrayBuffer(), bytes)
+        }
+      }
+      if (square) {
+        assert.match(response.headers.get('cache-control') ?? '', /no-store/)
+      }
+      const dimensions = ['width', 'height'].map(key => Number($(`meta[property="og:image:${key}"]`).attr('content')))
+      assert.deepEqual(dimensions, square ? [1080, 1080] : [1200, 630])
+      assert.deepEqual([pixels.getUint32(16), pixels.getUint32(20)], dimensions)
+      urls.add(url.href)
+    }
+  }
+  assert.equal(urls.size, 10)
 })
 
 await check('trailing slash redirects to the canonical route', async () => {

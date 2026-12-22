@@ -19,7 +19,6 @@ useHead({
   htmlAttrs: {
     lang: 'de',
     dir: 'ltr',
-    class: 'scroll-smooth',
   },
 })
 

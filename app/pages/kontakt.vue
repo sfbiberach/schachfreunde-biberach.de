@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useTimeoutFn } from '@vueuse/core'
 import { ContactDirectoryEntry, ContactTrainingTimes } from '#components'
+import { overviewAction } from '~/utils/overviewAction'
 
 type ContactGroupId = 'board' | 'sport-youth' | 'organization'
 
@@ -39,16 +41,21 @@ definePageMeta({
   heroWash: 'overview',
 })
 
-const { data: page } = await usePageContent({
+const { data: page, error: pageError } = await usePageContent({
   collection: 'page',
   path: '/kontakt',
 })
-const { data: users } = await useAsyncData(
+checkPageLoad(pageError.value)
+const { data: users, error: directoryError } = await useAsyncData(
   'contact-directory',
   () => queryCollection('user').select('name', 'avatar', 'contact').all(),
 )
-const { copy, copied } = useClipboard()
+checkPageLoad(directoryError.value)
+const toast = useToast()
 const copiedEmail = ref<string>()
+const { start: resetCopied } = useTimeoutFn(() => {
+  copiedEmail.value = undefined
+}, 1500, { immediate: false })
 
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Ansprechpartner' })
@@ -67,20 +74,24 @@ const contactGroups = computed(() => {
 const directoryGroups = computed(() => contactGroups.value.filter(group => group.people.length))
 const generalContact = computed(() => contactGroups.value.find(group => group.id === 'board')?.people[0]?.contact.email)
 
-function emailWasCopied(email: string) {
-  return copied.value && copiedEmail.value === email
-}
-
-function copyEmail(email: string) {
-  copiedEmail.value = email
-  copy(email, {
-    id: `contact-email-copy:${email}`,
-    title: 'E-Mail-Adresse kopiert',
-    description: email,
-    icon: 'i-ph-check-circle-duotone',
-    color: 'success',
-    duration: 2500,
-  })
+async function copyEmail(email: string) {
+  copiedEmail.value = undefined
+  const id = 'contact-email-copy'
+  try {
+    await navigator.clipboard.writeText(email)
+    copiedEmail.value = email
+    resetCopied()
+    toast.add({ id, title: 'E-Mail-Adresse kopiert', description: email, icon: 'i-ph-check-circle-duotone', color: 'success', duration: 2500 })
+  }
+  catch {
+    toast.add({
+      id,
+      title: 'Kopieren nicht möglich',
+      icon: 'i-lucide-info',
+      description: 'Du kannst die E-Mail-Adresse direkt markieren und kopieren.',
+      color: 'neutral',
+    })
+  }
 }
 </script>
 
@@ -102,10 +113,9 @@ function copyEmail(email: string) {
         <template #links>
           <UButton
             v-if="generalContact"
+            v-bind="overviewAction"
             :to="`mailto:${generalContact}`"
             icon="i-lucide-mail"
-            color="neutral"
-            variant="outline"
             label="E-Mail"
             aria-label="E-Mail schreiben"
           />
@@ -149,7 +159,7 @@ function copyEmail(email: string) {
                   :email="person.contact.email"
                   :avatar="person.avatar?.src"
                   :responsibilities="person.contact.responsibilities"
-                  :copied="emailWasCopied(person.contact.email)"
+                  :copied="copiedEmail === person.contact.email"
                   @copy="copyEmail"
                 />
               </ul>
@@ -187,7 +197,7 @@ function copyEmail(email: string) {
                   :email="person.contact.email"
                   :avatar="person.avatar?.src"
                   :responsibilities="person.contact.responsibilities"
-                  :copied="emailWasCopied(person.contact.email)"
+                  :copied="copiedEmail === person.contact.email"
                   @copy="copyEmail"
                 />
               </ul>

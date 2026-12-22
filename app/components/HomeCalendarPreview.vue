@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HomeCalendarPreview } from '../../shared/types/homeCalendar'
 import { useIntersectionObserver } from '@vueuse/core'
-import { HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
+import { displayedCalendarAge, HOME_CALENDAR_EMBED } from '../../shared/constants/homeCalendar'
 
-defineProps<{ today: string }>()
+const props = defineProps<{ today: string, now: number }>()
 
 // With scripting enabled the HTML parser keeps noscript contents as raw text.
 const fallbackLink = `<a href="${HOME_CALENDAR_EMBED.replaceAll('&', '&amp;')}" class="text-sm text-primary underline">Vereinskalender in Google öffnen</a>`
@@ -11,39 +11,83 @@ const fallbackLink = `<a href="${HOME_CALENDAR_EMBED.replaceAll('&', '&amp;')}" 
 const calendar = useTemplateRef('calendar')
 const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
 const agenda = shallowRef<HomeCalendarPreview>()
+const summary = shallowRef<Pick<HomeCalendarPreview, 'fetchedAt' | 'stale'> & {
+  events: Pick<HomeCalendarPreview['events'][number], 'title' | 'start' | 'allDay'>[]
+}>()
+const age = computed(() => agenda.value && displayedCalendarAge(agenda.value, props.now))
 const showSkeleton = useDelayedPending(() => status.value === 'pending' && !agenda.value)
 const controller = new AbortController()
 
-async function loadAgenda() {
-  if (status.value !== 'idle') {
-    return
+async function loadCalendar(view: 'training' | 'agenda') {
+  const full = view === 'agenda'
+  if (full) {
+    if (status.value === 'pending') {
+      return
+    }
+    if (age.value === 'expired') {
+      agenda.value = undefined
+    }
+    status.value = 'pending'
   }
-  status.value = 'pending'
+  const read = (recheck = false) => $fetch<HomeCalendarPreview>('/api/calendar-preview', {
+    method: 'POST',
+    query: { view: full ? undefined : 'training', recheck: recheck ? '1' : undefined },
+    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+    retry: 0,
+  })
+  function display(data: HomeCalendarPreview) {
+    if (full) {
+      agenda.value = data
+      status.value = 'success'
+    }
+    // A later lazy agenda request can finish before the training projection.
+    if (!summary.value || data.fetchedAt >= summary.value.fetchedAt) {
+      summary.value = data
+    }
+  }
+
   try {
-    agenda.value = await $fetch<HomeCalendarPreview>('/api/calendar-preview', {
-      method: 'POST',
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
-      retry: 0,
-    })
-    status.value = 'success'
+    const data = await read()
+    display(data)
+    if (data.stale && !controller.signal.aborted) {
+      const updated = await read(true)
+      if (!updated.stale) {
+        display(updated)
+      }
+    }
   }
   catch {
-    if (!controller.signal.aborted) {
+    if (full && !agenda.value && !controller.signal.aborted) {
       status.value = 'error'
     }
   }
 }
 
+function loadAgenda() {
+  if (status.value === 'idle') {
+    void loadCalendar('agenda')
+  }
+}
+
+defineExpose({ summary })
+
+const proximity = 96
+
 const { isSupported, stop } = useIntersectionObserver(calendar, (entries) => {
   if (entries.some(entry => entry.isIntersecting)) {
     stop()
-    void loadAgenda()
+    loadAgenda()
   }
-}, { rootMargin: '240px 0px' })
+}, { rootMargin: `${proximity}px 0px` })
 
 onMounted(() => {
-  if (window.location.hash === '#training' || !isSupported.value) {
-    void loadAgenda()
+  const near = calendar.value && calendar.value.getBoundingClientRect().top <= window.innerHeight + proximity
+  if (window.location.hash === '#training' || !isSupported.value || near) {
+    stop()
+    loadAgenda()
+  }
+  else {
+    void loadCalendar('training')
   }
 })
 onUnmounted(() => controller.abort())
@@ -55,11 +99,20 @@ onUnmounted(() => controller.abort())
     class="h-[min(60svh,32rem)] overflow-hidden rounded-xl border border-default bg-default sm:h-[min(65svh,36rem)]"
     :aria-busy="status === 'idle' || status === 'pending'"
   >
-    <HomeCalendarAgenda v-if="agenda" :events="agenda.events" :today="today" />
-    <div v-else-if="status === 'error'" class="space-y-2 p-4">
+    <HomeCalendarAgenda
+      v-if="agenda && age !== 'expired'"
+      :events="agenda.events"
+      :today="today"
+      :fetched-at="agenda.fetchedAt"
+      :stale="age === 'stale'"
+    />
+    <div v-else-if="status === 'error' || age === 'expired'" class="space-y-2 p-4">
       <p role="status" class="text-sm text-muted">
         Die Termine sind gerade nicht verfügbar.
       </p>
+      <UButton variant="link" class="me-3 px-0" @click="loadCalendar('agenda')">
+        Erneut versuchen
+      </UButton>
       <ULink :to="HOME_CALENDAR_EMBED" external class="text-sm text-primary underline">
         Vereinskalender in Google öffnen
       </ULink>

@@ -22,6 +22,19 @@ async function assertPayloadReferences(directory = publicDir) {
     }
 
     const html = await readFile(filePath, 'utf8')
+    // OG v7 only prerenders the final image per key. Both the ordinary and
+    // the Worker-selected WhatsApp variant must resolve in the static output.
+    const wide = html.match(/property="og:image" content="([^"]+)"/)?.[1]
+    const twitter = [...html.matchAll(/name="twitter:image" content="([^"]+)"/g)]
+    if (wide && (twitter.length !== 1 || twitter[0][1] !== wide)) {
+      throw new Error(`Expected a single wide Twitter preview for ${filePath}`)
+    }
+    for (const [, url] of html.matchAll(/<meta (?:name="sfb:whatsapp"|property="og:image"|name="twitter:image") content="([^"]+)"/g)) {
+      const { pathname } = new URL(url, 'https://www.schachfreunde-biberach.de')
+      if (pathname.startsWith('/_og/s/')) {
+        await access(resolve(publicDir, pathname.slice(1)))
+      }
+    }
     const payloadSources = html.matchAll(/data-src="([^"?]*\/_payload\.json)(?:\?[^"?]*)?"/g)
 
     for (const [, source] of payloadSources) {
@@ -143,6 +156,8 @@ async function assertSearchIndex() {
 }
 
 await assertRoute('', ['<header', '<main', '<footer', 'SF HN-Biberach'])
+await assertRoute('spielplan', ['<h1', 'Spielplan', 'sfb:whatsapp'])
+await assertRoute('mannschaften', ['href="/spielplan"'])
 await assertRoute('impressum', ['Impressum'])
 await assertRoute('datenschutz', ['Datenschutz'])
 

@@ -1,34 +1,17 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
+import { compareArticleOrder, parseArticleOrder } from '~/utils/articleOrder'
 
 const route = useRoute()
 const router = useRouter()
 const { config } = useVariant('article')
 const appConfig = useAppConfig()
 const searchInput = useTemplateRef('searchInput')
-const categoryGroup = useTemplateRef('categoryGroup')
-useEventListener('keydown', (event: KeyboardEvent) => {
-  if (router.currentRoute.value.path !== '/blog' || event.key !== '/' || event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
-    return
-  }
-  const target = event.target
-  if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="dialog"], dialog, [role="menu"]'))) {
-    return
-  }
-  if (document.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="dialog"][aria-modal="true"]')) {
-    return
-  }
-  const input = searchInput.value?.inputRef
-  if (!input?.getClientRects().length) {
-    return
-  }
-  event.preventDefault()
-  input.focus()
-})
+useArticleSearchShortcut('/blog', () => searchInput.value?.inputRef)
 
 const filterStyle = appConfig.app.blogFilters
 
-const { data: catalog } = await useAsyncData('blog-discovery', async () => {
+const { data: catalog, error: catalogError, refresh, status } = await useAsyncData('blog-discovery', async () => {
   const [articles, tournaments] = await Promise.all([
     queryCollection('article').where('published', '=', true).select('path', 'title', 'description', 'tournament', 'date', 'authors', 'category', 'readingMinutes').order('date', 'DESC').order('path', 'ASC').all(),
     queryCollection('tournament').where('published', '=', true).select('path', 'title').order('title', 'ASC').all(),
@@ -43,6 +26,8 @@ const { data: catalog } = await useAsyncData('blog-discovery', async () => {
 })
 
 // Contextual article links may not connect every published report to the first Blog page.
+const showLoading = useDelayedPending(() => status.value === 'pending')
+
 if (import.meta.prerender && catalog.value) {
   prerenderRoutes(catalog.value.articles.map(article => article.path))
 }
@@ -60,6 +45,10 @@ const categories = computed(() => [
 const category = computed(() => queryText('category') === allCategories.value ? '' : queryText('category'))
 const tournament = computed(() => queryText('tournament'))
 const search = computed(() => queryText('q'))
+const order = computed({
+  get: () => parseArticleOrder(route.query.order),
+  set: value => void updateFilter('order', value === 'oldest' ? value : ''),
+})
 const tournaments = computed(() => [{ label: 'Turnier auswählen', value: 'all' }, ...(catalog.value?.options || [])])
 
 function updateFilter(key: string, value: string) {
@@ -75,7 +64,7 @@ async function resetFilters(event: MouseEvent) {
   await router.push({ query: { ...route.query, category: undefined, tournament: undefined, q: undefined, page: undefined, limit: undefined } })
   await nextTick()
   if (restoreFocus && document.activeElement === document.body) {
-    categoryGroup.value?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus()
+    searchInput.value?.inputRef?.focus()
   }
 }
 
@@ -89,7 +78,7 @@ const filtered = computed(() => {
     (!category.value || article.category === category.value)
     && (!tournament.value || article.tournament === tournament.value)
     && (!needle || normalizeSearch(`${article.title} ${article.description || ''}`).includes(needle)),
-  )
+  ).sort((a, b) => compareArticleOrder(a, b, order.value))
 })
 const perPage = computed(() => config.value.list?.itemsPerPage || 12)
 function positiveInteger(value: string) {
@@ -180,87 +169,55 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
 </script>
 
 <template>
-  <div class="space-y-8">
-    <div class="flex items-center gap-2">
+  <div v-if="!catalog && (catalogError || status === 'pending')" class="min-h-48" :aria-busy="status === 'pending'">
+    <p role="status" class="text-muted">
+      {{ catalogError ? 'Die Beiträge konnten nicht geladen werden.' : showLoading ? 'Beiträge werden geladen …' : '' }}
+    </p>
+    <UButton variant="link" class="px-0" :loading="showLoading" :disabled="status === 'pending'" @click="refresh()">
+      Erneut versuchen
+    </UButton>
+  </div>
+  <div v-else class="space-y-8">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <h2 class="type-functional text-2xl font-semibold text-highlighted">
         Beiträge
       </h2>
       <span class="text-sm text-muted tabular-nums" aria-live="polite">{{ filtered.length }}</span>
       <span role="status" class="sr-only">{{ loadAnnouncement }}</span>
-      <UTooltip text="RSS-Feed öffnen">
-        <UButton
-          to="/blog/rss.xml"
-          target="_blank"
-          external
-          color="neutral"
-          variant="ghost"
-          :size="filterStyle.size"
-          icon="i-lucide-rss"
-          aria-label="RSS-Feed öffnen"
-          square
-          class="shrink-0"
-        />
-      </UTooltip>
+      <BlogRssButton />
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div ref="categoryGroup" role="group" aria-label="Kategorie" class="flex flex-wrap gap-1">
-        <UButton
-          v-for="item in categories"
-          :key="item.value"
-          :color="filterStyle.category.color"
-          :size="filterStyle.size"
-          :ui="filterStyle.category.ui"
-          v-bind="category === item.value ? filterStyle.category.active : filterStyle.category.inactive"
-          :aria-pressed="category === item.value"
-          :label="item.label"
-          @click="updateFilter('category', item.value)"
-        />
-      </div>
-      <div class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto">
+      <ArticleFilterChips
+        label="Kategorie"
+        :items="categories"
+        :selected="category"
+        @select="updateFilter('category', $event)"
+      />
+      <ArticleFilterToolbar v-model="order">
         <USelect
           :size="filterStyle.size"
           :ui="{ ...filterStyle.field, value: tournament ? undefined : filterStyle.emptyValue }"
           :model-value="tournament || 'all'"
           :items="tournaments"
           aria-label="Turnier filtern"
-          class="col-span-2 min-w-0 sm:w-52"
+          class="min-w-0 sm:w-52"
           @update:model-value="updateFilter('tournament', $event === 'all' ? '' : $event)"
         >
           <template #item-label="{ item }">
             {{ item.value === 'all' ? 'Ohne Einschränkung' : item.label }}
           </template>
         </USelect>
-        <UInput
+        <ArticleSearchInput
           ref="searchInput"
-          :size="filterStyle.size"
-          :ui="filterStyle.field"
           :model-value="search"
-          type="search"
-          icon="i-lucide-search"
+          :has-filters="Boolean(category || tournament || search)"
+          label="Beiträge nach Titel oder Beschreibung durchsuchen"
           placeholder="Beiträge suchen …"
-          aria-label="Beiträge nach Titel oder Beschreibung durchsuchen"
-          class="min-w-0 sm:w-52"
-          aria-keyshortcuts="/"
-          @update:model-value="updateFilter('q', String($event))"
-        >
-          <template #trailing>
-            <UKbd aria-hidden="true" value="/" />
-          </template>
-        </UInput>
-        <div class="flex size-7 shrink-0 items-center justify-center">
-          <UTooltip v-if="category || tournament || search" text="Filter zurücksetzen">
-            <UButton
-              :size="filterStyle.size"
-              color="neutral"
-              variant="ghost"
-              square
-              aria-label="Filter zurücksetzen"
-              icon="i-lucide-x"
-              @click="resetFilters"
-            />
-          </UTooltip>
-        </div>
-      </div>
+          class="col-span-2 min-w-0 sm:w-52"
+          @update:model-value="updateFilter('q', $event)"
+          @reset="resetFilters"
+        />
+      </ArticleFilterToolbar>
     </div>
     <div v-if="visible.length" ref="results">
       <BlogPostsGrid :articles="visible" :authors="catalog?.authors" show-reading-time />

@@ -3,10 +3,11 @@ definePageMeta({
   heroWash: 'overview',
 })
 
-const { data: pageData } = await usePageContent({
+const { data: pageData, error: pageError } = await usePageContent({
   collection: 'page',
   path: '/blog',
 })
+checkPageLoad(pageError.value)
 
 usePageSeo(pageData)
 useSiteOgImage(pageData, { kind: 'page', eyebrow: 'Blog' })

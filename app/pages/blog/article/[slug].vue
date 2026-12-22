@@ -5,10 +5,11 @@ import { articleReadingProgressKey, estimateArticleReadingMinutes } from '~/util
 definePageMeta({ heroWash: 'detail' })
 
 const route = useRoute()
-const { data: page } = await useAsyncData(
+const { data: page, error: pageError } = await useAsyncData(
   () => `published-article:${route.path}`,
   () => queryCollection('article').path(route.path).where('published', '=', true).first(),
 )
+checkPageLoad(pageError.value)
 if (!page.value) {
   throw createError({ statusCode: 404, statusMessage: 'Artikel nicht gefunden', fatal: true })
 }

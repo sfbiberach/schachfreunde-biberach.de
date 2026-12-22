@@ -37,6 +37,18 @@ describe('site social cards', () => {
     })
   })
 
+  it.each(['1. Mannschaft', '4. Mannschaft', '1. Jugendmannschaft', '2. Jugendmannschaft'])('uses club blue for %s', (title) => {
+    const team = createSiteCardProps({ title, category: title.includes('Jugend') ? 'Jugend' : 'Mannschaft' }, { kind: 'team' })
+
+    expect(team).toMatchObject({ accent: '#3b82f6', accentName: 'mannschaft' })
+  })
+
+  it('keeps the category accent for team articles', () => {
+    const article = createSiteCardProps({ category: 'Mannschaft' }, { kind: 'article' })
+
+    expect(article.accent).toBe('#22c55e')
+  })
+
   it('maps team and tournament metadata', () => {
     const team = createSiteCardProps({
       title: '1. Mannschaft',
@@ -66,8 +78,33 @@ describe('site social cards', () => {
     const landing = createSiteCardProps({ title: 'Schachfreunde Heilbronn-Biberach' }, { kind: 'landing' })
     const overview = createSiteCardProps({ title: 'Mannschaften' }, { kind: 'page', eyebrow: 'Spielbetrieb' })
 
+    expect(createSiteSocialAlt(landing)).toBe('Schachfreunde Heilbronn-Biberach')
+    expect(createSiteSocialAlt(null)).toBe('Schachfreunde Heilbronn-Biberach')
     expect(landing.eyebrow).toBe('Schachverein')
     expect(overview.eyebrow).toBe('Spielbetrieb')
+  })
+
+  it('labels individual squares with the competition and current season', () => {
+    const team = { title: '1. Jugendmannschaft', league: { season: '2026/27', competition: 'Verbandsjugendliga Württemberg U20' } }
+    const card = createSiteCardProps(team, { kind: 'team', format: 'square' })
+    expect(card).toMatchObject({
+      title: team.title,
+      eyebrow: 'Saison 2026/27',
+      description: team.league.competition,
+      accent: '#3b82f6',
+    })
+    expect(createSiteCardProps({ title: team.title }, { kind: 'team', format: 'square' })).toMatchObject({
+      eyebrow: 'Spielbetrieb',
+      description: 'Spielplan, Aufstellung und Tabelle',
+    })
+  })
+
+  it('keeps the same club branding on article squares without changing wide cover images', () => {
+    const source = { title: 'Turnier', category: 'Jugend', date: '2026-03-07', image: { src: '/article.jpg' } }
+    const card = createSiteCardProps(source, { kind: 'article', format: 'square' })
+    expect(card).toMatchObject({ title: 'Turnier', eyebrow: 'Jugend', description: '7. März 2026', accent: '#3b82f6' })
+    expect(card.image).toBeUndefined()
+    expect(createSiteCardProps(source, { kind: 'article' }).image).toBe('/article.jpg')
   })
 
   it('keeps long copy inside the template limits', () => {

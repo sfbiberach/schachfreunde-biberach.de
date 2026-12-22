@@ -10,6 +10,11 @@ import { load } from 'cheerio'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const readJson = async path => JSON.parse(await readFile(resolve(root, path), 'utf8'))
 const rows = await readJson('docs/legacy-team-og-assets.json')
+const { assets, totalBytes } = await readJson('docs/legacy-og-assets.json')
+const recent = assets.filter(asset => asset.sourceRevision === 'ddf8af6286bce4ace483ff653defc4fa2f125fbd')
+assert.equal(recent.length, 12, 'Keep the twelve static PNGs published through PR #58')
+assert.equal(new Set(assets.map(asset => asset.file)).size, assets.length)
+assert.equal(assets.reduce((sum, asset) => sum + asset.bytes, 0), totalBytes)
 const configPath = resolve(root, '.output/server/wrangler.json')
 const config = await readJson(configPath)
 const outputDir = dirname(configPath)
@@ -43,11 +48,11 @@ async function withWorker(bindings, run) {
     compatibilityFlags: config.compatibility_flags,
     assets: {
       directory: resolve(outputDir, config.assets.directory),
+      run_worker_first: config.assets.run_worker_first,
       binding: config.assets.binding,
-      routerConfig: { has_user_worker: true },
-      assetConfig: {
-        html_handling: config.assets.html_handling,
-        not_found_handling: config.assets.not_found_handling,
+      routerConfig: {
+        has_user_worker: true,
+        static_routing: { user_worker: config.assets.run_worker_first, asset_worker: [] },
       },
     },
     d1Databases: ['DB'],
@@ -67,11 +72,12 @@ async function withWorker(bindings, run) {
     },
   }))
   try {
-    const base = await worker.ready
+    await worker.ready
+    const base = new URL('https://www.schachfreunde-biberach.de')
     await run((path, method = 'GET') => {
       const url = new URL(path, base)
       assert.equal(url.origin, base.origin)
-      return fetch(url, { method, redirect: 'manual', signal: AbortSignal.timeout(15_000) })
+      return worker.dispatchFetch(url.href, { method, redirect: 'manual', signal: AbortSignal.timeout(15_000) })
     })
   }
   finally {
@@ -102,6 +108,12 @@ async function avoidsArchive(response) {
 }
 
 await withWorker({}, async (get) => {
+  for (const { file, bytes, sha256 } of assets) {
+    const data = await png(await get(file))
+    assert.equal(data.length, bytes, file)
+    assert.equal(createHash('sha256').update(data).digest('hex'), sha256, file)
+  }
+  console.log(`PASS ${assets.length} archived static images`)
   for (const { route, path, filename, bytes, sha256 } of rows) {
     const target = `/_og/legacy-team/${filename}`
     for (const method of ['GET', 'HEAD']) {
@@ -123,29 +135,27 @@ await withWorker({}, async (get) => {
 })
 
 const fixtureKey = randomBytes(32).toString('hex')
-const signatureModule = new URL('./runtime/shared/urlEncoding.js', import.meta.resolve('nuxt-og-image'))
-const { buildOgImageUrl, extractEncodedSegment, parseOgImageUrl, verifyOgImageSignature } = await import(signatureModule.href)
+await withWorker({ NUXT_APP_SECRET: fixtureKey }, async (get) => {
+  // These exact public paths used to hit the v7 signature check and return 403.
+  for (const { file, sha256 } of recent) {
+    const head = await get(file, 'HEAD')
+    assert.equal(head.status, 200, file)
+    assert.match(head.headers.get('content-type') || '', /^image\/png/)
+    const data = await png(await get(file))
+    assert.equal(data.readUInt32BE(16), 1200, file)
+    assert.equal(data.readUInt32BE(20), 630, file)
+    assert.equal(createHash('sha256').update(data).digest('hex'), sha256, file)
+  }
+  console.log('PASS 12 additional static PNGs with signing enabled (HEAD, GET, dimensions, SHA-256)')
 
-await withWorker({ NUXT_OG_IMAGE_SECRET: fixtureKey }, async (get) => {
   const page = await get(sample.route)
   assert.equal(page.status, 200)
   const html = load(await page.text())
-  const metaImage = new URL(html('meta[property="og:image"]').attr('content'))
-  let imageURL = metaImage
-  if (metaImage.pathname.startsWith('/_og/s/')) {
-    await png(await get(metaImage.pathname))
-    const fixture = parseOgImageUrl(sample.path)
-    const signed = buildOgImageUrl(fixture.options, fixture.extension, false, undefined, fixtureKey)
-    imageURL = new URL(signed.url, metaImage)
-  }
+  const imageURL = new URL(html('meta[property="og:image"]').attr('content'))
   assert.match(imageURL.pathname, /^\/_og\/d\//)
   const signature = /(?:,|%2C)s_[^./]+(?=\.png$)/i
   assert(signature.test(imageURL.pathname), 'The runtime fixture must carry a dynamic PNG signature')
   const signedPath = imageURL.pathname + imageURL.search
-  const encoded = extractEncodedSegment(imageURL.pathname, 'png')
-  const separator = encoded.lastIndexOf(',s_')
-  assert(separator > 0)
-  assert(verifyOgImageSignature(encoded.slice(0, separator), encoded.slice(separator + 3), fixtureKey))
   const tampered = imageURL.pathname.replace(/((?:,|%2C)s_)./i, (match, prefix) => prefix + (match.endsWith('A') ? 'B' : 'A')) + imageURL.search
   const invalid = await get(tampered)
   assert.equal(invalid.status, 403)
