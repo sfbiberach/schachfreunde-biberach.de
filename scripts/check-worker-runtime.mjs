@@ -89,12 +89,37 @@ await check('individual WhatsApp previews and standard wide cards', async () => 
       }
       const url = new URL(image.attr('content'))
       assert.equal(url.origin, canonical)
-      assert(url.pathname.startsWith('/_og/d/'))
+      // The Worker can return a static, prerendered page or a signed SSR card.
+      if (url.pathname.startsWith('/_og/d/')) {
+        assert.match(url.pathname, /(?:,|%2C)s_[^./]+\.png$/i)
+      }
+      else {
+        assert.match(url.pathname, /^\/_og\/s\/o_[a-f0-9]+\.png$/)
+      }
+      const png = await request(url.pathname + url.search)
+      assert.equal(png.status, 200)
+      assert.match(png.headers.get('content-type') ?? '', /^image\/png/)
+      const bytes = await png.arrayBuffer()
+      const pixels = new DataView(bytes)
+      if (!square) {
+        const twitter = $('meta[name="twitter:image"]')
+        assert.equal(twitter.length, 1)
+        // OG v7 can serialize the same props in different orders for the
+        // composable return value and final head. Check the actual images.
+        const link = new URL(twitter.attr('content'))
+        assert.equal(link.origin, canonical)
+        if (link.href !== url.href) {
+          const alternate = await request(link.pathname + link.search)
+          assert.equal(alternate.status, 200)
+          assert.deepEqual(await alternate.arrayBuffer(), bytes)
+        }
+      }
       if (square) {
         assert.match(response.headers.get('cache-control') ?? '', /no-store/)
       }
       const dimensions = ['width', 'height'].map(key => Number($(`meta[property="og:image:${key}"]`).attr('content')))
       assert.deepEqual(dimensions, square ? [1080, 1080] : [1200, 630])
+      assert.deepEqual([pixels.getUint32(16), pixels.getUint32(20)], dimensions)
       urls.add(url.href)
     }
   }

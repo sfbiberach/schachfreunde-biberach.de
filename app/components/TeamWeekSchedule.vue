@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LeagueSchedule } from '~~/shared/types/clubPulse'
-import { useElementSize, useMediaQuery, useNow, useWindowSize } from '@vueuse/core'
+import { useElementSize, useIntervalFn, useMediaQuery, useNow, useWindowSize } from '@vueuse/core'
 import { berlinLeagueTime } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery, scheduleWeekNumber } from '../utils/clubWeek'
 import { calendarWeek, mobileScheduleStart, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
@@ -17,7 +17,7 @@ const showScheduleLoading = useDelayedPending(() => props.status === 'pending')
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
-const clock = useNow({ interval: 60_000 })
+const clock = useNow({ scheduler: callback => useIntervalFn(callback, 60_000) })
 const now = computed(() => berlinLeagueTime(clock.value.getTime()))
 const season = computed(() => Number(props.seasonName.slice(0, 4)))
 const paths = computed(() => props.teams.map(team => team.path))

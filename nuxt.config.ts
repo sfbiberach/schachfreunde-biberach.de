@@ -1,4 +1,4 @@
-import type { NitroConfig } from 'nitropack'
+import type { NitroConfig } from 'nitro/types'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
@@ -28,12 +28,7 @@ const prerender = {
 } satisfies NonNullable<NitroConfig['prerender']>
 
 const runtimeReplacements: Record<string, string> = isolatedReview
-  ? {
-      // OG 6 still loads its metadata helper in a zero-runtime Worker.
-      // Keep its build-time images and omit both runtime signing lookups.
-      'cloudflareEnv?.NUXT_OG_IMAGE_SECRET': 'undefined',
-      'c.ogImage?.secret': 'undefined',
-    }
+  ? {}
   : {
       'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
       'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
@@ -41,16 +36,13 @@ const runtimeReplacements: Record<string, string> = isolatedReview
 
 const nitro = {
   minify: true,
-  storage: {
+  kv: {
     cache: isolatedReview
       ? { driver: 'memory' }
       : { driver: 'cloudflare-kv-binding', binding: 'NULIGA_CACHE' },
   },
-  devStorage: {
-    cache: {
-      driver: 'fs',
-      base: './.data/nuliga-cache',
-    },
+  $development: {
+    kv: { cache: { driver: 'fs', base: './.data/nuliga-cache' } },
   },
   prerender,
   cloudflare: {
@@ -181,6 +173,8 @@ export default defineNuxtConfig({
     },
   },
 
+  aiReady: false,
+
   eslint: {
     config: {
       stylistic: true,
@@ -228,9 +222,11 @@ export default defineNuxtConfig({
     quality: 80,
     format: ['avif', 'webp', 'jpg'],
   },
-
+  linkChecker: { fetchRemoteUrls: false },
   ogImage: {
     enabled: true,
+    // useSiteOgImage explicitly points Twitter at the wide variant.
+    includeTwitter: false,
     ...(isolatedReview ? { zeroRuntime: true } : {}),
     defaults: {
       width: 1200,
@@ -290,14 +286,25 @@ export default defineNuxtConfig({
     client: {
       registerPlugin: false,
     },
-    workbox: {
-      globIgnores: ['**/_worker.js/**/*'],
+    generateSW: {
+      // Only a network failure on a public navigation may use the static fallback.
+      // Never cache editorial assets, authenticated requests or league responses.
+      globIgnores: ['**/_worker.js/**/*', '**/_studio-app/**'],
+      navigateFallback: null,
+      globPatterns: ['_nuxt/**/*.{js,css,woff2}', 'offline.html'],
+      runtimeCaching: [{
+        urlPattern: ({ request, sameOrigin, url }) => sameOrigin && request.mode === 'navigate'
+          && !/^\/(?:_|api(?:\/|$))/u.test(url.pathname),
+        handler: 'NetworkOnly',
+        options: { precacheFallback: { fallbackURL: '/offline' } },
+      }],
     },
   },
 
   sitemap: {
     zeroRuntime: true,
   },
+  skewProtection: false,
 
   studio: isolatedReview
     ? false
