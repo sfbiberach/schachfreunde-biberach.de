@@ -79,12 +79,12 @@ onMounted(() => watch([season, attempt], async ([value], previous, onCleanup) =>
     <UPageHero
       title="Spielplan"
       :description="description"
-      :ui="{ ...overviewHero, container: 'max-md:py-5' }"
+      :ui="overviewHero"
       class="bg-linear-to-b from-transparent from-50% to-default"
     />
     <div class="relative flow-root bg-default">
       <UContainer>
-        <UPageBody class="max-md:mt-4">
+        <UPageBody>
           <TeamWeekSchedule :teams="teams ?? []" :schedule="schedule" :status="status" :season-name="season" :current="current" @retry="attempt++" />
         </UPageBody>
       </UContainer>
