@@ -364,7 +364,7 @@ alongside it resolved two separate Content instances with incompatible types.
   prefers NUXT_APP_SECRET and accepts the deprecated NUXT_OG_IMAGE_SECRET
   fallback. Verify the active binding is at least 32 characters before
   release. Keep signing enabled and avoid a simultaneous key rotation.
-- Run `node scripts/check-legacy-team-og.mjs`. It checks 48 previous static
+- Run `node scripts/check-legacy-team-og.mjs`. It checks 60 previous static
   assets by digest, six exact team redirects and a signed dynamic image with
   a disposable local secret. The negative tests exercise a worker without a
   secret and requests with absent or invalid signatures.

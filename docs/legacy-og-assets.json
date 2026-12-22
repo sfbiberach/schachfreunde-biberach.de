@@ -1,6 +1,6 @@
 {
   "sourceRevision": "469b58b1f1af0df3e1fccd77c22a0759e330b251",
-  "totalBytes": 5067032,
+  "totalBytes": 5825648,
   "assets": [
     {
       "file": "/_og/s/o_04659655cb1947ac.png",
@@ -25,6 +25,24 @@
       ],
       "sha256": "fee79e3ecf21d1fa77e9e8433df9892c1f3b81a7661d0ab84f6a4007df422ad9",
       "bytes": 67025
+    },
+    {
+      "file": "/_og/s/o_1a74f5a4d775da15.png",
+      "routes": [
+        "/blog"
+      ],
+      "sha256": "19775db6503e9d70099dede83ee1ad5aaad4b44e935c50497bad7afe07edb74d",
+      "bytes": 57361,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
+    },
+    {
+      "file": "/_og/s/o_1beab2e90cf8eb84.png",
+      "routes": [
+        "/mannschaften/mannschaft-4"
+      ],
+      "sha256": "735dca5ceaaf88773a6942c7ffdbeffc06d88058dad56c44d3765739bdcec2fe",
+      "bytes": 61727,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
     },
     {
       "file": "/_og/s/o_29f393395665e29f.png",
@@ -65,6 +83,15 @@
       ],
       "sha256": "04172afc87d44e96dd6f418c50aed83d105aab51918bde867bfd7d211767d3a1",
       "bytes": 59732
+    },
+    {
+      "file": "/_og/s/o_39985d0f03b61cf5.png",
+      "routes": [
+        "/blog/article/degenhard-hermann-duell-viertes-biberacher-schach-sommer-turnier"
+      ],
+      "sha256": "18982568439190b610eb034db12c02942e3812498efd2339609ba089bcf553d5",
+      "bytes": 72152,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
     },
     {
       "file": "/_og/s/o_43987e9f9ae32101.png",
@@ -203,6 +230,33 @@
       "bytes": 71374
     },
     {
+      "file": "/_og/s/o_8626ca871284e238.png",
+      "routes": [
+        "/mannschaften/mannschaft-1"
+      ],
+      "sha256": "9e1dd6a7303c8c4dbb7e13d8f86010d5f04157444f0996305e7aacb5add32586",
+      "bytes": 61423,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
+    },
+    {
+      "file": "/_og/s/o_86a787b369faf337.png",
+      "routes": [
+        "/blog/article/ausschreibung-zum-16-biber-jugend-cup"
+      ],
+      "sha256": "cbfb0f2cebc322ff87bd0a0e27bf93d8f0f8980f65634d69c5b5892020f420b4",
+      "bytes": 71396,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
+    },
+    {
+      "file": "/_og/s/o_89dd1023bae3df18.png",
+      "routes": [
+        "/blog/article/degenhard-gewinnt-drittes-biberacher-schach-sommer-turnier"
+      ],
+      "sha256": "89f2bef74ff45201785346319e527888555d5d450d9f4a83012646ca65b11cbe",
+      "bytes": 71396,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
+    },
+    {
       "file": "/_og/s/o_8b52338acd650e2e.png",
       "routes": [
         "/blog/article/sf-hn-biberach-3-sk-schwaebisch-hall-3"
@@ -219,6 +273,15 @@
       "bytes": 66916
     },
     {
+      "file": "/_og/s/o_92968485964d26a4.png",
+      "routes": [
+        "/mannschaften/mannschaft-2"
+      ],
+      "sha256": "baf284607797b1fe064bc2556a95fe026e06f73e966a1b51482ab104fd67e073",
+      "bytes": 61644,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
+    },
+    {
       "file": "/_og/s/o_9461411e1d43c802.png",
       "routes": [
         "/blog/article/auftakt-zum-15-biberacher-schach-sommer"
@@ -233,6 +296,15 @@
       ],
       "sha256": "2e43f4f2dfab685219e2b7ac17c160b8e50cc812d001bafca991f27ae1427f15",
       "bytes": 61308
+    },
+    {
+      "file": "/_og/s/o_94f318f39a51b91d.png",
+      "routes": [
+        "/turniere/internationale-unterlaender-schachtage"
+      ],
+      "sha256": "6a444c743e7a1cad90ce1d193f0fa048f343ba031a3a3d1f599beb3818cf3cd2",
+      "bytes": 71142,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
     },
     {
       "file": "/_og/s/o_97019bcd255f922d.png",
@@ -323,12 +395,30 @@
       "bytes": 57291
     },
     {
+      "file": "/_og/s/o_c5f35895fcbd4e42.png",
+      "routes": [
+        "/mannschaften/mannschaft-jugend-1"
+      ],
+      "sha256": "744be57b6a81ba92bd9da9cb6e85583360530853778055f8087b7e38a9bbb450",
+      "bytes": 57621,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
+    },
+    {
       "file": "/_og/s/o_c89457083c2c3c90.png",
       "routes": [
         "/turniere/stegstreckerturnier"
       ],
       "sha256": "02c4d7908a9d2ac78a85710daec89cbe6830fc709bc1e5660e9162ef329f74ee",
       "bytes": 63855
+    },
+    {
+      "file": "/_og/s/o_cd9df169dcc3d910.png",
+      "routes": [
+        "/mannschaften/mannschaft-3"
+      ],
+      "sha256": "60bc8798c2cf348e64f2e770b9d14a8954dc06c17738364455f9b3e25eefbec1",
+      "bytes": 53947,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
     },
     {
       "file": "/_og/s/o_d3ab58a52f4f9509.png",
@@ -345,6 +435,15 @@
       ],
       "sha256": "56aa18204140c8a211d00f4a355927d87f9aff11d09792a2c753d5e2feb9a40e",
       "bytes": 66676
+    },
+    {
+      "file": "/_og/s/o_dc6ed9235dbeb29e.png",
+      "routes": [
+        "/mannschaften/mannschaft-jugend-2"
+      ],
+      "sha256": "8605eec9dee8483adefad44f94b51471e37858e4158d53736128914606cdc8cd",
+      "bytes": 61015,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
     },
     {
       "file": "/_og/s/o_e3590dbd88b3574f.png",
@@ -369,6 +468,15 @@
       ],
       "sha256": "e821d2a2606f1c48d9be0b92bd664c3a0c03995d24b77723ccb9ce98d04baa99",
       "bytes": 62325
+    },
+    {
+      "file": "/_og/s/o_f6c28a6d62f45e1a.png",
+      "routes": [
+        "/turniere"
+      ],
+      "sha256": "1444e9b6c190cb9d6111c7dfb14a9d13d36c6dc9cb7ecca2472a71d196f94257",
+      "bytes": 57792,
+      "sourceRevision": "ddf8af6286bce4ace483ff653defc4fa2f125fbd"
     },
     {
       "file": "/_og/s/o_f8d9921bf46c65bd.png",

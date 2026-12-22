@@ -10,6 +10,11 @@ import { load } from 'cheerio'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const readJson = async path => JSON.parse(await readFile(resolve(root, path), 'utf8'))
 const rows = await readJson('docs/legacy-team-og-assets.json')
+const { assets, totalBytes } = await readJson('docs/legacy-og-assets.json')
+const recent = assets.filter(asset => asset.sourceRevision === 'ddf8af6286bce4ace483ff653defc4fa2f125fbd')
+assert.equal(recent.length, 12, 'Keep the twelve static PNGs published through PR #58')
+assert.equal(new Set(assets.map(asset => asset.file)).size, assets.length)
+assert.equal(assets.reduce((sum, asset) => sum + asset.bytes, 0), totalBytes)
 const configPath = resolve(root, '.output/server/wrangler.json')
 const config = await readJson(configPath)
 const outputDir = dirname(configPath)
@@ -103,7 +108,6 @@ async function avoidsArchive(response) {
 }
 
 await withWorker({}, async (get) => {
-  const { assets } = await readJson('docs/legacy-og-assets.json')
   for (const { file, bytes, sha256 } of assets) {
     const data = await png(await get(file))
     assert.equal(data.length, bytes, file)
@@ -132,6 +136,18 @@ await withWorker({}, async (get) => {
 
 const fixtureKey = randomBytes(32).toString('hex')
 await withWorker({ NUXT_APP_SECRET: fixtureKey }, async (get) => {
+  // These exact public paths used to hit the v7 signature check and return 403.
+  for (const { file, sha256 } of recent) {
+    const head = await get(file, 'HEAD')
+    assert.equal(head.status, 200, file)
+    assert.match(head.headers.get('content-type') || '', /^image\/png/)
+    const data = await png(await get(file))
+    assert.equal(data.readUInt32BE(16), 1200, file)
+    assert.equal(data.readUInt32BE(20), 630, file)
+    assert.equal(createHash('sha256').update(data).digest('hex'), sha256, file)
+  }
+  console.log('PASS 12 additional static PNGs with signing enabled (HEAD, GET, dimensions, SHA-256)')
+
   const page = await get(sample.route)
   assert.equal(page.status, 200)
   const html = load(await page.text())
