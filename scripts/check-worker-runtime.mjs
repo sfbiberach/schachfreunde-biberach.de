@@ -25,21 +25,41 @@ async function check(name, run) {
   }
 }
 
-await check('contact renders a public mail action', async () => {
-  const response = await request('/kontakt')
-  assert.equal(response.status, 200)
+async function publicPage(path) {
+  const response = await request(path)
+  assert.equal(response.status, 200, path)
   const $ = load(await response.text())
+  const directives = value => (value ?? '').replace(/:\s+/g, ':')
+  const blocked = /(?:^|[\s,]|googlebot:)(?:noindex|nofollow|none)(?=$|[\s,])/i
+  assert.doesNotMatch(directives(response.headers.get('x-robots-tag')), blocked, `${path}: X-Robots-Tag`)
+  for (const meta of $('meta[name="robots" i], meta[name="googlebot" i]')) {
+    assert.doesNotMatch(directives($(meta).attr('content')), blocked, `${path}: robots meta`)
+  }
+  const expected = canonical + path
+  const normalizeRoot = url => url === canonical ? `${canonical}/` : url
+  const links = $('head link[rel~="canonical" i]')
+  const urls = $('head meta[property="og:url" i]')
+  assert.equal(links.length, 1, `${path}: canonical count`)
+  assert.equal(normalizeRoot(links.attr('href')), expected, `${path}: canonical`)
+  assert.equal(urls.length, 1, `${path}: og:url count`)
+  assert.equal(normalizeRoot(urls.attr('content')), expected, `${path}: og:url`)
+  return $
+}
+
+await check('homepage exposes public search metadata', async () => {
+  await publicPage('/')
+})
+
+await check('contact renders a public mail action', async () => {
+  const $ = await publicPage('/kontakt')
   assert.match($('h1').text(), /Kontakt/)
   assert.match($('main').text(), /@schachfreunde-biberach\.de/)
 })
 
 await check('article body and canonical reach users without JavaScript', async () => {
-  const response = await request(article)
-  assert.equal(response.status, 200)
-  const $ = load(await response.text())
+  const $ = await publicPage(article)
   assert.match($('h1').text(), /Biberacher Schach-Sommer 2025/)
   assert.match($('main').text(), /Erfreuliche Teilnehmerzahl/)
-  assert.equal($('link[rel="canonical"]').attr('href'), canonical + article)
 })
 
 await check('RSS is XML and contains production article links', async () => {
@@ -73,6 +93,7 @@ await check('navigation and search indexes return JSON', async () => {
 await check('individual WhatsApp previews and standard wide cards', async () => {
   const urls = new Set()
   for (const path of ['/mannschaften', '/mannschaften/mannschaft-1', '/mannschaften/mannschaft-jugend-1', '/spielplan', '/blog']) {
+    await publicPage(path)
     for (const agent of ['WhatsApp/2.24.20.72 A', 'Discordbot/2.0', 'WhatsApp/2.24.20.72 i']) {
       const square = agent.startsWith('WhatsApp/')
       const response = await request(`${path}?preview=check`, { 'User-Agent': agent })

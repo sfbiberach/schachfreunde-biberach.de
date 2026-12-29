@@ -40,6 +40,7 @@ const archive = await readJson('docs/legacy-team-og-assets.json')
 
 for (const injected of [false, true]) {
   let calendarReads = 0
+  let directoryReads = 0
   let leagueReads = 0
   let leagueUnavailable = true
   const worker = new Miniflare(convertV4MiniflareOptions({
@@ -74,6 +75,14 @@ for (const injected of [false, true]) {
         return new Response(calendar, { headers: { 'Content-Type': 'text/calendar' } })
       }
       if (url.hostname === 'svw-schach.liga.nu') {
+        if (url.pathname.endsWith('/clubTeams')) {
+          directoryReads++
+          if (leagueUnavailable) {
+            return new Response(null, { status: 503 })
+          }
+          const groupLink = '/cgi-bin/WebObjects/nuLigaSCHACHDE.woa/wa/groupPage?championship=W%C3%9C+25%2F26&amp;group=4211'
+          return new Response(`<table><tr><td>Mannschaft 1</td><td><a href="${groupLink}">OL</a></td></tr></table>`)
+        }
         leagueReads++
         if (leagueUnavailable) {
           return new Response(null, { status: 503 })
@@ -100,14 +109,24 @@ for (const injected of [false, true]) {
     await db?.exec('INSERT INTO review_canary VALUES (\'must stay local\');')
     await kv?.put('review-canary', 'must stay local')
 
-    for (const path of ['/', '/kontakt', '/blog', '/mannschaften/mannschaft-1', '/blog/rss.xml', '/api/search.json']) {
+    const pages = [
+      '/',
+      '/kontakt',
+      '/blog',
+      '/blog/article/biberacher-schachsommer-2025',
+      '/mannschaften',
+      '/mannschaften/mannschaft-1',
+      '/mannschaften/mannschaft-jugend-1',
+      '/spielplan',
+    ]
+    for (const path of [...pages, '/blog/rss.xml', '/api/search.json']) {
       const response = await request(path)
       assert.equal(response.status, 200, path)
-      if (path === '/') {
+      if (pages.includes(path)) {
         const html = await response.text()
         assert.doesNotMatch(html, /Technische Vorschau|Inhalte aus dem Build|Studio deaktiviert/)
         const robots = load(html)('meta[name="robots"]').attr('content')
-        assert.match(robots ?? '', /\bnoindex\b/i)
+        assert.match(robots ?? '', /\bnoindex\b/i, path)
       }
       else {
         await response.arrayBuffer()
@@ -133,6 +152,7 @@ for (const injected of [false, true]) {
     const unavailable = await outage.json()
     assert.equal(unavailable.configuredTeams, 6)
     assert.equal(unavailable.availableTeams, 0)
+    assert.equal(directoryReads, 1)
     assert.equal(leagueReads, 6)
 
     leagueUnavailable = false
@@ -141,6 +161,7 @@ for (const injected of [false, true]) {
     assert.equal(league.status, 200)
     assert.match(await league.text(), /SF HN-Biberach 1/)
     assert.equal((await request('/api/teams/mannschaft-1')).status, 200)
+    assert.equal(directoryReads, 2)
     assert.equal(leagueReads, 2)
 
     const pulse = await request('/api/club-pulse')
@@ -150,10 +171,12 @@ for (const injected of [false, true]) {
     assert.equal(results.availableTeams, 6)
     assert(results.recentMatches.some(({ team, match }) =>
       team.path === '/mannschaften/mannschaft-1' && team.title === '1. Mannschaft' && match.result === '3,5 : 4,5'))
+    assert.equal(directoryReads, 2)
     assert.equal(leagueReads, 12)
     const warmPulse = await request('/api/club-pulse')
     assert.equal(warmPulse.status, 200)
     assert.deepEqual((await warmPulse.json()).recentMatches, results.recentMatches)
+    assert.equal(directoryReads, 2)
     assert.equal(leagueReads, 12)
 
     const calendarRequest = { method: 'POST', headers: { 'origin': review, 'sec-fetch-site': 'same-origin' } }

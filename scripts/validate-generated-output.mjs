@@ -1,6 +1,8 @@
 import { access, readdir, readFile } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
+import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { load } from 'cheerio'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const contentDir = resolve(rootDir, 'content')
@@ -139,7 +141,7 @@ async function findUnpublishedRoutes({ directory, routePrefix }) {
   return routes
 }
 
-async function assertSearchIndex() {
+async function assertPublicIndexes() {
   const sections = JSON.parse(await readFile(resolve(publicDir, 'api/search.json'), 'utf8'))
   const ids = sections.map(section => section.id).filter(id => typeof id === 'string')
 
@@ -148,6 +150,12 @@ async function assertSearchIndex() {
   }
 
   const unpublishedRoutes = (await Promise.all(searchableCollections.map(findUnpublishedRoutes))).flat()
+  const sitemap = load(await readFile(resolve(publicDir, 'sitemap.xml'), 'utf8'), { xml: true })
+  const paths = new Set(sitemap('url > loc').toArray().map(loc => decodeURI(new URL(sitemap(loc).text()).pathname)))
+  if (unpublishedRoutes.some(route => paths.has(route))) {
+    throw new Error('Generated sitemap exposes unpublished content.')
+  }
+
   const exposedRoute = unpublishedRoutes.find(route => ids.some(id => id === route || id.startsWith(`${route}#`)))
 
   if (exposedRoute) {
@@ -156,7 +164,8 @@ async function assertSearchIndex() {
 }
 
 await assertRoute('', ['<header', '<main', '<footer', 'SF HN-Biberach'])
-await assertRoute('spielplan', ['<h1', 'Spielplan', 'sfb:whatsapp'])
+const isolatedReview = process.env.WORKERS_CI_BRANCH === 'codex/schach-ui-integration'
+await assertRoute('spielplan', ['<h1', 'Spielplan', 'og:image', isolatedReview ? 'noindex' : 'sfb:whatsapp'])
 await assertRoute('mannschaften', ['href="/spielplan"'])
 await assertRoute('impressum', ['Impressum'])
 await assertRoute('datenschutz', ['Datenschutz'])
@@ -182,7 +191,7 @@ for (const endpoint of endpoints) {
   }
 }
 
-await assertSearchIndex()
+await assertPublicIndexes()
 await assertPayloadReferences()
 
-console.log('Validated the generated site shell, legal routes, published search index, public endpoints, and payload references.')
+console.log('Validated the generated site shell, legal routes, published search index and sitemap, public endpoints, and payload references.')
