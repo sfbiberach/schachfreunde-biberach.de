@@ -1,4 +1,4 @@
-import type { NitroConfig } from 'nitropack'
+import type { NitroConfig } from 'nitro/types'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { estimateArticleReadingMinutes } from './app/utils/articleReadingTime'
@@ -33,32 +33,22 @@ const prerender = {
   routes: ['/', '/kontakt', '/impressum', '/datenschutz', '/sitemap.xml', '/api/navigation.json', '/api/search.json', ...(archiveEnabled ? archivePrerenderRoutes() : [])],
 } satisfies NonNullable<NitroConfig['prerender']>
 
-const runtimeReplacements: Record<string, string> = isolatedReview
-  ? {
-      // OG 6 still loads its metadata helper in a zero-runtime Worker.
-      // Keep its build-time images and omit both runtime signing lookups.
-      'cloudflareEnv?.NUXT_OG_IMAGE_SECRET': 'undefined',
-      'c.ogImage?.secret': 'undefined',
+const runtimeReplacements: Record<string, string> = isolatedReview || staging
+  ? {}
+  : {
+      'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
+      'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
     }
-  : staging
-    ? {}
-    : {
-        'process.env.STUDIO_GITHUB_CLIENT_ID': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_ID),
-        'process.env.STUDIO_GITHUB_CLIENT_SECRET': JSON.stringify(process.env.STUDIO_GITHUB_CLIENT_SECRET),
-      }
 
 const nitro = {
   minify: true,
-  storage: {
+  kv: {
     cache: isolatedReview
       ? { driver: 'memory' }
       : { driver: 'cloudflare-kv-binding', binding: 'NULIGA_CACHE' },
   },
-  devStorage: {
-    cache: {
-      driver: 'fs',
-      base: './.data/nuliga-cache',
-    },
+  $development: {
+    kv: { cache: { driver: 'fs', base: './.data/nuliga-cache' } },
   },
   prerender,
   cloudflare: {
@@ -124,7 +114,7 @@ export default defineNuxtConfig({
       ],
     },
   },
-  ...(staging ? { site: { url: staging.origin, indexable: false } } : {}),
+  ...(staging ? { site: { url: staging.origin, indexable: false }, runtimeConfig: { appSecret: staging.signingKey } } : {}),
   appConfig: { isolatedReview, staging: Boolean(staging), archiveEnabled },
   routeRules: {
     ...(staging ? { '/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } } } : {}),
@@ -222,6 +212,8 @@ export default defineNuxtConfig({
     },
   },
 
+  aiReady: false,
+
   eslint: {
     config: {
       stylistic: true,
@@ -269,9 +261,11 @@ export default defineNuxtConfig({
     quality: 80,
     format: ['avif', 'webp', 'jpg'],
   },
-
+  linkChecker: { fetchRemoteUrls: false },
   ogImage: {
     enabled: true,
+    // useSiteOgImage explicitly points Twitter at the wide variant.
+    includeTwitter: false,
     ...(isolatedReview ? { zeroRuntime: true } : {}),
     defaults: {
       width: 1200,
@@ -284,7 +278,7 @@ export default defineNuxtConfig({
     runtimeCacheStorage: 'cache',
     security: {
       ...(isolatedReview ? { secret: false } : {}),
-      ...(staging ? { secret: staging.signingKey, strict: true } : {}),
+      ...(staging ? { strict: true } : {}),
       maxDimension: 1350,
       maxDpr: 1,
       renderTimeout: 10_000,
@@ -332,15 +326,27 @@ export default defineNuxtConfig({
     client: {
       registerPlugin: false,
     },
-    workbox: {
-      globIgnores: ['**/_worker.js/**/*'],
+    generateSW: {
+      // Only a network failure on a public navigation may use the static fallback.
+      // Never cache editorial assets, authenticated requests or league responses.
+      // Nuxt PWA appends all extracted payloads. Keep the staging archive on demand.
+      globIgnores: ['**/_worker.js/**/*', '**/_studio-app/**', ...(archiveEnabled ? ['chronik/**'] : [])],
+      navigateFallback: null,
+      globPatterns: ['_nuxt/**/*.{js,css,woff2}', 'offline.html'],
+      runtimeCaching: [{
+        urlPattern: ({ request, sameOrigin, url }) => sameOrigin && request.mode === 'navigate'
+          && !/^\/(?:_|api(?:\/|$))/u.test(url.pathname),
+        handler: 'NetworkOnly',
+        options: { precacheFallback: { fallbackURL: '/offline' } },
+      }],
     },
   },
 
   sitemap: {
     zeroRuntime: true,
-    exclude: [archiveRoutes.index, `${archiveRoutes.index}/**`, ...(staging ? ['/spielplan'] : [])],
+    exclude: [archiveRoutes.index, `${archiveRoutes.index}/**`],
   },
+  skewProtection: false,
 
   studio: isolatedReview || staging
     ? false

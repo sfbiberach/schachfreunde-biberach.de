@@ -117,7 +117,8 @@ export default defineContentConfig({
       schema: collectionSchemas.article.extend({
         markdownSource: z.string().optional(),
         readingMinutes: property(z.number().int().positive()).editor({ hidden: true }).optional(),
-        ...seo,
+        robots: seo.robots,
+        sitemap: defineSitemapSchema({ name: 'article', filter: entry => entry.published === true }),
         tournament: z.string().optional(),
         seriesSeason: property(z.number().int().min(1900).max(9999)).editor({
           label: 'Saison der Artikelserie',

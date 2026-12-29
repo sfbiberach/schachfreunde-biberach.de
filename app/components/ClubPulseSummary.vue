@@ -15,6 +15,7 @@ const props = defineProps<{
   }
 }>()
 const emit = defineEmits<{ training: [event: MouseEvent] }>()
+const showLoading = useDelayedPending(() => props.pending && !props.week)
 const games = computed(() => props.week?.fixtures ?? [])
 const matchDay = computed(() => pulseMatchDay(games.value, getBerlinDateKey(new Date(props.now))))
 const age = computed(() => props.calendar && displayedCalendarAge(props.calendar, props.now))
@@ -92,10 +93,18 @@ const day = new Intl.DateTimeFormat('de-DE', {
             <span v-else class="tabular-nums">{{ row.detail }}</span>
           </li>
         </ul>
-        <p v-else class="mt-3 text-sm text-muted">
-          {{ week ? 'Keine Spiele hinterlegt.' : pending ? 'Spielplan wird geladen …' : 'Spielplan derzeit nicht verfügbar.' }}
+        <p v-else class="mt-3 min-h-5 text-sm text-muted" role="status" :aria-busy="pending">
+          <template v-if="week">
+            {{ week.partial ? 'Spielplan derzeit unvollständig.' : 'Keine Spiele hinterlegt.' }}
+          </template>
+          <template v-else-if="!pending">
+            Spielplan derzeit nicht verfügbar.
+          </template>
+          <template v-else-if="showLoading">
+            Spielplan wird geladen …
+          </template>
         </p>
-        <p v-if="week?.partial" class="mt-2 text-xs font-medium text-primary">
+        <p v-if="week?.partial && matchDay" class="mt-2 text-xs font-medium text-primary">
           Daten für einzelne Teams fehlen.
         </p>
       </UPageCard>

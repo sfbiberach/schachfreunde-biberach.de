@@ -17,7 +17,8 @@ const contentDateFormatter = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'UTC',
 })
 
-const { data: page } = await useAsyncData('landing', () => queryCollection('landing').path('/').first())
+const { data: page, error: pageError } = await useAsyncData('landing', () => queryCollection('landing').path('/').first())
+checkPageLoad(pageError.value)
 // Nuxt Content's inherited component schema is structurally compatible, but its
 // generated nested component props are deliberately broader than Nuxt UI's types.
 const heroProps = computed(() => page.value?.hero as PageSectionProps | undefined)
@@ -49,6 +50,7 @@ const {
   refresh: refreshPulse,
 } = await useFetch<LandingPulse>(pulseUrl, {
   key: 'club-pulse',
+  timeout: 12_000,
   deep: false,
   server: false,
   immediate: false,
@@ -123,7 +125,7 @@ useEventListener('focus', refreshTrainingClock)
 useEventListener(() => import.meta.client ? document : undefined, 'visibilitychange', updateTrainingClockVisibility)
 
 const summaryProps = computed(() => ({
-  week: pulseStatus.value !== 'error' && pulse.value && getBerlinDateKey(new Date(pulse.value.generatedAt)) === today.value
+  week: pulseStatus.value !== 'error' && (pulseRefreshing.value || pulseResponse.value?.availableTeams) && pulse.value && getBerlinDateKey(new Date(pulse.value.generatedAt)) === today.value
     ? pulse.value.week
     : undefined,
   pending: pulseRefreshing.value,

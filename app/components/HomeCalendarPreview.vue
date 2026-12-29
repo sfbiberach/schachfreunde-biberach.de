@@ -21,6 +21,12 @@ const controller = new AbortController()
 async function loadCalendar(view: 'training' | 'agenda') {
   const full = view === 'agenda'
   if (full) {
+    if (status.value === 'pending') {
+      return
+    }
+    if (age.value === 'expired') {
+      agenda.value = undefined
+    }
     status.value = 'pending'
   }
   const read = (recheck = false) => $fetch<HomeCalendarPreview>('/api/calendar-preview', {
@@ -104,6 +110,9 @@ onUnmounted(() => controller.abort())
       <p role="status" class="text-sm text-muted">
         Die Termine sind gerade nicht verfügbar.
       </p>
+      <UButton variant="link" class="me-3 px-0" @click="loadCalendar('agenda')">
+        Erneut versuchen
+      </UButton>
       <ULink :to="HOME_CALENDAR_EMBED" external class="text-sm text-primary underline">
         Vereinskalender in Google öffnen
       </ULink>

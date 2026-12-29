@@ -40,6 +40,7 @@ describe('staging build target', () => {
     { NUXT_SITE_URL: 'https://www.schachfreunde-biberach.de' },
     { STUDIO_GITHUB_CLIENT_ID: 'placeholder' },
     { NUXT_STUDIO_GITHUB_CLIENT_SECRET: 'placeholder' },
+    { NUXT_APP_SECRET: 'placeholder' },
     { NUXT_OG_IMAGE_SECRET: 'placeholder' },
     { SFB_STAGING_OG_IMAGE_SECRET: '' },
     { SFB_STAGING_D1_DATABASE_ID: '' },

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatLeaguePosition, formatLeagueProgress, formatLeagueRecordHeading } from '../app/utils/league'
 import { clubSchedule } from '../server/utils/clubPulse'
-import { readLeaguePositions } from '../server/utils/league/fetchNuLiga'
+import { fetchNuLigaTeam, getCachedLeagueTeam, readLeaguePositions } from '../server/utils/league/fetchNuLiga'
 import { createLeagueTeamCache } from '../server/utils/league/teamCache'
 import { currentLeagueSeason, LEAGUE_CACHE_MAX_AGE_MS, leaguePosition } from '../shared/constants/league'
 import { seasonSummary } from '../shared/utils/seasonSummary'
@@ -36,6 +36,23 @@ describe('team positions', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['timeout', () => Promise.reject(new DOMException('Timed out', 'TimeoutError'))],
+    ['HTTP', () => new Response(null, { status: 503 })],
+    ['invalid HTML', () => new Response('<p>Wartung</p>')],
+    ['oversize', () => new Response('', { headers: { 'Content-Length': '1000001' } })],
+  ] as const)('does not turn provider failure (%s) into an empty team', async (_, respond) => {
+    vi.stubGlobal('fetch', respond)
+    await expect(fetchNuLigaTeam(adult)).rejects.toThrow()
+  })
+
+  it('never serves another season from corrupt KV on the detail page, even on provider failure', async () => {
+    vi.useFakeTimers({ now })
+    vi.stubGlobal('useStorage', () => ({ getItem: async () => ({ value: { ...snapshot, season: '2025/26' } }) }))
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }))
+    await expect(getCachedLeagueTeam({} as Parameters<typeof getCachedLeagueTeam>[0], adult)).rejects.toThrow('503')
   })
 
   it('uses the same confirmed season count on overview and detail, including past seasons', () => {
@@ -371,7 +388,7 @@ describe('team positions', () => {
     // A history-only fallback cannot supply the upcoming youth fixtures.
     const junior = { ...snapshot, standings: undefined, sourceUrl: snapshot.sourceUrl.replace('5863', '5946') }
     store.set('nitro/functions:nuliga-team:1e6uo9f.json', { value: junior })
-    expect(await load()).toMatchObject({ incomplete: true, unavailableTeams: ['youth'] })
+    expect(await load()).toMatchObject({ incomplete: true, unavailableTeams: ['youth'], staleTeams: ['youth'] })
 
     // A fresh but empty youth schedule is valid, even with partial weeks.
     store.set('nitro/functions:nuliga-team:1e6uo9f.json', { value: { ...junior, fetchedAt: new Date().toISOString() } })

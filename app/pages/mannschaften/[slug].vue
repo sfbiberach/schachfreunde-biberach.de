@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LeagueTeamSnapshot } from '../../../shared/types/league'
-import { isLeagueSnapshotStale } from '#shared/constants/league'
+import { currentLeagueSeason, isLeagueSnapshotStale } from '#shared/constants/league'
 
 type TeamData = LeagueTeamSnapshot & { groupUrl: string }
 
@@ -13,11 +13,12 @@ definePageMeta({
   key: route => route.path,
 })
 
-const { data: page } = await usePageContent({
+const { data: page, error: pageError } = await usePageContent({
   collection: 'team',
 })
+checkPageLoad(pageError.value)
 if (!page.value) {
-  throw createError({ statusCode: 404, statusMessage: `team ${useRoute().path} not found`, fatal: true })
+  throw createError({ statusCode: 404, statusMessage: 'Mannschaft nicht gefunden', fatal: true })
 }
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'team' })
@@ -73,6 +74,8 @@ const {
   deep: false,
   server: false,
   lazy: true,
+  retry: 0,
+  timeout: 20_000,
   immediate: !archiveSeason.value,
   getCachedData: (_key, _app, { cause }) => {
     const entry = recentTeam.value
@@ -95,7 +98,7 @@ watch(league, (response) => {
   }
 })
 const leaguePending = computed(() => !displayedLeague.value && (leagueStatus.value === 'idle' || leagueStatus.value === 'pending'))
-const showLeagueLoading = useDelayedPending(() => !displayedLeague.value && leagueStatus.value === 'pending', 400)
+const showLeagueLoading = useDelayedPending(() => !displayedLeague.value && leagueStatus.value === 'pending')
 const leagueRefreshing = ref(false)
 let refreshController: AbortController | undefined
 let stopLeagueWatcher: (() => void) | undefined
@@ -210,8 +213,11 @@ async function loadHistoricalSeason(season: string | undefined) {
   selection = controller
   archiveLoading.value = true
   try {
-    const response = await $fetch<TeamData>(leagueEndpoint, { query: { season }, signal: controller.signal })
-    if (!controller.signal.aborted && response.season === season) {
+    const response = await $fetch<TeamData>(leagueEndpoint, { query: { season }, signal: controller.signal, retry: 0, timeout: 25_000 })
+    if (response.season !== season) {
+      throw new Error('Season mismatch')
+    }
+    if (!controller.signal.aborted) {
       archiveData.value = response
       archived.set(season, response)
       seasonDirectory.value = [...new Set([...seasonDirectory.value, season])]
@@ -219,7 +225,7 @@ async function loadHistoricalSeason(season: string | undefined) {
   }
   catch (error) {
     if (!controller.signal.aborted) {
-      archiveError.value = (error as { statusCode?: number }).statusCode === 404 ? 'missing' : 'failed'
+      archiveError.value = [400, 404].includes((error as { statusCode?: number }).statusCode ?? 0) ? 'missing' : 'failed'
       if (archiveError.value === 'missing') {
         seasonDirectory.value = seasonDirectory.value.filter(item => item !== season)
       }
@@ -252,7 +258,7 @@ const detailPage = computed(() => {
   })
   return { ...team, links }
 })
-const showArchiveLoading = useDelayedPending(() => archiveLoading.value, 400)
+const showArchiveLoading = useDelayedPending(() => archiveLoading.value)
 onMounted(() => watch(archiveSeason, (season, previous) => {
   void loadHistoricalSeason(season)
   if (!season && previous && !displayedLeague.value && leagueStatus.value !== 'pending') {
@@ -318,7 +324,10 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           {{ directoryError ? 'Saisonliste derzeit nicht verfügbar.' : 'Saisonliste derzeit unvollständig.' }}
         </p>
       </div>
-      <TeamCompetition v-if="selectedLeague" v-model="activeTab" :team="selectedLeague" :target-match="targetMatch" :refreshing="!archiveSeason && leagueRefreshing" />
+      <p v-if="selectedLeague && !archiveSeason && selectedLeague.season !== currentLeagueSeason()" role="status" class="mb-3 text-sm text-muted">
+        Für die aktuelle Saison liegen noch keine gesicherten Daten vor. Angezeigt wird die Saison {{ selectedLeague.season }}.
+      </p>
+      <TeamCompetition v-if="selectedLeague" v-model="activeTab" :stale="!archiveSeason && isLeagueSnapshotStale(selectedLeague)" :team="selectedLeague" :target-match="targetMatch" :refreshing="!archiveSeason && leagueRefreshing" />
       <UAlert
         v-else-if="archiveError"
         class="not-prose"
@@ -344,12 +353,17 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
       <UAlert
         v-else-if="!archiveSeason && leagueError"
         class="not-prose"
-        color="warning"
+        color="neutral"
         variant="subtle"
-        icon="i-ph-warning-circle-duotone"
+        icon="i-ph-info-duotone"
         title="Mannschaftsdaten derzeit nicht verfügbar"
-        description="Die aktuellen Daten konnten nicht von nuLiga geladen werden. Bitte versuche es später erneut oder öffne die Quelle direkt."
+        description="Bitte versuche es später erneut oder öffne die Mannschaft direkt bei nuLiga."
         :actions="[{
+          label: 'Erneut versuchen',
+          onClick: () => refreshLeague(),
+          color: 'neutral',
+          variant: 'outline',
+        }, {
           label: 'Bei nuLiga öffnen',
           to: page.league.groupUrl,
           target: '_blank',
@@ -357,7 +371,7 @@ const copyBody = useTemplateRef<HTMLElement>('copyBody')
           variant: 'outline',
         }]"
       />
-      <p v-else-if="!archiveSeason && showLeagueLoading" class="not-prose text-sm text-muted">
+      <p v-else-if="!archiveSeason && showLeagueLoading" role="status" class="not-prose text-sm text-muted">
         Mannschaftsdaten werden geladen …
       </p>
     </section>

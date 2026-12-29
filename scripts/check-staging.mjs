@@ -84,9 +84,14 @@ const worker = new Miniflare(convertV4MiniflareOptions({
         <td>OL WÜ</td><td>SF HN-Biberach 2</td><td>Gast 1</td>
         <td><a title="Spielbericht" href="${leagueBase}/clubMeetingReport?championship=W%C3%9C+25%2F26&group=4211&club=11740">4:4</a></td></tr></table>`)
     }
+    // The stored portrait belongs to 2025/26. Keep that season for the archive
+    // and supply actual in-season match dates for the current schedule.
+    const portrait = url.searchParams.get('group') === '4211'
+      ? team
+      : team.replace('2025/26', '2026/27').replace('28.09.2025', '27.09.2026').replace('19.10.2025', '18.10.2026')
     const fixture = url.pathname.endsWith('/groupPage')
       ? groupWithClubTeams
-      : team.replaceAll('SF HN-Biberach 1', `SF HN-Biberach ${Number(url.searchParams.get('teamtable')) - 100}`)
+      : portrait.replaceAll('SF HN-Biberach 1', `SF HN-Biberach ${Number(url.searchParams.get('teamtable')) - 100}`)
     return new Response(fixture.replaceAll('group=4211', `group=${url.searchParams.get('group')}`), {
       headers: { 'content-type': 'text/html' },
     })
@@ -95,7 +100,7 @@ const worker = new Miniflare(convertV4MiniflareOptions({
 async function checkTeamTables(page, width) {
   const touch = width < 640 ? await page.context().newCDPSession(page) : null
   await page.goto(`${origin}/mannschaften`)
-  const links = page.locator('main a[href^="/mannschaften/"]')
+  const links = page.locator('main section:is([aria-label="Erwachsene"], [aria-label="Jugend"]) a[href^="/mannschaften/"]')
   await links.first().getByText('10. Platz', { exact: true }).waitFor()
   // Nuxt restores history entries with coordinates and no explicit scroll behavior.
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto')
@@ -110,7 +115,7 @@ async function checkTeamTables(page, width) {
   assert.equal(await page.locator('main').getByText(/\bMP\b|Mannschaftspunkt/).count(), 0)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
   for (const path of paths) {
-    await page.locator(`main a[href="${path}"]`).click()
+    await links.and(page.locator(`[href="${path}"]`)).click()
     await page.waitForURL(origin + path)
     for (const [tab, heading, last] of [
       ['Spiele', 'matches', 'Ergebnis'],
@@ -264,19 +269,26 @@ try {
   assert.equal(agenda.status, 200)
   assert.equal((await agenda.json()).events[0].title, 'Lokaler Testtermin')
   assert.equal(calendarReads, 1)
-  const signingKey = process.env.SFB_STAGING_OG_IMAGE_SECRET
-  assert(signingKey, 'Reuse the same disposable signing key supplied to the local staging build')
   const [sample] = JSON.parse(await readFile('docs/legacy-team-og-assets.json', 'utf8'))
-  const ogRuntime = new URL('./runtime/shared/urlEncoding.js', import.meta.resolve('nuxt-og-image'))
-  const { buildOgImageUrl, parseOgImageUrl } = await import(ogRuntime.href)
-  const fixture = parseOgImageUrl(sample.path)
-  const signed = buildOgImageUrl(fixture.options, fixture.extension, false, undefined, signingKey).url
-  const foreignKey = buildOgImageUrl(fixture.options, fixture.extension, false, undefined, `${signingKey}-different`).url
-  const image = await request(signed)
+  const teamPage = await request(sample.route)
+  assert.equal(teamPage.status, 200)
+  const teamHtml = load(await teamPage.text())
+  const imageURL = new URL(teamHtml('meta[property="og:image"]').attr('content'))
+  assert.match(imageURL.pathname, /^\/_og\/d\//)
+  const signature = /(?:,|%2C)s_[^./]+(?=\.png$)/i
+  assert(signature.test(imageURL.pathname), 'The runtime fixture must carry a dynamic PNG signature')
+  const signedPath = imageURL.pathname + imageURL.search
+  const tampered = imageURL.pathname.replace(/((?:,|%2C)s_)./i, (match, prefix) => prefix + (match.endsWith('A') ? 'B' : 'A')) + imageURL.search
+  const invalid = await request(tampered)
+  assert.equal(invalid.status, 403)
+  assert.match(await invalid.text(), /Invalid URL signature/)
+  const unsigned = await request(imageURL.pathname.replace(signature, '') + imageURL.search)
+  assert.equal(unsigned.status, 403)
+  assert.match(await unsigned.text(), /Missing URL signature/)
+  const image = await request(signedPath)
   assert.equal(image.status, 200)
   assert.match(image.headers.get('content-type') || '', /^image\/png/)
   await image.arrayBuffer()
-  assert.equal((await request(foreignKey)).status, 403)
   const squareUrls = new Set()
   for (const path of [
     '/spielplan',
@@ -299,7 +311,16 @@ try {
       assert.equal(preview.length, 1)
       const url = new URL(preview.attr('content'))
       assert.equal(url.origin, origin)
-      assert(url.pathname.startsWith('/_og/d/'))
+      // OG v7 emits static assets for prerendered pages and signs SSR routes.
+      if (url.pathname.startsWith('/_og/d/')) {
+        assert(signature.test(url.pathname), path)
+      }
+      else {
+        assert.match(url.pathname, /^\/_og\/s\/o_[a-f0-9]+\.png$/, path)
+      }
+      assert.match(response.headers.get('x-robots-tag') || '', /noindex/i, path)
+      assert.equal(new URL(page('link[rel="canonical"]').attr('href')).href, origin + path)
+      assert.equal(new URL(page('meta[property="og:url"]').attr('content')).href, origin + path)
       if (square) {
         assert(!squareUrls.has(url.href), `Shared WhatsApp thumbnail for ${path}`)
         squareUrls.add(url.href)
@@ -322,7 +343,7 @@ try {
     }
   }
   console.log('PASS isolated WhatsApp and standard previews')
-  console.log('PASS staging-signed PNG, different key rejected')
+  console.log('PASS staging-signed PNG, unsigned and invalid signatures rejected')
   console.log('PASS empty local D1 bootstrapped snapshot; six league fixtures, isolated KV reuse, noindex, Studio disabled, same-origin calendar')
 
   for (const [legacy, canonical] of [
@@ -526,7 +547,7 @@ try {
 
         // Wait for the hydrated schedule before opening the filter portal.
         assert.equal((await page.goto(`${origin}/spielplan`)).status(), 200)
-        await page.locator('#schedule-list').or(page.getByText(/Keine Begegnungen im erfassten Zeitraum|Für diese Auswahl liegen keine gesicherten Begegnungen vor/)).waitFor()
+        await page.locator('#schedule-list tbody a').first().waitFor()
         const filter = page.getByRole('combobox', { name: 'Mannschaft filtern' })
         if (width === 390) {
           await filter.tap()

@@ -54,7 +54,7 @@ if (props.readable) {
       <ContentRenderer :value="page" />
     </div>
 
-    <template v-if="authors?.length || $slots.context" #byline>
+    <template v-if="authors?.length || $slots.context" #authors>
       <UUser v-for="(author, index) in authors" :key="index" v-bind="withBlogAuthorAvatar(author)" />
       <slot name="context" />
     </template>

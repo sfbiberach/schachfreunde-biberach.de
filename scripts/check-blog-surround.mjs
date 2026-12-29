@@ -10,8 +10,6 @@ const heilbronn = '/blog/article/1-heilbronner-schach-960-meisterschaft'
 const summer = '/blog/article/biberacher-schach-sommer-2026'
 const opener = '/blog/article/auftakt-zum-15-biberacher-schach-sommer'
 const clubChampion = '/blog/article/hannes-hellriegel-ist-vereinsmeister-2026'
-const newest = '/blog/article/degenhard-hermann-duell-viertes-biberacher-schach-sommer-turnier'
-const third = '/blog/article/degenhard-gewinnt-drittes-biberacher-schach-sommer-turnier'
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
 try {
@@ -55,8 +53,16 @@ try {
     await expected([opener, heilbronn])
     assert.equal(await page.evaluate(() => window.__surroundClientTest), true)
 
+    // New articles move the category boundary. Read it from the published list.
+    await related.getByRole('link', { name: 'Alle anzeigen' }).click()
+    await page.waitForURL('**/blog?category=Verein')
+    await page.getByRole('button', { name: 'Verein', exact: true, pressed: true }).waitFor()
+    const articles = page.locator('main article a[href^="/blog/article/"]')
+    await articles.nth(1).waitFor()
+    const [newest, previous] = await articles.evaluateAll(links => links.map(link => link.pathname))
+    assert(newest && previous && newest !== previous)
     assert.equal((await page.goto(new URL(newest, site).href)).status(), 200)
-    await expected([third])
+    await expected([previous])
     await page.close()
   }
 }

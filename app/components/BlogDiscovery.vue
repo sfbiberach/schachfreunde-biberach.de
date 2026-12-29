@@ -11,7 +11,7 @@ useArticleSearchShortcut('/blog', () => searchInput.value?.inputRef)
 
 const filterStyle = appConfig.app.blogFilters
 
-const { data: catalog } = await useAsyncData('blog-discovery', async () => {
+const { data: catalog, error: catalogError, refresh, status } = await useAsyncData('blog-discovery', async () => {
   const [articles, tournaments] = await Promise.all([
     queryCollection('article').where('published', '=', true).select('path', 'title', 'description', 'tournament', 'date', 'authors', 'category', 'readingMinutes').order('date', 'DESC').order('path', 'ASC').all(),
     queryCollection('tournament').where('published', '=', true).select('path', 'title').order('title', 'ASC').all(),
@@ -26,6 +26,8 @@ const { data: catalog } = await useAsyncData('blog-discovery', async () => {
 })
 
 // Contextual article links may not connect every published report to the first Blog page.
+const showLoading = useDelayedPending(() => status.value === 'pending')
+
 if (import.meta.prerender && catalog.value) {
   prerenderRoutes(catalog.value.articles.map(article => article.path))
 }
@@ -167,7 +169,15 @@ watch([positionToRestore, () => route.fullPath, results], async ([position, path
 </script>
 
 <template>
-  <div class="space-y-8">
+  <div v-if="!catalog && (catalogError || status === 'pending')" class="min-h-48" :aria-busy="status === 'pending'">
+    <p role="status" class="text-muted">
+      {{ catalogError ? 'Die Beiträge konnten nicht geladen werden.' : showLoading ? 'Beiträge werden geladen …' : '' }}
+    </p>
+    <UButton variant="link" class="px-0" :loading="showLoading" :disabled="status === 'pending'" @click="refresh()">
+      Erneut versuchen
+    </UButton>
+  </div>
+  <div v-else class="space-y-8">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <h2 class="type-functional text-2xl font-semibold text-highlighted">
         Beiträge

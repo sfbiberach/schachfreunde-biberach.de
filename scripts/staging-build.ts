@@ -25,7 +25,7 @@ export function readStagingConfig(env: NodeJS.ProcessEnv) {
   assert(isArchiveBuild(env.SFB_BUILD_TARGET, env.WORKERS_CI_BRANCH, env.WORKERS_CI), 'Staging build allowed only locally or on the dedicated staging branch')
   assert(!env.NUXT_SITE_URL || env.NUXT_SITE_URL === stageOrigin, 'Use the fixed staging origin')
   assert(!Object.keys(env).some(key =>
-    (key === 'NUXT_OG_IMAGE_SECRET' || /^(?:NUXT_)?STUDIO_/.test(key)) && env[key],
+    (key === 'NUXT_APP_SECRET' || key === 'NUXT_OG_IMAGE_SECRET' || /^(?:NUXT_)?STUDIO_/.test(key)) && env[key],
   ), 'Remove ordinary OG and Studio credentials from the staging build environment')
 
   const d1 = resourceId(env, 'SFB_STAGING_D1_DATABASE_ID', d1Format)

@@ -47,18 +47,20 @@ export default defineNuxtPlugin({
           tagPosition: 'bodyOpen',
         }, {
           innerHTML: `
-            if (localStorage.getItem('nuxt-ui-radius')) {
-              document.querySelector('style#nuxt-ui-radius').innerHTML = ':root { --ui-radius: ' + localStorage.getItem('nuxt-ui-radius') + 'rem; }';
+            const radiusStyle = document.querySelector('style#nuxt-ui-radius');
+            if (radiusStyle && localStorage.getItem('nuxt-ui-radius')) {
+              radiusStyle.textContent = ':root { --ui-radius: ' + localStorage.getItem('nuxt-ui-radius') + 'rem; }';
             }
           `.replace(/\s+/g, ' '),
           type: 'text/javascript',
           tagPriority: -1,
         }, {
           innerHTML: `
-            if (localStorage.getItem('nuxt-ui-black-as-primary') === 'true') {
-              document.querySelector('style#nuxt-ui-black-as-primary').innerHTML = ':root { --ui-primary: black; } .dark { --ui-primary: white; }';
-            } else {
-              document.querySelector('style#nuxt-ui-black-as-primary').innerHTML = '';
+            const primaryStyle = document.querySelector('style#nuxt-ui-black-as-primary');
+            if (primaryStyle) {
+              primaryStyle.textContent = localStorage.getItem('nuxt-ui-black-as-primary') === 'true'
+                ? ':root { --ui-primary: black; } .dark { --ui-primary: white; }'
+                : '';
             }
           `.replace(/\s+/g, ' '),
         }],

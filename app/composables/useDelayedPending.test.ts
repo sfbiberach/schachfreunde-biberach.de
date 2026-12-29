@@ -20,15 +20,15 @@ describe('useDelayedPending', () => {
 
     vi.advanceTimersByTime(90)
     pending.value = false
-    vi.advanceTimersByTime(175)
+    vi.advanceTimersByTime(200)
     expect(visible.value).toBe(false)
   })
 
-  it('waits 175 ms for a cold result and clears immediately on settlement', () => {
+  it('waits 200 ms for a cold result and clears immediately on settlement', () => {
     const pending = ref(true)
     const visible = scope.run(() => useDelayedPending(pending))!
 
-    vi.advanceTimersByTime(174)
+    vi.advanceTimersByTime(199)
     expect(visible.value).toBe(false)
     vi.advanceTimersByTime(1)
     expect(visible.value).toBe(true)
@@ -58,7 +58,7 @@ describe('useDelayedPending', () => {
     vi.advanceTimersByTime(150)
     expect(previous.value).toBe(false)
     expect(next.value).toBe(false)
-    vi.advanceTimersByTime(25)
+    vi.advanceTimersByTime(50)
     expect(next.value).toBe(true)
   })
 })

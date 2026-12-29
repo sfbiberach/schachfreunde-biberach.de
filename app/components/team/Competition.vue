@@ -8,9 +8,11 @@ import { resolveFixture } from '../../utils/scheduleList'
 const props = defineProps<{
   team: LeagueTeamSnapshot & { groupUrl: string }
   refreshing?: boolean
+  stale?: boolean
   targetMatch?: string
 }>()
 
+const showRefresh = useDelayedPending(() => !!props.refreshing)
 const selectedId = computed(() => props.targetMatch ? resolveFixture(props.team.matches, props.targetMatch) : undefined)
 
 // This component mounts with the selected season's data, including slow archive loads.
@@ -81,7 +83,7 @@ const tabItems: TabsItem[] = [
             {{ team.lineupRestricted ? 'Aufstellung' : 'Spieler' }}
           </dt>
           <dd class="font-semibold text-highlighted">
-            {{ team.lineupRestricted ? 'Bei nuLiga mit Anmeldung' : team.players.length }}
+            {{ team.lineupRestricted ? 'Bei nuLiga mit Anmeldung' : team.players.length || 'Keine Angabe' }}
           </dd>
         </div>
         <div class="space-y-1 border-t border-l border-default p-4 sm:border-t-0 sm:p-5">
@@ -98,6 +100,7 @@ const tabItems: TabsItem[] = [
       <template #footer>
         <div class="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
           <span role="status" aria-live="polite">
+            <span v-if="stale">Gespeicherte Daten können veraltet sein. </span>
             Stand: <time :datetime="team.fetchedAt">{{ formatLeagueDateTime(team.fetchedAt) }}</time>
             <span v-if="refreshing" class="sr-only"> · Neue Daten werden geladen</span>
           </span>
@@ -114,7 +117,7 @@ const tabItems: TabsItem[] = [
               class="px-0 whitespace-nowrap"
             />
           </span>
-          <UIcon v-if="refreshing" name="i-lucide-loader-circle" class="size-4 motion-safe:animate-spin" aria-hidden="true" />
+          <UIcon v-if="showRefresh" name="i-lucide-loader-circle" class="size-4 motion-safe:animate-spin" aria-hidden="true" />
         </div>
       </template>
     </UCard>
@@ -139,6 +142,9 @@ const tabItems: TabsItem[] = [
             </h2>
           </div>
 
+          <p v-if="targetMatch && !selectedId && matches.length" class="mb-3 text-sm text-muted" role="status">
+            Die verlinkte Begegnung wurde in dieser Saison nicht gefunden.
+          </p>
           <TeamMatchTable v-if="matches.length" :matches="matches" :season="team.season" :team-name="team.team.name" :selected-id="selectedId" :targeted="!!targetMatch" />
           <UEmpty
             v-else
