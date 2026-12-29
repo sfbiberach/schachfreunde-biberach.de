@@ -99,6 +99,22 @@ describe('generated staging manifest', () => {
     })
   })
 
+  it('serves the PWA fallback from assets only on the staging host', async () => {
+    await withManifest(expected, async (serverDir) => {
+      await writeFile(join(serverDir, 'index.mjs'), 'export default { fetch: () => new Response(null, { status: 404 }) }')
+      await assertStagingWorker(staging, serverDir)
+      const entry = pathToFileURL(join(serverDir, 'staging-entry.mjs')).href
+      const { default: worker } = await import(/* @vite-ignore */ entry)
+      const env = { ASSETS: { fetch: () => new Response('offline asset') } }
+      const response = await worker.fetch(new Request(`${staging.origin}/offline?__WB_REVISION__=fixture`), env)
+      expect(response.status).toBe(200)
+      expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+      expect(await response.text()).toBe('offline asset')
+      expect((await worker.fetch(new Request('https://www.schachfreunde-biberach.de/offline'), env)).status).toBe(404)
+      expect((await worker.fetch(new Request(`${staging.origin}/offline-test`), env)).status).toBe(404)
+    })
+  })
+
   it('redirects old archive URLs only on the staging origin and serves the Chronicle assets', async () => {
     await withManifest(expected, async (serverDir) => {
       await writeFile(join(serverDir, 'index.mjs'), 'export default { fetch: () => new Response(\'normal routes\') }')

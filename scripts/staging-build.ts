@@ -101,7 +101,8 @@ export default {
       response = Response.redirect(destination, 308)
     }
     else if ((request.method === 'GET' || request.method === 'HEAD')
-      && (pathname === ${JSON.stringify(archiveRoutes.index)} || pathname.startsWith(${JSON.stringify(`${archiveRoutes.index}/`)}))) {
+      && (pathname === '/offline' || pathname === '/offline.html'
+        || pathname === ${JSON.stringify(archiveRoutes.index)} || pathname.startsWith(${JSON.stringify(`${archiveRoutes.index}/`)}))) {
       response = await env.ASSETS.fetch(request)
     }
     else {
