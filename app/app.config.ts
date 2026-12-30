@@ -1,4 +1,5 @@
 import type { ButtonProps, CommandPaletteGroup, ContentSearchLink } from '@nuxt/ui'
+import type { AriaAttributes } from 'vue'
 
 export default defineAppConfig({
   app: {
@@ -10,27 +11,30 @@ export default defineAppConfig({
       },
       socials: [
         {
-          icon: 'i-simple-icons-instagram',
-          color: 'neutral' as const,
-          variant: 'ghost' as const,
-          to: 'https://www.instagram.com/schachfreundeheilbronnbiberach',
-          target: '_blank',
+          'icon': 'i-simple-icons-instagram',
+          'aria-label': 'Schachfreunde Heilbronn-Biberach auf Instagram',
+          'color': 'neutral' as const,
+          'variant': 'ghost' as const,
+          'to': 'https://www.instagram.com/schachfreundeheilbronnbiberach',
+          'target': '_blank',
         },
         {
-          icon: 'i-simple-icons-facebook',
-          color: 'neutral' as const,
-          variant: 'ghost' as const,
-          to: 'https://www.facebook.com/Schachfreunde.HN.Biberach',
-          target: '_blank',
+          'icon': 'i-simple-icons-facebook',
+          'aria-label': 'Schachfreunde Heilbronn-Biberach auf Facebook',
+          'color': 'neutral' as const,
+          'variant': 'ghost' as const,
+          'to': 'https://www.facebook.com/Schachfreunde.HN.Biberach',
+          'target': '_blank',
         },
         {
-          icon: 'i-simple-icons-github',
-          color: 'neutral' as const,
-          variant: 'ghost' as const,
-          to: 'https://github.com/sfbiberach',
-          target: '_blank',
+          'icon': 'i-simple-icons-github',
+          'aria-label': 'Schachfreunde Heilbronn-Biberach auf GitHub',
+          'color': 'neutral' as const,
+          'variant': 'ghost' as const,
+          'to': 'https://github.com/sfbiberach',
+          'target': '_blank',
         },
-      ] as ButtonProps[],
+      ] as (ButtonProps & AriaAttributes)[],
       github: {
         repo: 'sfbiberach/schachfreunde-biberach.de',
         branch: 'main',
