@@ -2,7 +2,7 @@ import type { WeekFixture } from '../shared/types/clubPulse'
 import { describe, expect, it } from 'vitest'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
 import { nextLeagueMatchId, ownScoreSide } from '../app/utils/league'
-import { calendarWeek, fixtureLink, mobileScheduleStart, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
+import { calendarEntryIndex, calendarWeek, fixtureLink, mobileScheduleStart, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
 const first = '/mannschaften/mannschaft-jugend-1'
@@ -17,6 +17,20 @@ describe('public fixture list and date selection', () => {
     expect(calendarWeek(week.from, fixture.date)).toEqual({ ...week, month: '2026-12' })
     expect(calendarWeek(week.from, fixture.date, '2027-01')).toEqual({ ...week, month: '2027-01' })
     expect(calendarWeek(week.from, fixture.date, '2027-02')?.month).toBe('2026-12')
+  })
+
+  it('opens the list at the first matching fixture from either side of New Year', () => {
+    const games = [fixture, tomorrow, later]
+    for (const month of ['2026-12', '2027-01']) {
+      const week = calendarWeek('2026-12-28', fixture.date, month)
+      expect(calendarEntryIndex(games, week)).toBe(1)
+      expect(calendarEntryIndex([fixture], week)).toBeUndefined()
+    }
+    expect(calendarEntryIndex(games, '2027-01')).toBe(1)
+    expect(calendarEntryIndex(games, '2027-01-01')).toBe(1)
+    expect(calendarEntryIndex(games, fixture.date)).toBe(0)
+    expect(calendarEntryIndex(games, '2027-01-02')).toBeUndefined()
+    expect(calendarEntryIndex(games)).toBeUndefined()
   })
 
   it('keeps partial weeks at both season edges, including when Monday is in June', () => {
