@@ -97,6 +97,18 @@ export function scheduleRows(games: WeekFixture[], season: string) {
   }))
 }
 
+// Keep the full season available when switching views. Only move the entry
+// point if the filtered list actually contains a match for this selection.
+export function calendarEntryIndex(games: Pick<LeagueMatch, 'date'>[], target?: string | { from: string, to: string }) {
+  if (!target) {
+    return
+  }
+  const index = games.findIndex(({ date }) => typeof target === 'string'
+    ? date.startsWith(target)
+    : date >= target.from && date <= target.to)
+  return index >= 0 ? index : undefined
+}
+
 // Prefer the whole last matchday, then as many of its results as fit
 // alongside the next fixture. Never skip the latest confirmed result.
 export function scheduleEntryIndex(games: Pick<LeagueMatch, 'date' | 'id' | 'result'>[], nextId: string | undefined, fits: (start: number, end: number) => boolean) {
