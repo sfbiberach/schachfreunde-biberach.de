@@ -2,6 +2,7 @@
 import type { TabsItem } from '@nuxt/ui'
 import type { LeagueTeamSnapshot } from '../../../shared/types/league'
 import { berlinLeagueTime, leaguePosition } from '#shared/constants/league'
+import { reviewedScheduleTotal } from '#shared/utils/reviewedSchedule'
 import { seasonSummary } from '#shared/utils/seasonSummary'
 import { resolveFixture } from '../../utils/scheduleList'
 
@@ -13,7 +14,14 @@ const props = defineProps<{
 }>()
 
 const showRefresh = useDelayedPending(() => !!props.refreshing)
-const selectedId = computed(() => props.targetMatch ? resolveFixture(props.team.matches, props.targetMatch) : undefined)
+const selectedId = computed(() => {
+  if (!props.targetMatch) {
+    return
+  }
+  const { team } = props
+  const singleRound = team.completeSchedule || reviewedScheduleTotal(team)
+  return resolveFixture(team.matches, props.targetMatch, singleRound ? team.season : undefined)
+})
 
 // This component mounts with the selected season's data, including slow archive loads.
 // Only a navigation moves focus, never a background result refresh.
