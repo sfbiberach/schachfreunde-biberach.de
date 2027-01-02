@@ -68,9 +68,10 @@ export function scheduleSeason(value: unknown, current: string) {
 }
 
 // nuLiga replaces the provisional ID with a meeting number when a report appears.
-// Resolve the same pairing in either snapshot within the linked team and season.
-function pairingKey(game: Pick<WeekFixture, 'date' | 'home' | 'away'>) {
-  return [game.date, game.home, game.away].join(':')
+// Use the published round when possible so a change of date keeps the link stable.
+function pairingKey(game: Pick<WeekFixture, 'date' | 'round' | 'home' | 'away'>, date?: string) {
+  const round = game.round && /^[1-9]\d*$/u.test(game.round) ? `r${game.round}` : undefined
+  return [date ?? round ?? game.date, game.home, game.away].join(':')
 }
 
 export function fixtureLink(game: WeekFixture, season: string) {
@@ -78,8 +79,16 @@ export function fixtureLink(game: WeekFixture, season: string) {
   return `${game.path}?${query}`
 }
 
-export function resolveFixture(matches: LeagueMatch[], target: string) {
-  const found = matches.filter(game => pairingKey(game) === target)
+export function resolveFixture(matches: LeagueMatch[], target: string, singleRoundSeason?: string) {
+  let found = matches.filter(game => pairingKey(game) === target || pairingKey(game, game.date) === target)
+  // Old links contain no round. Only ignore a changed date for a verified
+  // single round robin, never for a partial list or a different season.
+  if (!found.length && singleRoundSeason) {
+    const date = validScheduleDate(target.slice(0, 10), `${singleRoundSeason.slice(0, 4)}-07-01`)
+    if (date) {
+      found = matches.filter(game => pairingKey(game, date) === target)
+    }
+  }
   const id = found.length === 1 ? found[0]?.id : undefined
   return id && matches.filter(game => game.id === id).length === 1 ? id : undefined
 }
@@ -95,6 +104,18 @@ export function scheduleRows(games: WeekFixture[], season: string) {
     homeLabel: formatFixtureTeam(game.home, game),
     awayLabel: formatFixtureTeam(game.away, game),
   }))
+}
+
+// Keep the full season available when switching views. Only move the entry
+// point if the filtered list actually contains a match for this selection.
+export function calendarEntryIndex(games: Pick<LeagueMatch, 'date'>[], target?: string | { from: string, to: string }) {
+  if (!target) {
+    return
+  }
+  const index = games.findIndex(({ date }) => typeof target === 'string'
+    ? date.startsWith(target)
+    : date >= target.from && date <= target.to)
+  return index >= 0 ? index : undefined
 }
 
 // Prefer the whole last matchday, then as many of its results as fit

@@ -2,7 +2,7 @@ import type { WeekFixture } from '../shared/types/clubPulse'
 import { describe, expect, it } from 'vitest'
 import { filterScheduleWeek } from '../app/utils/clubWeek'
 import { nextLeagueMatchId, ownScoreSide } from '../app/utils/league'
-import { calendarWeek, fixtureLink, mobileScheduleStart, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
+import { calendarEntryIndex, calendarWeek, fixtureLink, mobileScheduleStart, resolveFixture, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleSeason, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../app/utils/scheduleList'
 import { berlinLeagueTime } from '../shared/constants/league'
 
 const first = '/mannschaften/mannschaft-jugend-1'
@@ -17,6 +17,20 @@ describe('public fixture list and date selection', () => {
     expect(calendarWeek(week.from, fixture.date)).toEqual({ ...week, month: '2026-12' })
     expect(calendarWeek(week.from, fixture.date, '2027-01')).toEqual({ ...week, month: '2027-01' })
     expect(calendarWeek(week.from, fixture.date, '2027-02')?.month).toBe('2026-12')
+  })
+
+  it('opens the list at the first matching fixture from either side of New Year', () => {
+    const games = [fixture, tomorrow, later]
+    for (const month of ['2026-12', '2027-01']) {
+      const week = calendarWeek('2026-12-28', fixture.date, month)
+      expect(calendarEntryIndex(games, week)).toBe(1)
+      expect(calendarEntryIndex([fixture], week)).toBeUndefined()
+    }
+    expect(calendarEntryIndex(games, '2027-01')).toBe(1)
+    expect(calendarEntryIndex(games, '2027-01-01')).toBe(1)
+    expect(calendarEntryIndex(games, fixture.date)).toBe(0)
+    expect(calendarEntryIndex(games, '2027-01-02')).toBeUndefined()
+    expect(calendarEntryIndex(games)).toBeUndefined()
   })
 
   it('keeps partial weeks at both season edges, including when Monday is in June', () => {
@@ -118,6 +132,25 @@ describe('public fixture list and date selection', () => {
     expect(resolveFixture([reported, { ...reported, id: '788' }], key)).toBeUndefined()
     expect(resolveFixture([reported, { ...reported, away: 'Other' }], key)).toBeUndefined()
     expect(resolveFixture([reported], '404')).toBeUndefined()
+  })
+
+  it('keeps a published round link across weeks and report IDs, and reads old dated links safely', () => {
+    const game = { ...fixture, round: '4' }
+    const key = (item: WeekFixture) => new URL(fixtureLink(item, '2026/27'), 'https://example.org').searchParams.get('match')!
+    const moved = { ...game, date: '2027-01-24', status: 'finished' as const, result: '5:3', id: '787' }
+    const other = { ...moved, id: '788', date: '2027-01-31' }
+    const legacy = key(fixture)
+    expect(key(moved)).toBe(key(game))
+    expect(resolveFixture([moved], key(game))).toBe('787')
+    expect(resolveFixture([moved], legacy, '2026/27')).toBe('787')
+    expect(resolveFixture([{ ...moved, date: fixture.date }], legacy)).toBe('787')
+    expect(resolveFixture([moved], legacy)).toBeUndefined()
+    expect(resolveFixture([moved], legacy, '2027/28')).toBeUndefined()
+    expect(resolveFixture([moved], legacy.replace(fixture.date, '2026-11-31'), '2026/27')).toBeUndefined()
+    expect(resolveFixture([moved, other], legacy, '2026/27')).toBeUndefined()
+    expect(resolveFixture([moved, other], key(game))).toBeUndefined()
+    expect(resolveFixture([moved], key({ ...game, round: '5' }), '2026/27')).toBeUndefined()
+    expect(resolveFixture([moved], key({ ...game, home: game.away, away: game.home }))).toBeUndefined()
   })
 
   it('keeps an unknown start on the same day and never synthesizes an outcome', () => {

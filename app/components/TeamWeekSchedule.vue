@@ -4,7 +4,7 @@ import { useElementSize, useIntervalFn, useMediaQuery, useNow, useWindowSize } f
 import { berlinLeagueTime } from '~~/shared/constants/league'
 import { filterScheduleWeek, formatMatchWeek, scheduleSelection, scheduleTeamQuery, scheduleWeekNumber } from '../utils/clubWeek'
 import { scheduleAvailability } from '../utils/scheduleAvailability'
-import { calendarWeek, mobileScheduleStart, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
+import { calendarEntryIndex, calendarWeek, mobileScheduleStart, scheduleEntryIndex, scheduleQuery, scheduleRows, scheduleTeamAlias, validScheduleDate, validScheduleMonth } from '../utils/scheduleList'
 import HEventMonth from '../vendor/happydesigns/HEventMonth.vue'
 
 const props = defineProps<{
@@ -64,8 +64,9 @@ const views = [
 const linkedDay = computed(() => validScheduleDate(route.query.date, anchor.value))
 const linkedMonth = computed(() => validScheduleMonth(route.query.month, anchor.value))
 const requested = computed(() => calendarWeek(route.query.week, anchor.value, linkedMonth.value))
-const hasTarget = computed(() => !!requested.value || !!linkedDay.value || !!linkedMonth.value)
-const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && hasTarget.value))
+const target = computed(() => requested.value ?? linkedDay.value ?? linkedMonth.value)
+const targetIndex = computed(() => calendarEntryIndex(rows.value, target.value))
+const calendar = computed(() => route.query.view === 'calendar' || (route.query.view !== 'list' && !!target.value))
 
 const mobile = useMediaQuery('(width < 48rem)')
 const toolbar = useTemplateRef('toolbar')
@@ -83,12 +84,18 @@ watch([selected, season, calendar], () => {
 })
 
 const expanded = ref(false)
-watch([selected, season], () => {
+watch([selected, season, () => requested.value?.from, linkedDay, linkedMonth], () => {
   expanded.value = false
 })
-const earlier = computed(() => mobile.value && !archive.value && !expanded.value && !hasTarget.value && !route.hash
-  ? mobileScheduleStart(rows.value)
-  : 0)
+const earlier = computed(() => {
+  if (!mobile.value || expanded.value || route.hash) {
+    return 0
+  }
+  if (targetIndex.value !== undefined) {
+    return targetIndex.value > 1 ? targetIndex.value : 0
+  }
+  return archive.value || target.value ? 0 : mobileScheduleStart(rows.value)
+})
 const visibleRows = computed(() => earlier.value ? rows.value.slice(earlier.value) : rows.value)
 
 async function revealEarlier() {
@@ -139,7 +146,7 @@ function positionList(list: HTMLElement) {
   }
   const visible = window.innerHeight - list.getBoundingClientRect().top
   const available = Math.min(list.clientHeight, visible) - table.tHead.getBoundingClientRect().height
-  const index = scheduleEntryIndex(rows.value, nextId.value, (start, end) =>
+  const index = targetIndex.value ?? scheduleEntryIndex(rows.value, nextId.value, (start, end) =>
     body.rows[end]!.getBoundingClientRect().bottom - body.rows[start]!.getBoundingClientRect().top <= available)
   if (index !== undefined) {
     alignRow(list, body.rows[index]!)
@@ -233,7 +240,7 @@ function replace(filters: Record<string, string | undefined>) {
 }
 
 // Switching views unmounts the table. Keep its offset local to this visit.
-let listPosition: { season: string, team: string, top: number } | undefined
+let listPosition: { season: string, team: string, target: number | undefined, top: number } | undefined
 let openingList = false
 
 function changeView(view: 'list' | 'calendar') {
@@ -241,9 +248,9 @@ function changeView(view: 'list' | 'calendar') {
     openingList = view === 'list'
     const list = document.getElementById('schedule-list')
     if (list) {
-      listPosition = { season: props.seasonName, team: selected.value, top: list.scrollTop }
+      listPosition = { season: props.seasonName, team: selected.value, target: targetIndex.value, top: list.scrollTop }
     }
-    return replace({ view: view === 'calendar' || hasTarget.value ? view : undefined })
+    return replace({ view: view === 'calendar' || target.value ? view : undefined })
   }
 }
 
@@ -257,10 +264,10 @@ watch([calendar, () => props.status], ([inCalendar, status]) => {
   if (!list) {
     return
   }
-  if (listPosition?.season === props.seasonName && listPosition.team === selected.value) {
+  if (listPosition?.season === props.seasonName && listPosition.team === selected.value && listPosition.target === targetIndex.value) {
     list.scrollTop = listPosition.top
   }
-  else if (!archive.value && !route.hash) {
+  else if ((!archive.value || target.value) && !route.hash) {
     positionList(list)
   }
 }, { flush: 'post' })
@@ -303,7 +310,7 @@ onMounted(() => {
   const restore = schedulePosition?.path === path ? schedulePosition : scroll
   expanded.value = !!restore?.expanded
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-  if (!restore && (calendar.value || archive.value || route.hash || navigation?.type === 'back_forward')) {
+  if (!restore && (calendar.value || (archive.value && !target.value) || route.hash || navigation?.type === 'back_forward')) {
     return
   }
 
