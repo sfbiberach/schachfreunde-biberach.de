@@ -38,7 +38,7 @@ onMounted(() => watch([visibility, matches], ([state], _, onCleanup) => {
 
 function rowClass(id: string) {
   if (id === props.selectedId) {
-    return 'bg-elevated/65 [&>td:first-child]:shadow-[inset_2px_0_var(--ui-primary)]'
+    return '[&>td:first-child]:shadow-[inset_2px_0_var(--ui-primary)]'
   }
   return id === nextMatchId.value ? currentLeagueRowClass : ''
 }
@@ -111,7 +111,7 @@ const mobileHeaderSurface = [
         thead: ['bg-default', !teamName && 'backdrop-blur-none max-md:top-[calc(var(--ui-header-height)+var(--schedule-toolbar))]'],
         base: teamName ? 'w-full min-w-[22rem] table-fixed' : 'w-full min-w-72 table-fixed',
         separator: leagueTableSeparator,
-        tr: 'relative has-[a]:hover:bg-elevated/50 focus-within:bg-elevated/50',
+        tr: 'relative has-[a]:hover:bg-elevated/50 not-has-[#selected-fixture]:focus-within:bg-elevated/50',
         th: ['px-2 py-3 text-xs sm:px-4 sm:text-sm', pageScroll ? mobileHeaderSurface : 'bg-elevated/50'],
         td: 'px-2 py-3 align-top whitespace-normal sm:px-4 md:align-middle',
       }"
@@ -142,7 +142,9 @@ const mobileHeaderSurface = [
             :id="row.original.id === selectedId ? 'selected-fixture' : !teamName && row.original.id === nextMatchId ? 'next-fixture' : undefined"
             :tabindex="row.original.id === selectedId || (!teamName && row.original.id === nextMatchId) ? -1 : undefined"
             :aria-current="row.original.id === selectedId ? 'true' : undefined"
-            :datetime="row.original.date" class="scroll-mt-24 whitespace-nowrap font-medium text-highlighted focus-visible:outline-primary max-md:w-full"
+            :datetime="row.original.date"
+            class="scroll-mt-24 whitespace-nowrap font-medium text-highlighted max-md:w-full"
+            :class="row.original.id === selectedId ? 'outline-hidden' : 'focus-visible:outline-primary'"
           >
             <span class="md:hidden">{{ formatCompactDate(row.original.date) }}</span>
             <span class="hidden md:inline">{{ formatLeagueDate(row.original.date) }}</span>
