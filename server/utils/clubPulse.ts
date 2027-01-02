@@ -85,6 +85,8 @@ export function canCacheClubPulse(teams: ClubPulseTeamInput[], now: number, seco
       && !snapshot.matches.some(match => withinLeadTime(match, horizon) !== withinLeadTime(match, later)))
 }
 
+const scheduleChange = /verlegt|abgesagt|verschoben/iu
+
 export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: number, expected?: number, archiveSeason?: string) {
   const season = archiveSeason ?? currentLeagueSeason(now)
   const start = `${season.slice(0, 4)}-07-01`
@@ -110,7 +112,7 @@ export function clubSchedule(teams: ClubPulseTeamInput[], today: string, now: nu
       const date = Date.parse(match.date)
       if (!Number.isFinite(date) || new Date(date).toISOString().slice(0, 10) !== match.date
         || match.date < start || match.date >= end || (match.home !== name && match.away !== name)
-        || /verlegt|abgesagt|verschoben/iu.test(match.result ?? '')) {
+        || scheduleChange.test(match.result ?? '')) {
         complete = false
         continue
       }
@@ -265,7 +267,7 @@ export function buildClubPulseResponse({
       season: snapshot.season,
     }
 
-    return snapshot.matches.map(match => ({ team, match }))
+    return snapshot.matches.filter(match => !scheduleChange.test(match.result ?? '')).map(match => ({ team, match }))
   })
 
   const upcomingMatches = matches

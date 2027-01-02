@@ -34,6 +34,14 @@ describe('nuLiga parser', () => {
     expect(snapshot.players[0]).not.toHaveProperty('memberNumber')
   })
 
+  it('keeps a cancellation icon distinct from a pending game without overwriting a score', async () => {
+    const html = await fixture('nuliga-team.html')
+    const page = html.replace('09:30', '09:30 <img alt="abgesagt">').replace('10:00', '10:00 <img title="Abgesagt">')
+    const { matches } = parseNuLigaTeamPage(page, source, source.groupUrl)
+    expect(matches[0]?.result).toBe('3,5 : 4,5')
+    expect(matches[1]?.result).toBe('Abgesagt')
+  })
+
   it('identifies the club and distinguishes a restricted historical lineup from a missing table', async () => {
     const html = await fixture('nuliga-team.html')
     expect(verifyNuLigaClub(html, '11740')).toBe(true)

@@ -134,6 +134,25 @@ describe('public fixture list and date selection', () => {
     expect(resolveFixture([reported], '404')).toBeUndefined()
   })
 
+  it('keeps a published round link across weeks and report IDs, and reads old dated links safely', () => {
+    const game = { ...fixture, round: '4' }
+    const key = (item: WeekFixture) => new URL(fixtureLink(item, '2026/27'), 'https://example.org').searchParams.get('match')!
+    const moved = { ...game, date: '2027-01-24', status: 'finished' as const, result: '5:3', id: '787' }
+    const other = { ...moved, id: '788', date: '2027-01-31' }
+    const legacy = key(fixture)
+    expect(key(moved)).toBe(key(game))
+    expect(resolveFixture([moved], key(game))).toBe('787')
+    expect(resolveFixture([moved], legacy, '2026/27')).toBe('787')
+    expect(resolveFixture([{ ...moved, date: fixture.date }], legacy)).toBe('787')
+    expect(resolveFixture([moved], legacy)).toBeUndefined()
+    expect(resolveFixture([moved], legacy, '2027/28')).toBeUndefined()
+    expect(resolveFixture([moved], legacy.replace(fixture.date, '2026-11-31'), '2026/27')).toBeUndefined()
+    expect(resolveFixture([moved, other], legacy, '2026/27')).toBeUndefined()
+    expect(resolveFixture([moved, other], key(game))).toBeUndefined()
+    expect(resolveFixture([moved], key({ ...game, round: '5' }), '2026/27')).toBeUndefined()
+    expect(resolveFixture([moved], key({ ...game, home: game.away, away: game.home }))).toBeUndefined()
+  })
+
   it('keeps an unknown start on the same day and never synthesizes an outcome', () => {
     const noTime = { ...fixture, time: undefined }
     const [row] = scheduleRows([noTime], '2026/27')
