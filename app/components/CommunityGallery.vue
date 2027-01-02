@@ -16,6 +16,8 @@ defineProps<{
   images: GalleryImage[]
 }>()
 
+const failed = reactive(new Set<string>())
+
 function imageClass(index: number) {
   if (index === 0) {
     return 'md:col-span-2 lg:col-span-7 lg:row-span-2 lg:min-h-136'
@@ -41,6 +43,7 @@ function imageSizes(index: number) {
       :class="imageClass(index)"
     >
       <NuxtImg
+        v-if="!failed.has(image.src)"
         :src="image.src"
         :alt="image.alt"
         :width="image.width"
@@ -49,7 +52,9 @@ function imageSizes(index: number) {
         loading="lazy"
         class="absolute inset-0 -z-20 size-full object-cover transition duration-500 ease-out group-hover:scale-[1.025]"
         :style="{ objectPosition: image.position || 'center center' }"
+        @error="failed.add(image.src)"
       />
+      <span v-else class="absolute inset-0 -z-20 bg-neutral-800" role="img" :aria-label="image.alt" />
       <div class="absolute inset-0 -z-10 bg-linear-to-t from-black/80 via-black/12 to-transparent" aria-hidden="true" />
 
       <div class="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">

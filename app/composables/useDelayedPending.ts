@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { ref, toValue, watch } from 'vue'
 
-export function useDelayedPending(pending: MaybeRefOrGetter<boolean>, delay = 175) {
+export function useDelayedPending(pending: MaybeRefOrGetter<boolean>, delay = 200) {
   const visible = ref(false)
 
   if (!import.meta.server) {

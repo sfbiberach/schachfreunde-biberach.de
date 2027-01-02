@@ -1,5 +1,10 @@
 import type { NextTraining, TrainingSchedule } from '~~/shared/types/training'
 
+export function trainingWeekday(weekday: number) {
+  // 4 January 1970 was a Sunday, the same zero index used by the schedule.
+  return new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(1970, 0, 4 + weekday))
+}
+
 function getBerlinDateTimeParts(date: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Berlin',

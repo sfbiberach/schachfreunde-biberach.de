@@ -38,8 +38,8 @@ const heroBackgroundClass = computed(() => heroTier.value?.wash ?? (route.meta.h
 
   <div
     aria-hidden="true"
-    class="pointer-events-none relative h-0.5 bg-linear-to-r from-transparent to-transparent"
-    :class="[heroTier?.accent ?? 'via-primary/50', route.path !== '/' && '-mb-px']"
+    class="pointer-events-none relative z-1 -mb-0.5 h-0.5 bg-linear-to-r from-transparent to-transparent"
+    :class="heroTier?.accent ?? 'via-primary/50'"
   />
 
   <HeroBackground

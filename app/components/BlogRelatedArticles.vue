@@ -26,18 +26,10 @@ const { data: related } = await useAsyncData(
 </script>
 
 <template>
-  <section v-if="related?.articles.some(Boolean)" aria-labelledby="related-heading" class="flex flex-col gap-6 border-t border-default pt-12 pb-24">
-    <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id="related-heading" class="text-2xl font-semibold text-highlighted">
-        {{ related.title }}
-      </h2>
-      <ULink :to="{ path: '/blog', query: related.query }" class="text-sm text-muted hover:underline">
-        Alle anzeigen
-      </ULink>
-    </div>
-    <UContentSurround
-      :surround="related.articles"
-      :ui="{ linkTitle: 'whitespace-normal overflow-visible', linkDescription: 'line-clamp-none empty:hidden' }"
-    />
-  </section>
+  <ArticleRelatedNavigation
+    v-if="related"
+    :title="related.title"
+    :to="{ path: '/blog', query: related.query }"
+    :articles="related.articles"
+  />
 </template>

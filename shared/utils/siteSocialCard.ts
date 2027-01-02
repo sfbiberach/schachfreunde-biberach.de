@@ -15,7 +15,7 @@ export interface SiteSocialSource {
   date?: string | Date
   dateEnd?: string | Date
   location?: string | { name?: string }
-  league?: { season?: string }
+  league?: { season?: string, competition?: string }
   image?: SiteSocialImage
 }
 
@@ -44,6 +44,8 @@ export const siteSocialDimensions: Record<SiteSocialFormat, { width: number, hei
   portrait: { width: 1080, height: 1350 },
 }
 
+const clubName = 'Schachfreunde Heilbronn-Biberach'
+
 const accentColors: Record<SiteSocialAccent, string> = {
   verein: '#3b82f6',
   jugend: '#f97316',
@@ -64,17 +66,31 @@ export function resolveSiteSocialFormat(value: unknown): SiteSocialFormat {
 export function createSiteCardProps(source: SiteSocialSource | null | undefined, options: SiteSocialOptions): SiteCardProps {
   const format = options.format || 'og'
   const accentName = resolveAccent(options.kind, source?.category)
-  const title = cleanText(source?.title) || 'Schachfreunde Heilbronn-Biberach'
+  const title = cleanText(source?.title) || clubName
   const description = truncateText(
     cleanText(source?.description) || 'Schach, Gemeinschaft und Nachwuchsarbeit im Heilbronner Stadtteil Biberach.',
     format === 'og' ? 155 : 190,
   )
+  if (format === 'square') {
+    const team = options.kind === 'team'
+    const meta = resolveMeta(source, options.kind)
+    return {
+      format,
+      accent: accentColors.verein,
+      accentName: 'verein',
+      title: truncateText(title, 86),
+      eyebrow: team ? meta || 'Spielbetrieb' : options.eyebrow || resolveEyebrow(options.kind, source?.category),
+      description: team
+        ? cleanText(source?.league?.competition) || 'Spielplan, Aufstellung und Tabelle'
+        : truncateText(meta || description, 95),
+    }
+  }
   const image = options.kind === 'article' && source?.image?.src
     ? source.image
     : undefined
 
   return {
-    accent: accentColors[accentName],
+    accent: accentColors[options.kind === 'team' ? 'verein' : accentName],
     accentName,
     description,
     eyebrow: options.eyebrow || resolveEyebrow(options.kind, source?.category),
@@ -88,8 +104,8 @@ export function createSiteCardProps(source: SiteSocialSource | null | undefined,
 }
 
 export function createSiteSocialAlt(source: SiteSocialSource | null | undefined) {
-  const title = cleanText(source?.title) || 'Schachfreunde Heilbronn-Biberach'
-  return `${title} – Schachfreunde Heilbronn-Biberach`
+  const title = cleanText(source?.title) || clubName
+  return title === clubName ? clubName : `${title} – ${clubName}`
 }
 
 function resolveAccent(kind: SiteSocialKind, category?: string): SiteSocialAccent {

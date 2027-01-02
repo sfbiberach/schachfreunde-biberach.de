@@ -3,14 +3,16 @@ definePageMeta({
   heroWash: 'overview',
 })
 
-const { data: page } = await usePageContent({
+const { data: page, error: pageError } = await usePageContent({
   collection: 'page',
   path: '/turniere',
 })
+checkPageLoad(pageError.value)
 
-const { data: tournaments } = await useAsyncData('tournament-directory', () =>
+const { data: tournaments, error: tournamentError } = await useAsyncData('tournament-directory', () =>
   queryCollection('tournament').where('published', '=', true).select('path', 'title', 'description', 'date', 'dateEnd').order('date', 'DESC').order('path', 'ASC').all())
 
+checkPageLoad(tournamentError.value)
 const today = useState('tournament-directory-date', getBerlinDateKey)
 onMounted(() => {
   today.value = getBerlinDateKey()
@@ -59,6 +61,9 @@ const header = computed(() => resolvePageHeader(page.value))
             </UPageCard>
           </li>
         </UPageGrid>
+        <p v-else class="text-muted">
+          Derzeit sind keine Turniere hinterlegt.
+        </p>
       </UPageBody>
     </UContainer>
   </NuxtLayout>

@@ -2,36 +2,33 @@ import type { LeagueSource } from '~~/shared/types/league'
 import type { ClubPulseTeamInput } from '../utils/clubPulse'
 import { queryCollection } from '@nuxt/content/server'
 import sources, { useBuildTeamRoster } from '#team-league-sources'
-import { buildClubPulseResponse } from '../utils/clubPulse'
+import { berlinLeagueTime, currentLeagueSeason, isLeagueSnapshotStale } from '../../shared/constants/league'
+import { buildClubPulseResponse, canCacheClubPulse } from '../utils/clubPulse'
+import { currentLeagueSource } from '../utils/league/discoverSeasons'
 
-function getBerlinDateKey(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Berlin',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date)
-
-  const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
-  return `${values.year}-${values.month}-${values.day}`
-}
+const cacheSeconds = 300
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  // The isolated review can use the same published sources as /api/teams.
-  const configuredPages = useBuildTeamRoster
+  // The prerendered homepage already uses the published build roster.
+  const summary = getQuery(event).view === 'summary'
+  const configuredPages = useBuildTeamRoster || summary
     ? Object.entries(sources).map(([path, league]) => ({ path, title: league.title, league }))
     : (await queryCollection(event, 'team')
         .where('published', '=', true)
         .select('path', 'title', 'league', 'published')
         .all()).filter(page => page.league)
   const snapshots = await Promise.allSettled(
-    configuredPages.map(page => getCachedLeagueTeam(event, page.league as LeagueSource)),
+    configuredPages.map(async page => getCachedLeagueTeam(event, await currentLeagueSource(event, page.league as LeagueSource), { waitForRefresh: true })),
   )
 
+  const now = Date.now()
   const teams = snapshots.reduce<ClubPulseTeamInput[]>((result, settled, index) => {
     const page = configuredPages[index]
     if (settled.status === 'fulfilled' && page) {
+      if (summary && (settled.value.season !== currentLeagueSeason(now) || isLeagueSnapshotStale(settled.value, now))) {
+        return result
+      }
       result.push({
         path: page.path,
         title: page.title,
@@ -44,14 +41,20 @@ export default defineEventHandler(async (event) => {
   if (!teams.length) {
     setResponseStatus(event, 503)
   }
-  else if (teams.length === configuredPages.length) {
-    setResponseHeader(event, 'Cache-Control', 'public, max-age=300, stale-while-revalidate=21600')
+  else if (teams.length === configuredPages.length && canCacheClubPulse(teams, now, cacheSeconds)) {
+    setResponseHeader(event, 'Cache-Control', `public, max-age=${cacheSeconds}`)
   }
 
-  return buildClubPulseResponse({
+  const response = buildClubPulseResponse({
     teams,
     configuredTeams: configuredPages.length,
-    today: getBerlinDateKey(),
-    generatedAt: new Date().toISOString(),
+    today: berlinLeagueTime(now).date,
+    generatedAt: new Date(now).toISOString(),
+    includeFixtures: summary || getQuery(event).fixtures === '1',
   })
+  if (summary) {
+    const { week, generatedAt, availableTeams, upcomingMatches } = response
+    return { week, generatedAt, availableTeams, upcomingMatches: upcomingMatches.slice(0, 1) }
+  }
+  return response
 })

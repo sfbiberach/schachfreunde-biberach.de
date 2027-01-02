@@ -12,5 +12,6 @@ export interface HomeCalendarEvent {
 export interface HomeCalendarPreview {
   events: HomeCalendarEvent[]
   fetchedAt: string
-  source: 'feed' | 'memory'
+  source: 'feed' | 'cache'
+  stale: boolean
 }

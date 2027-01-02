@@ -3,7 +3,8 @@ definePageMeta({
   validate: isContentPageRoute,
 })
 
-const { data: page } = await usePageContent({ collection: 'content' })
+const { data: page, error: pageError } = await usePageContent({ collection: 'content' })
+checkPageLoad(pageError.value)
 useSiteOgImage(page, { kind: 'page', eyebrow: 'Rechtliches' })
 </script>
 

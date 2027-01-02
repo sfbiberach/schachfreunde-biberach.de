@@ -26,6 +26,35 @@ export interface LeagueMatch {
   reportUrl?: string
 }
 
+export interface LeagueStanding {
+  rank: string
+  teamName: string
+  played: string
+  matchPoints: string
+  boardPoints: string
+}
+
+export type LeagueOutcome = 'win' | 'draw' | 'loss'
+
+export interface LeagueSeasonSummary {
+  played: number
+  totalGames?: number
+  matchPoints: string
+  recent: LeagueOutcome[]
+  record?: { wins: number, draws: number, losses: number }
+}
+
+export interface LeaguePosition {
+  season: string
+  fetchedAt: string
+  rank: number
+  total: number
+}
+
+export interface LeagueDirectoryEntry extends LeaguePosition {
+  summary?: LeagueSeasonSummary
+}
+
 export interface LeagueTeamSnapshot {
   schemaVersion: 1
   sourceUrl: string
@@ -35,6 +64,10 @@ export interface LeagueTeamSnapshot {
     name: string
     competition?: string
   }
+  lineupRestricted?: boolean
+  // False means an explicit conflict. Missing means unverified or a legacy snapshot.
+  completeSchedule?: boolean
   players: LeaguePlayer[]
   matches: LeagueMatch[]
+  standings?: LeagueStanding[] | null
 }

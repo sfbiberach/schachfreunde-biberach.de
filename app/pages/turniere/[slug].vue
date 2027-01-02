@@ -3,11 +3,12 @@ definePageMeta({
   heroWash: 'detail',
 })
 
-const { data: page } = await usePageContent({
+const { data: page, error: pageError } = await usePageContent({
   collection: 'tournament',
 })
+checkPageLoad(pageError.value)
 if (!page.value) {
-  throw createError({ statusCode: 404, statusMessage: `tournament ${useRoute().path} not found`, fatal: true })
+  throw createError({ statusCode: 404, statusMessage: 'Turnier nicht gefunden', fatal: true })
 }
 usePageSeo(page)
 useSiteOgImage(page, { kind: 'tournament' })
