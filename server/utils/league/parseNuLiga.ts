@@ -78,7 +78,10 @@ function parseMatches($: Document, sourceUrl: string): LeagueMatch[] {
     // Imported nuLiga seasons use midnight as a placeholder for unknown kickoff times.
     const time = listedTime === '00:00' ? undefined : listedTime
     const round = normalizeText(cells.eq(4).text()) || undefined
-    const result = normalizeText(cells.eq(8).text()) || undefined
+    // An explicit cancellation may be an icon next to the kickoff instead
+    // of text in the result cell. Preserve it like a written cancellation.
+    const result = normalizeText(cells.eq(8).text())
+      || (cells.find('[alt="abgesagt" i], [title="abgesagt" i]').length ? 'Abgesagt' : undefined)
     const reportHref = cells.eq(8).find('a[title="Spielbericht"]').attr('href')
     const reportUrl = reportHref ? absoluteNuLigaUrl(reportHref, sourceUrl) : undefined
     const partial: Omit<LeagueMatch, 'id'> = {

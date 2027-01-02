@@ -36,6 +36,22 @@ describe('team directory timeline', () => {
 })
 
 describe('buildClubPulseResponse', () => {
+  it('never advertises a cancelled match as an upcoming game or a recent score', () => {
+    const match = { id: '1', home: 'A', away: 'B', date: '2026-07-13', result: 'Abgesagt' }
+    const snapshot = createSnapshot('A', [
+      { ...match, status: 'finished' },
+      { ...match, id: '2', status: 'scheduled' },
+    ])
+    const response = buildClubPulseResponse({
+      today: match.date,
+      generatedAt: '2026-07-13T10:00:00Z',
+      teams: [{ title: 'Test', path: '/mannschaften/mannschaft-1', snapshot }],
+    })
+    expect(response.upcomingMatches).toEqual([])
+    expect(response.recentMatches).toEqual([])
+    expect(response.resultWindow).toBeUndefined()
+  })
+
   it('selects and orders the nearest fixtures and latest results', () => {
     const response = buildClubPulseResponse({
       today: '2026-07-15',
